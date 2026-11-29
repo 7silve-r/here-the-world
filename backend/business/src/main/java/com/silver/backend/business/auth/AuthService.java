@@ -18,6 +18,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import jakarta.annotation.PostConstruct;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.List;
 import java.util.Locale;
@@ -26,6 +29,40 @@ import java.util.Objects;
 
 @Service
 public class AuthService {
+    private static final Logger LOG = LoggerFactory.getLogger(AuthService.class);
+    @Value("${htw.cleanup.batch-size:100}")
+    private int cleanupBatch = 100;
+
+    @PostConstruct
+    private void validateCleanup() {
+        if (cleanupBatch < 1 || cleanupBatch > 1000) {
+            throw new IllegalArgumentException("Cleanup batch size must be 1..1000");
+        }
+    }
+
+    public void cleanup() {
+        long started = System.nanoTime();
+        long now = Values.now(), sessionBefore = now - 7L * 86_400_000, proofBefore = now - 86_400_000;
+        int sessions = 0, codes = 0, resets = 0;
+        for (SessionRow row : mapper.staleSessions(sessionBefore, cleanupBatch)) {
+            sessions += tx.write("10:user:" + row.getUserId(),
+                    () -> mapper.deleteExpiredSession(row.getId(), sessionBefore));
+        }
+        for (CodeRow row : mapper.staleCodes(proofBefore, cleanupBatch)) {
+            codes += tx.write("10:user:" + row.getUserId(),
+                    () -> mapper.deleteExpiredCode(row.getUserId(), proofBefore));
+        }
+        for (ResetRow row : mapper.staleResets(proofBefore, cleanupBatch)) {
+            resets += tx.write("10:user:" + row.getUserId(),
+                    () -> mapper.deleteExpiredReset(row.getTokenHash(), proofBefore));
+        }
+        long elapsed = (System.nanoTime() - started) / 1_000_000;
+        if (sessions + codes + resets > 0) {
+            LOG.info("Auth cleanup sessions={}, codes={}, resets={}, elapsedMs={}", sessions, codes, resets, elapsed);
+        } else {
+            LOG.debug("Auth cleanup empty elapsedMs={}", elapsed);
+        }
+    }
 
     private final Crypto crypto;
     @Autowired

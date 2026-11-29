@@ -2,9 +2,31 @@ package com.silver.backend.business.persistence.mapper;
 
 import com.silver.backend.business.persistence.IdempotencyRow;
 import org.apache.ibatis.annotations.*;
+import java.util.List;
 
 @Mapper
 public interface ControlMapper {
+    @Select("""
+        SELECT id FROM rate_limits WHERE expires_at<=#{now}
+        ORDER BY expires_at,id LIMIT #{limit}
+    """)
+    List<String> expiredRates(@Param("now") long now, @Param("limit") int limit);
+
+    @Delete("DELETE FROM rate_limits WHERE id=#{id} AND expires_at<=#{now}")
+    int deleteExpiredRate(@Param("id") String id, @Param("now") long now);
+
+    @Select("""
+        SELECT id FROM idempotency WHERE expires_at<=#{now}
+          AND (response_json IS NOT NULL OR lease_until<=#{now})
+        ORDER BY expires_at,id LIMIT #{limit}
+    """)
+    List<String> expiredRequests(@Param("now") long now, @Param("limit") int limit);
+
+    @Delete("""
+        DELETE FROM idempotency WHERE id=#{id} AND expires_at<=#{now}
+          AND (response_json IS NOT NULL OR lease_until<=#{now})
+    """)
+    int deleteExpiredRequest(@Param("id") String id, @Param("now") long now);
 
     @Select("SELECT hits FROM rate_limits WHERE id=#{id} AND expires_at>#{now}")
     Integer rate(@Param("id") String id, @Param("now") long now);

@@ -2,6 +2,8 @@ package com.silver.backend.infrastructure;
 
 import org.apache.ibatis.annotations.*;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import jakarta.annotation.PostConstruct;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
@@ -31,9 +33,9 @@ public class TransactionHelper {
             FROM resource_locks
             WHERE touched_at<#{before}
             ORDER BY touched_at,lock_key
-            LIMIT 1000
+            LIMIT #{limit}
             """)
-        List<String> stale(long before);
+        List<String> stale(@Param("before") long before, @Param("limit") int limit);
 
         @Delete("""
             DELETE FROM resource_locks
@@ -45,6 +47,15 @@ public class TransactionHelper {
     @Autowired
     private LockMapper locks;
     private TransactionTemplate template;
+    @Value("${htw.cleanup.batch-size:100}")
+    private int cleanupBatch = 100;
+
+    @PostConstruct
+    private void validateCleanup() {
+        if (cleanupBatch < 1 || cleanupBatch > 1000) {
+            throw new IllegalArgumentException("Cleanup batch size must be 1..1000");
+        }
+    }
 
     public TransactionHelper(PlatformTransactionManager manager) {
         template = new TransactionTemplate(manager);
@@ -122,7 +133,7 @@ public class TransactionHelper {
 
     public void cleanupLocks() {
         long before = System.currentTimeMillis() - 172_800_000L;
-        for (String key : locks.stale(before)) {
+        for (String key : locks.stale(before, cleanupBatch)) {
             this.run(() -> locks.cleanup(key, before));
         }
     }

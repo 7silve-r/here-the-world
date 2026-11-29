@@ -250,6 +250,8 @@ uploadUrl 由后端动态返回，可以是对象存储签名地址，也可以�
 
 Asset 状态：CREATED → UPLOADED → PROCESSING → READY / FAILED；有些图片可较快直接 READY。未完成上传可以 cancel；完成后 cancel 返回 409 UPLOAD_ALREADY_COMPLETED。过期与长期未绑定作品的孤立资源由后台清理，前端不需要资产删除接口。已绑定资源不能被清理任务误删。
 
+维护任务分批处理：过期的未完成上传记为 EXPIRED；创建超过 24 小时且没有有效上传、头像或任何状态作品引用的非 PROCESSING 资产可回收文件。文件全部删除成功后才清空存储 key 并登记 cleanedAt；失败保留定位信息并重试。终态上传按 finishedAt、已回收资产按 cleanedAt 计算保留期，默认均为 7 天；先删除上传记录，再删除无引用的资产记录。验证码与重置凭证过期后保留 1 天、会话过期后保留 7 天，已被清除的凭证按不存在处理。
+
 GET Asset 对未公开资源只允许拥有者。公开作品的 READY 媒体及已设置的公开头像可以被访客读取。失败时返回 failureCode，除 CREATED 外可记录实际 sizeBytes/MIME。
 
 媒体 URL 由后端返回，允许同域相对 URI。公开媒体使用 `/api/v1/media/public/assets/{assetId}/{variant}`，私有媒体使用 `/api/v1/media/private/assets/{assetId}/{variant}`，variant 为 file 或 thumbnail。相同资源在公开性和文件版本保持稳定时使用相同 URL。私有资源由资源所有者通过有效媒体 Cookie 或 Bearer 身份读取。公开读取检查当前公开引用。两种入口支持 HEAD 和 Range 分段读取。上传继续使用有时限的上传票据。
