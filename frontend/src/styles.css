@@ -1428,6 +1428,11 @@ a.button {
   background: #1e221e55;
   backdrop-filter: blur(3px);
 }
+.draft-delete {
+  margin-top: 32px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
 .publish-aside {
   border-left: 1px solid var(--line);
   padding-left: 30px;

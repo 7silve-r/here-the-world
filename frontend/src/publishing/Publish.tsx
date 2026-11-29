@@ -22,6 +22,7 @@ import {
 import { Field, Textarea, useIntentKey } from "../shared/forms";
 import UploadField from "./UploadField";
 import SubmissionDialog from "./SubmissionDialog";
+import DeleteDraft from "./DeleteDraft";
 import { abortableDelay, waitUntilVisible } from "../shared/hooks";
 const blank: WorkInput = {
   kind: "IMAGE",
@@ -446,6 +447,9 @@ export default function Publish() {
                 </div>
               </form>
             )
+          )}
+          {current && ["DRAFT", "FAILED"].includes(current.status) && (
+            <DeleteDraft work={current} onConflict={setConflict} />
           )}
         </section>
       </div>
