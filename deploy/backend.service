@@ -1,0 +1,27 @@
+[Unit]
+Description=Here the World backend
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=htw
+Group=htw
+WorkingDirectory=/srv/htw/backend
+EnvironmentFile=/etc/htw/backend.env
+ExecStart=/usr/bin/java -jar /srv/htw/backend/app.jar
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=60
+StateDirectory=htw
+LogsDirectory=htw
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/htw /var/log/htw
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target

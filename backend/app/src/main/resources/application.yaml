@@ -1,4 +1,5 @@
 server:
+  forward-headers-strategy: ${FORWARD_HEADERS_STRATEGY:none}
   port: ${PORT:8080}
   address: ${BIND_ADDRESS:127.0.0.1}
 spring:
