@@ -5,7 +5,6 @@ import { bootstrap } from "./api/client";
 import { captureResetToken } from "./auth/AuthPages";
 import "./styles.css";
 import "./theme.css";
-import "./orange-juice.css";
 import "./party-effects.css";
 import "./party-controls.css";
 captureResetToken();

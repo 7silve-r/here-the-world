@@ -9,7 +9,6 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "generate:api": "node scripts/generate-api.mjs",
-    "generate:demo-media": "node scripts/generate-party-media.mjs",
     "check:api": "node scripts/generate-api.mjs --check",
     "check:backend": "node scripts/check-backend-contract.mjs",
     "typecheck": "tsc --noEmit",
@@ -21,7 +20,7 @@
     "test:e2e": "playwright test",
     "typecheck:e2e": "tsc --noEmit -p tsconfig.e2e.json",
     "check:e2e-contract": "node scripts/check-e2e-contract.mjs",
-    "format": "prettier --write src scripts tests *.ts *.json index.html README.md VERIFICATION.md",
+    "format": "prettier --write src scripts tests e2e *.ts *.json index.html",
     "preview": "vite preview --host 127.0.0.1"
   },
   "dependencies": {

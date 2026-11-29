@@ -1,0 +1,11 @@
+Small binary fixtures for isolated browser tests; no user uploads.
+
+square.mp4: generated one-second 960 x 960 H.264 video.
+portrait.mp4: generated one-second 720 x 1280 H.264 video.
+demo/tabletop-chimes.wav: original six-second synthesized audio.
+demo/party-loop.webm: original six-second animation made from the QP, Suguri
+and Marc illustrations credited in public/media/orange-juice/SOURCES.txt.
+
+The MP4 fixtures were generated with FFmpeg lavfi sources. The demo media
+originally came from the standalone frontend demo and are now used only by tests.
+The production build does not copy this directory.

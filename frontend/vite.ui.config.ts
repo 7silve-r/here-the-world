@@ -7,11 +7,14 @@ export default defineConfig((env) =>
     plugins: [
       {
         name: "ui-test-entry",
-        transformIndexHtml(html: string) {
-          return html.replace(
-            'src="/src/main.tsx"',
-            'src="/tests/mocks/main.ts"',
-          );
+        transformIndexHtml: {
+          order: "pre",
+          handler(html: string) {
+            return html.replace(
+              /src="\/src\/main\.tsx(?:\?[^"]*)?"/,
+              'src="/tests/mocks/main.ts"',
+            );
+          },
         },
       },
     ],

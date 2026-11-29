@@ -322,7 +322,7 @@ export function seedWorks(): WorkDetail[] {
               seedAsset(
                 `asset_seed_${i}`,
                 "AUDIO",
-                "/media/demo/tabletop-chimes.wav",
+                "/tests/fixtures/demo/tabletop-chimes.wav",
               ),
             ]
           : kind === "VIDEO"
@@ -330,7 +330,7 @@ export function seedWorks(): WorkDetail[] {
                 seedAsset(
                   `asset_seed_${i}`,
                   "VIDEO",
-                  "/media/demo/party-loop.webm",
+                  "/tests/fixtures/demo/party-loop.webm",
                   [640, 360],
                 ),
               ]
