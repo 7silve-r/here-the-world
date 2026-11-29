@@ -17,6 +17,8 @@ import com.silver.backend.infrastructure.TaskQueue;
 import com.silver.backend.infrastructure.TransactionHelper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -283,6 +285,26 @@ public class WorkService {
         } else if ("PUBLISHED".equals(outcome)) {
             LOG.info("Work publication completed workId={}, jobId={}", payload.get("work"), payload.get("job"));
         }
+    }
+
+    public void failPublish(Map<String, Object> payload) {
+        tx.run("20:work:" + payload.get("work"), () -> {
+            if (!taskQueue.ownsExecution()) return;
+            WorkRow w = workMapper.get((String) payload.get("work"));
+            if (w == null
+                    || !"PROCESSING".equals(w.getStatus())
+                    || !Objects.equals(w.getPublishTaskId(), payload.get("job"))) return;
+            w.setStatus("FAILED");
+            w.setFailureCode("PUBLISH_FAILED");
+            change(w);
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    LOG.warn("Work publication failed workId={}, jobId={}, failureCode=PUBLISH_FAILED",
+                            payload.get("work"), payload.get("job"));
+                }
+            });
+        });
     }
 
     public Reply delete(Viewer viewer, String id, String ifMatch) {

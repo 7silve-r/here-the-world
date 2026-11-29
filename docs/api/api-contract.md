@@ -177,6 +177,8 @@ FAILED --PUT 保存修正--> DRAFT
 
 publish 的 200 表示已经 PUBLISHED；202 表示已经进入 PROCESSING，前端轮询详情到 PUBLISHED/FAILED。只有 PUBLISHED 出现在公开随机流、个人公开作品、点赞收藏和评论接口中。作者可读所有未删除状态；其他人访问非公开内容统一 404。
 
+作品的 failureCode 为 MEDIA_PROCESSING_FAILED 时表示关联媒体处理失败；为 PUBLISH_FAILED 时表示发布任务因异常耗尽重试。失败收尾遇到暂时数据库故障时，恢复后继续收尾；旧发布任务不能覆盖新一轮发布或已经成功发布的结果。前端沿用现有 FAILED 展示与重新保存流程。
+
 ### 5.3 版本控制
 
 GET 详情及创建、保存、发布响应包含 `version`，并返回 `ETag: "v3"` 形式的头。保存、发布和删除要求 `If-Match: "v3"`；缺失返回 428 PRECONDITION_REQUIRED，过期返回 412 VERSION_CONFLICT。后端更新、删除均包含旧版本条件，后台状态变化也增加版本。删除成功只返回 Ack，不返回资源 ETag。

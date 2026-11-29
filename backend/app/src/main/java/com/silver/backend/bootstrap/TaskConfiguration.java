@@ -5,7 +5,6 @@ import com.silver.backend.business.media.MediaService;
 import com.silver.backend.business.work.WorkService;
 import com.silver.backend.infrastructure.MailGateway;
 import com.silver.backend.infrastructure.TaskQueue;
-import com.silver.backend.infrastructure.TransactionHelper;
 import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
@@ -18,6 +17,11 @@ import java.util.function.Consumer;
 @Configuration
 public class TaskConfiguration {
     private TaskQueue.Handler handler(String kind, Consumer<Map<String, Object>> action) {
+        return handler(kind, action, payload -> {});
+    }
+
+    private TaskQueue.Handler handler(
+            String kind, Consumer<Map<String, Object>> action, Consumer<Map<String, Object>> failure) {
         return new TaskQueue.Handler() {
             @Override
             public String kind() {
@@ -27,6 +31,11 @@ public class TaskConfiguration {
             @Override
             public void execute(Map<String, Object> payload) {
                 action.accept(payload);
+            }
+
+            @Override
+            public void failed(Map<String, Object> payload) {
+                failure.accept(payload);
             }
         };
     }
@@ -48,8 +57,8 @@ public class TaskConfiguration {
                     }
             )
           );
-          queue.register(handler("PUBLISH", work::finishPublish));
-          queue.register(handler("ASSET", media::process));
+          queue.register(handler("PUBLISH", work::finishPublish, work::failPublish));
+          queue.register(handler("ASSET", media::process, media::failProcessing));
         };
     }
 
