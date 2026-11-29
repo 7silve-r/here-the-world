@@ -11,6 +11,7 @@
     "generate:api": "node scripts/generate-api.mjs",
     "generate:demo-media": "node scripts/generate-party-media.mjs",
     "check:api": "node scripts/generate-api.mjs --check",
+    "check:backend": "node scripts/check-backend-contract.mjs",
     "typecheck": "tsc --noEmit",
     "build": "npm run check:api && tsc --noEmit && vite build",
     "test": "vitest run",
