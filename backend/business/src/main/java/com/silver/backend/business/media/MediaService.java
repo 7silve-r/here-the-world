@@ -11,6 +11,8 @@ import com.silver.backend.common.Viewer;
 import com.silver.backend.infrastructure.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -313,6 +315,24 @@ public class MediaService {
                 discardOutput(outputId);
             }
         }
+    }
+
+    public void failProcessing(Map<String, Object> payload) {
+        String id = (String) payload.get("assetId");
+        tx.run("30:asset:" + id, () -> {
+            if (!taskQueue.ownsExecution()) return;
+            AssetRow asset = mapper.asset(id);
+            if (asset == null || !"PROCESSING".equals(asset.getStatus())) return;
+            asset.setStatus("FAILED");
+            asset.setFailureCode("MEDIA_PROCESSING_FAILED");
+            mapper.updateAsset(asset);
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    LOG.warn("Media processing attempts exhausted assetId={}, failureCode=MEDIA_PROCESSING_FAILED", id);
+                }
+            });
+        });
     }
 
     public Asset complete(String id, Viewer viewer, UploadCompleteInput in) throws IOException {

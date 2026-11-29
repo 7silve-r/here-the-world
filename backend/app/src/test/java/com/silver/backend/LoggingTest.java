@@ -275,6 +275,7 @@ class LoggingTest {
         ReflectionTestUtils.setField(queue, "mapper", mapper);
         ReflectionTestUtils.setField(queue, "crypto", crypto);
         ReflectionTestUtils.setField(queue, "json", json);
+        ReflectionTestUtils.setField(queue, "tx", transaction());
         TaskQueue.Task task = new TaskQueue.Task();
         task.id = "task-test";
         task.kind = "MAIL";
@@ -288,6 +289,7 @@ class LoggingTest {
         when(mapper.get(task.id)).thenReturn(task);
         when(mapper.finish(anyString(), anyString(), anyString(), anyLong(), nullable(String.class), anyInt(), anyLong()))
                 .thenReturn(changed);
+        when(mapper.recordFailure(anyString(), anyString(), anyString())).thenReturn(changed);
         when(crypto.decrypt(task.payload)).thenReturn("private-decrypted-payload");
         when(json.readMap(anyString())).thenReturn(Map.of("body", "private-mail-body", "token", "private-reset-token"));
         queue.register(new TaskQueue.Handler() {
@@ -330,6 +332,10 @@ class LoggingTest {
     private TransactionHelper transaction() {
         TransactionHelper tx = mock(TransactionHelper.class);
         when(tx.write(anyString(), any(Supplier.class))).thenAnswer(call -> ((Supplier<?>) call.getArgument(1)).get());
+        doAnswer(call -> {
+            ((Runnable) call.getArgument(0)).run();
+            return null;
+        }).when(tx).run(any(Runnable.class));
         return tx;
     }
 

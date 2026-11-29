@@ -17,6 +17,7 @@ import java.util.concurrent.ConcurrentHashMap;
 @Component
 public class TaskQueue {
     private static final Logger LOG = LoggerFactory.getLogger(TaskQueue.class);
+    private static final int MAX_ATTEMPTS = 8;
     public static class Task {
         public String id, kind, payload, state, leaseToken, lastError;
         public long availableAt, leaseUntil, createdAt;
@@ -68,6 +69,16 @@ public class TaskQueue {
 
         @Select("SELECT * FROM background_tasks WHERE id=#{id}")
         Task get(String id);
+
+        @Update("""
+                UPDATE background_tasks
+                SET attempts=attempts+1,last_error=#{error}
+                WHERE id=#{id} AND state='RUNNING' AND lease_token=#{token}
+                """)
+        int recordFailure(
+                @Param("id") String id,
+                @Param("token") String token,
+                @Param("error") String error);
 
         @Update("""
                 UPDATE background_tasks
@@ -136,6 +147,9 @@ public class TaskQueue {
         String kind();
 
         void execute(Map<String, Object> payload);
+
+        // Database recovery is committed together with the task's FAILED state.
+        default void failed(Map<String, Object> payload) {}
     }
 
     public static class Pending extends RuntimeException {
@@ -150,12 +164,16 @@ public class TaskQueue {
     private JsonCodec json;
     @Autowired
     private Crypto crypto;
+    @Autowired
+    private TransactionHelper tx;
     private Map<String, Handler> handlers;
     private final long doneRetention;
     private final long failedRetention;
     private final int cleanupBatch;
 
     private record Execution(String taskId, String token) {}
+
+    private static class LostExecution extends RuntimeException {}
 
     private final ThreadLocal<Execution> execution = new ThreadLocal<>();
 
@@ -221,6 +239,11 @@ public class TaskQueue {
         }
         try {
             execution.set(new Execution(task.id, token));
+            // The persisted attempt count survives a crash during failure recovery.
+            if (task.attempts >= MAX_ATTEMPTS) {
+                recoverFailure(task, token);
+                return;
+            }
             try {
                 Handler handler = handlers.get(task.kind);
                 if (handler == null) {
@@ -234,20 +257,25 @@ public class TaskQueue {
                 LOG.debug("Task waiting taskId={}, kind={}, accepted={}", task.id, task.kind, changed == 1);
             } catch (Exception failure) {
                 int next = task.attempts + 1;
-                String state = next >= 8 ? "FAILED" : "PENDING";
                 long retryAt = Values.now() + Math.min(300_000L, 1_000L * (1L << Math.min(next, 8)));
+                String error = failure.getClass().getSimpleName();
                 int changed;
                 try {
-                    changed = mapper.finish(task.id, token, state, retryAt,
-                            failure.getClass().getSimpleName(), 1, Values.now());
+                    changed = next >= MAX_ATTEMPTS
+                            ? mapper.recordFailure(task.id, token, error)
+                            : mapper.finish(task.id, token, "PENDING", retryAt, error, 1, Values.now());
                 } catch (RuntimeException persistence) {
                     if (persistence != failure) persistence.addSuppressed(failure);
                     throw persistence;
                 }
                 if (changed != 1) {
                     LOG.debug("Obsolete task failure ignored taskId={}, kind={}", task.id, task.kind);
-                } else if ("FAILED".equals(state)) {
-                    LOG.error("Task failed taskId={}, kind={}, attempt={}", task.id, task.kind, next, failure);
+                } else if (next >= MAX_ATTEMPTS) {
+                    LOG.error("Task attempts exhausted taskId={}, kind={}, attempt={}",
+                            task.id, task.kind, next, failure);
+                    task.attempts = next;
+                    task.lastError = error;
+                    recoverFailure(task, token);
                 } else {
                     LOG.warn("Task retry scheduled taskId={}, kind={}, attempt={}, retryAt={}",
                             task.id, task.kind, next, retryAt, failure);
@@ -258,6 +286,39 @@ public class TaskQueue {
             throw persistence;
         } finally {
             execution.remove();
+        }
+    }
+
+    private void recoverFailure(Task task, String token) {
+        try {
+            tx.run(() -> {
+                Handler handler = handlers.get(task.kind);
+                if (handler == null) {
+                    throw new IllegalStateException("No handler for task " + task.kind);
+                }
+                handler.failed(json.readMap(crypto.decrypt(task.payload)));
+                if (mapper.finish(task.id, token, "FAILED", Values.now(), task.lastError, 0, Values.now()) != 1) {
+                    throw new LostExecution();
+                }
+            });
+        } catch (LostExecution obsolete) {
+            LOG.debug("Obsolete task recovery ignored taskId={}, kind={}", task.id, task.kind);
+        } catch (Exception recovery) {
+            // Keep exhausted tasks eligible for recovery, without re-running execute().
+            int changed;
+            try {
+                changed = mapper.finish(task.id, token, "PENDING", Values.now() + 30_000,
+                        task.lastError, 0, Values.now());
+            } catch (RuntimeException persistence) {
+                if (persistence != recovery) persistence.addSuppressed(recovery);
+                throw persistence;
+            }
+            if (changed == 1) {
+                LOG.warn("Task failure recovery deferred taskId={}, kind={}, attempt={}",
+                        task.id, task.kind, task.attempts, recovery);
+            } else {
+                LOG.debug("Obsolete task recovery ignored taskId={}, kind={}", task.id, task.kind);
+            }
         }
     }
 
