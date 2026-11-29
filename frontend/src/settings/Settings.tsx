@@ -4,45 +4,13 @@ import { Link, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowUpRight, Check, LockKeyhole, Palette } from "lucide-react";
 import { api, clearSession, updateSessionUser } from "../api/client";
-import type { Asset, Settings as Preferences } from "../api/generated";
+import type { Asset } from "../api/generated";
 import { queryClient } from "../api/cache";
 import { useAuth, useReducedMotion } from "../shared/hooks";
 import { Button, Notice, Page } from "../shared/ui";
 import { Field, Textarea, passwordValid, text } from "../shared/forms";
 import UploadField from "../publishing/UploadField";
-const defaults: Preferences = {
-  theme: "LIGHT",
-  motion: "SYSTEM",
-  autoPlayMedia: false,
-};
-export function localPreferences(): Preferences {
-  try {
-    return {
-      ...defaults,
-      ...JSON.parse(localStorage.getItem("htw.preferences") || "{}"),
-    };
-  } catch {
-    return defaults;
-  }
-}
-export function applyPreferences(value: Preferences) {
-  const root = document.documentElement;
-  root.dataset.theme = "LIGHT";
-  root.dataset.motion = value.motion;
-  window.dispatchEvent(new Event("htw:preferences"));
-}
-export function PreferencesSync() {
-  const { session } = useAuth();
-  const query = useQuery({
-    queryKey: ["settings", session?.user.id],
-    queryFn: ({ signal }) => api("getSettings", undefined, { signal }),
-    enabled: !!session,
-  });
-  useEffect(() => {
-    applyPreferences(session ? query.data || defaults : localPreferences());
-  }, [session?.user.id, query.data]);
-  return null;
-}
+import { applyPreferences, localPreferences } from "./preferences";
 export default function Settings() {
   const reduced = useReducedMotion();
   const { session } = useAuth(),

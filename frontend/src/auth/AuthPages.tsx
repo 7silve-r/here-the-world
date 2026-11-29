@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import {
   Link,
-  Navigate,
   useLocation,
   useNavigate,
   useSearchParams,
@@ -14,36 +13,12 @@ import {
   clearSession,
   safeReturnTo,
 } from "../api/client";
-import { useAuth } from "../shared/hooks";
-import { Button, Loading, Notice, Success } from "../shared/ui";
+import { Button, Notice, Success } from "../shared/ui";
 import { Field, passwordValid, text } from "../shared/forms";
 import { MatrixPortal } from "../shared/MatrixPortal";
 import { useEmailCooldown } from "./cooldown";
+import { captureResetToken, clearResetToken } from "./reset-token";
 
-let resetToken = "";
-export function captureResetToken() {
-  if (location.pathname === "/reset-password" && location.hash) {
-    resetToken = new URLSearchParams(location.hash.slice(1)).get("token") || "";
-    history.replaceState(
-      history.state,
-      "",
-      location.pathname + location.search,
-    );
-  }
-}
-export function Protected({ children }: { children: React.ReactNode }) {
-  const { session, ready } = useAuth(),
-    location = useLocation();
-  if (!ready) return <Loading />;
-  if (!session)
-    return (
-      <Navigate
-        replace
-        to={`/login?returnTo=${encodeURIComponent(safeReturnTo(location.pathname + location.search))}`}
-      />
-    );
-  return <div key={session.user.id}>{children}</div>;
-}
 const titles: Record<string, [string, string]> = {
   login: ["登录", ""],
   register: ["注册", ""],
@@ -124,9 +99,10 @@ export default function AuthPage() {
       } else if (mode === "reset-password") {
         const newPassword = text(form, "newPassword");
         passwordValid(newPassword);
+        const resetToken = captureResetToken();
         if (!resetToken) throw new Error("缺少密码重置凭证，请重新申请邮件。");
         await api("resetPassword", { token: resetToken, newPassword });
-        resetToken = "";
+        clearResetToken();
         clearSession();
         navigate("/login", { replace: true });
       }

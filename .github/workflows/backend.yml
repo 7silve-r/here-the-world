@@ -58,7 +58,7 @@ jobs:
           npm ci
           npm run check:backend
           npm run typecheck:e2e
-          npm run build:real
+          npm run build
           npx playwright install --with-deps chrome
       - name: Start isolated real API environment
         env:
@@ -82,7 +82,7 @@ jobs:
           cp backend/app/target/app-0.0.1-SNAPSHOT.jar runtime/e2e-app.jar
           java -jar runtime/e2e-app.jar > runtime/backend.log 2>&1 &
           cd frontend
-          VITE_API_MODE=real API_PROXY_TARGET=http://127.0.0.1:18080 npm run dev -- --host 127.0.0.1 --port 15173 --strictPort > ../runtime/frontend.log 2>&1 &
+          API_PROXY_TARGET=http://127.0.0.1:18080 npm run dev -- --host 127.0.0.1 --port 15173 --strictPort > ../runtime/frontend.log 2>&1 &
           for attempt in $(seq 1 60); do
             if curl -fsS http://127.0.0.1:15173/api/v1/system/capabilities >/dev/null; then exit 0; fi
             sleep 1
