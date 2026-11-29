@@ -1,0 +1,114 @@
+# 服务器部署与恢复
+
+目标环境是单台 Linux 服务器：Nginx 提供 HTTPS 和前端静态文件，把 `/api` 转发到本机 Java 服务；MySQL 保存业务数据，媒体保存在持久磁盘目录。当前实现可继续使用服务器磁盘，无需额外购买 OSS。
+
+## 准备环境
+
+安装受支持的 JDK 17+、MySQL 8、FFmpeg/FFprobe、Nginx 和证书管理工具。Nginx 示例使用当前稳定配置语法，验证版本为 1.30.8。准备域名、有效 HTTPS 证书和可以真实投递邮件的 SMTP 账号；Mailpit 只用于开发与隔离测试。
+
+创建数据库 `htw`，使用 utf8mb4；为应用创建仅管理该库的账号。MySQL 监听本机，防火墙只开放所需的管理入口和 HTTP/HTTPS，不开放应用、数据库和测试邮件端口。
+
+创建系统用户 `htw`，准备以下目录：
+
+```text
+/srv/htw/backend/app.jar       后端构建产物
+/srv/htw/frontend/            frontend/dist 的内容
+/etc/htw/backend.env          服务器配置与密钥
+/var/lib/htw/media/           持久媒体
+/var/log/htw/                 后端滚动日志
+```
+
+systemd 单元会为 htw 用户创建状态和日志目录；配置文件限制为服务账号可读。不要把媒体目录放在每次替换的发布目录里。
+
+## 构建与安装
+
+```sh
+mvn -f backend/pom.xml verify
+cd frontend
+npm ci
+npm test
+npm run check:backend
+npm run build:real
+```
+
+把 JAR 复制为 `/srv/htw/backend/app.jar`，把 `frontend/dist/` 的内容部署到 `/srv/htw/frontend/`。部署用产物必须来自 real 模式构建。
+
+复制 `deploy/backend.env.example` 为 `/etc/htw/backend.env`，填写空值并替换 `world.example`：
+
+| 配置 | 服务器含义 |
+| --- | --- |
+| DB_URL / DB_USERNAME / DB_PASSWORD | 实际 MySQL 库与应用账号 |
+| HTW_SECRET | 至少 32 字节且稳定保存的随机密钥；可用 `openssl rand -hex 32` 生成 |
+| FRONTEND_ORIGIN / ALLOWED_ORIGINS | 真实前端 `https://域名`；多个允许来源用逗号分隔，不加空格 |
+| PUBLIC_API_BASE_URL | `https://域名/api/v1`，决定返回给浏览器的媒体地址 |
+| MEDIA_ROOT / LOGGING_FILE_NAME | 持久媒体与日志的绝对路径 |
+| SECURE_COOKIES | 正式 HTTPS 环境保持 true |
+| SMTP_* / MAIL_FROM | 实际邮件服务；587 端口示例启用认证及 STARTTLS，按提供商要求调整 |
+| FORWARD_HEADERS_STRATEGY | Nginx 部署使用 native；本地直接运行默认 none |
+| SERVER_TOMCAT_REMOTEIP_INTERNAL_PROXIES | 仅信任本机代理；示例为 IPv4/IPv6 回环地址 |
+| JOBS_ENABLED / TASK_POLL_MS | 启用后台队列和维护；初期保持 true / 1000 |
+| FFMPEG / FFPROBE | 服务器可执行文件的绝对路径 |
+
+环境文件由 systemd 加载，不要直接作为 shell 脚本执行；JDBC URL 中可能含有 `&`。前端环境不能包含数据库密码、SMTP 密码或 HTW_SECRET。
+
+复制 `deploy/backend.service` 为 `/etc/systemd/system/htw-backend.service`，检查 Java 路径和服务用户后：
+
+```sh
+sudo systemctl daemon-reload
+sudo systemctl enable --now htw-backend
+sudo systemctl status htw-backend
+curl -f http://127.0.0.1:8080/api/v1/system/capabilities
+```
+
+该单元使用可写状态/日志目录，其余系统路径只读；媒体处理的临时文件仍可在私有临时目录创建。查看启动失败可使用 journalctl，业务日志位于配置的滚动文件。
+
+## Nginx 与 HTTPS
+
+复制 `deploy/nginx-proxy.conf` 到 `/etc/nginx/snippets/htw-proxy.conf`，把 `deploy/nginx.conf` 安装到 Nginx 的 http 上下文中，例如 `/etc/nginx/conf.d/htw.conf`。
+
+将示例域名和证书路径替换为实际值，准备 `/var/www/acme` 用于 HTTP 证书验证。首次申请证书时先启用仅含 HTTP challenge 的站点配置；证书文件存在后再启用完整 HTTPS 配置。
+
+```sh
+sudo nginx -t
+sudo systemctl reload nginx
+curl -f https://你的域名/api/v1/system/capabilities
+```
+
+前端深层路径通过 try_files 回到 index.html；`/api` 原样转发，不去掉 `/api/v1`。只有二进制上传入口放宽到 500MiB，并关闭请求缓冲；其他请求保持 1MiB 上限。Cookie、Authorization、Range 与条件请求头继续传给后端，API 的错误响应不被替换成 Nginx HTML 页面。
+
+Nginx 覆盖来源转发头，应用仅信任本机代理，从而按实际客户端地址限流。不要把 native 转发配置直接用于暴露在公网、可被任意客户端绕过 Nginx 访问的后端。
+
+公开媒体保留后端 60 秒缓存策略，私有媒体 no-store；不为 API 配置共享代理缓存。Nginx 访问日志使用 `$uri`，不记录带上传票据的查询字符串。
+
+配置依据：[Nginx proxy 模块](https://nginx.org/en/docs/http/ngx_http_proxy_module.html)、[Nginx 下载与版本](https://nginx.org/en/download.html)、[Compose 变量插值](https://docs.docker.com/compose/how-tos/environment-variables/variable-interpolation/)。
+
+## 上线验收
+
+检查 HTTPS 页面和深层路由、邮件投递、注册验证、登录刷新、退出、图片/音视频上传、草稿的私有读取、发布后的匿名读取、Range 播放，以及后台失败状态是否能展示。浏览器 Cookie 应具有 HttpOnly、合适的 Path、SameSite=Lax，并在 HTTPS 下带 Secure。
+
+日志不应持续出现缺文件、转码失败或数据库连接错误。上传被拒绝时同时检查 Nginx 限制、项目能力接口和实际文件格式；不要只改其中一层的大小上限。
+
+本仓库已验证本地 Nginx HTTPS 静态路由、API 和 Range 转发，以及独立服务上的浏览器流程；没有自动连接或部署到某台租用服务器。
+
+## 备份和恢复
+
+数据库、媒体、后端配置及 HTW_SECRET 需要配套保存。只有数据库没有媒体，作品仍会缺文件；只有媒体没有数据库，无法可靠还原归属和引用。
+
+初期可在维护窗口暂停后端写入后备份：
+
+```sh
+sudo systemctl stop htw-backend
+mysqldump --host=127.0.0.1 --user=htw --password --single-transaction --no-tablespaces --default-character-set=utf8mb4 --result-file=htw-backup.sql htw
+sudo tar -czf htw-media-backup.tar.gz -C /var/lib/htw media
+sudo systemctl start htw-backend
+```
+
+密码通过交互输入，不放在命令行。若某项备份失败，先处理失败并恢复服务，不把不完整文件当作可恢复备份。配置与密钥用访问受限的独立备份保存，备份应复制到服务器之外并定期演练恢复。
+
+恢复时停止后端，在独立目标库中导入 SQL，还原相应时点的媒体和同一密钥，检查文件权限和配置，然后启动并验证。备份包含 Flyway 历史，不删除历史表或修改已执行的 V1 来绕过校验。
+
+## 升级
+
+先验证、备份，再替换 JAR 与前端产物；不替换媒体目录。新增数据库结构通过后续 Flyway 迁移脚本实现。保留上一版产物用于程序回退；数据库结构发生变化时，是否能回退必须单独验证，不能仅换旧 JAR。
+
+当前本地存储适合单机部署；将来增加多台应用服务器时，除共享数据库外，还需要所有实例能访问同一份媒体存储。仅复制 JAR 不会自动共享磁盘文件。
