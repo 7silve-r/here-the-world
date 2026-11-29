@@ -1,11 +1,11 @@
-import { useId, useState } from "react";
+import { useEffect, useId } from "react";
 import { m } from "motion/react";
 import {
   useInfiniteQuery,
   useQuery,
   type InfiniteData,
 } from "@tanstack/react-query";
-import { Link, useLocation, useParams } from "react-router-dom";
+import { Link, useLocation, useParams, useSearchParams } from "react-router-dom";
 import { ArrowUpRight, Plus } from "lucide-react";
 import { api } from "../api/client";
 import { Empty, Loading, More, Notice, Page, WorkGrid } from "../shared/ui";
@@ -17,7 +17,8 @@ export default function Lists() {
     location = useLocation(),
     isUser = location.pathname.startsWith("/users/"),
     isBookmarks = location.pathname === "/me/bookmarks";
-  const [status, setStatus] = useState("");
+  const [search, setSearch] = useSearchParams();
+  const status = search.get("status") || "";
   const tabId = useId();
   const reduced = useReducedMotion();
   const user = useQuery({
@@ -56,6 +57,12 @@ export default function Lists() {
       list.data?.pages.flatMap((p) => p.items).map((w) => [w.id, w]),
     ).values(),
   ] as WorkCard[];
+  useEffect(() => {
+    const saved = location.state?.restoreScrollY;
+    if (list.isPending || typeof saved !== "number" || !Number.isFinite(saved)) return;
+    const frame = requestAnimationFrame(() => window.scrollTo(0, Math.max(0, saved)));
+    return () => cancelAnimationFrame(frame);
+  }, [list.isPending, location.key]);
   return (
     <Page
       title={
@@ -97,7 +104,12 @@ export default function Lists() {
                 key={v}
                 className={status === v ? "active" : ""}
                 aria-pressed={status === v}
-                onClick={() => setStatus(v)}
+                onClick={() => setSearch((previous) => {
+                  const next = new URLSearchParams(previous);
+                  if (v) next.set("status", v);
+                  else next.delete("status");
+                  return next;
+                }, { replace: true })}
               >
                 {label}
                 {status === v && (

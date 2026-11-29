@@ -36,6 +36,7 @@ import { coverName, prepareWork, transitionRoute } from "./cover-transition";
 import { pulseLight, useAtmosphere } from "./atmosphere";
 import { requestWallAction } from "../wall/interaction";
 import { feedSnapshot, subscribeFeed, wallMemory } from "../feed/provider";
+import { workReturn, returnLabel } from "./navigation";
 import { CharacterCard, CharacterBadge } from "./CharacterCard";
 import {
   characterForPath,
@@ -246,7 +247,10 @@ export function Page({
 }
 export function NavigationToggle() {
   const { open, setOpen } = useNavigation();
-  const { pathname } = useLocation();
+  const location = useLocation();
+  const { pathname } = location;
+  const target = workReturn(location.state, pathname.startsWith("/publish") ? "/me/works" : "/");
+  const label = returnLabel(target.path);
   const navigate = useNavigate();
   const reduced = useReducedMotion();
   const [atmosphere] = useAtmosphere();
@@ -286,15 +290,15 @@ export function NavigationToggle() {
           <m.path animate={{ d: open ? "M6 18L18 6" : "M4 17L20 17" }} />
         </m.svg>
       </button>
-      {pathname.startsWith("/works/") && (
+      {(pathname.startsWith("/works/") || pathname.startsWith("/publish")) && (
         <button
           type="button"
           className="icon-button floating-navigation-toggle wall-return-button"
-          aria-label="返回作品墙"
-          title="返回作品墙"
+          aria-label={label}
+          title={label}
           onClick={() => {
             setOpen(false);
-            transitionRoute(() => navigate("/"));
+            transitionRoute(() => navigate(target.path, { state: { restoreScrollY: target.scrollY } }));
           }}
         >
           <ArrowLeft size={18} aria-hidden="true" />
@@ -605,6 +609,7 @@ export function WorkGrid({
 }) {
   const reduced = useReducedMotion();
   const navigate = useNavigate();
+  const location = useLocation();
   const opening = useRef(false);
   return (
     <div className="work-grid">
@@ -641,11 +646,18 @@ export function WorkGrid({
                   e.metaKey ||
                   e.ctrlKey ||
                   e.shiftKey ||
-                  e.altKey ||
-                  (editable && w.status !== "PUBLISHED")
+                  e.altKey
                 )
                   return;
                 e.preventDefault();
+                const state = { workReturn: {
+                  path: location.pathname + location.search,
+                  scrollY: window.scrollY,
+                } };
+                if (editable && w.status !== "PUBLISHED") {
+                  navigate(`/publish/${encodeURIComponent(w.id)}`, { state });
+                  return;
+                }
                 if (opening.current) return;
                 opening.current = true;
                 const anchor = e.currentTarget;
@@ -660,7 +672,7 @@ export function WorkGrid({
                 if (image?.isConnected)
                   image.style.viewTransitionName = coverName(w.id);
                 transitionRoute(() =>
-                  navigate(`/works/${encodeURIComponent(w.id)}`),
+                  navigate(`/works/${encodeURIComponent(w.id)}`, { state }),
                 );
                 opening.current = false;
               }}
