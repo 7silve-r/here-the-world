@@ -5,6 +5,7 @@ import com.silver.backend.business.persistence.ResetRow;
 import com.silver.backend.business.persistence.SessionRow;
 import com.silver.backend.business.persistence.UserRow;
 import org.apache.ibatis.annotations.*;
+import java.util.List;
 
 @Mapper
 public interface AuthMapper {
@@ -80,4 +81,31 @@ public interface AuthMapper {
 
     @Update("UPDATE sessions SET revoked=TRUE WHERE user_id=#{id}")
     void revokeAll(@Param("id") String id);
+
+    @Select("""
+        SELECT * FROM sessions WHERE expires_at<#{before}
+        ORDER BY expires_at,id LIMIT #{limit}
+    """)
+    List<SessionRow> staleSessions(@Param("before") long before, @Param("limit") int limit);
+
+    @Delete("DELETE FROM sessions WHERE id=#{id} AND expires_at<#{before}")
+    int deleteExpiredSession(@Param("id") String id, @Param("before") long before);
+
+    @Select("""
+        SELECT * FROM verification_codes WHERE expires_at<#{before}
+        ORDER BY expires_at,user_id LIMIT #{limit}
+    """)
+    List<CodeRow> staleCodes(@Param("before") long before, @Param("limit") int limit);
+
+    @Delete("DELETE FROM verification_codes WHERE user_id=#{user} AND expires_at<#{before}")
+    int deleteExpiredCode(@Param("user") String user, @Param("before") long before);
+
+    @Select("""
+        SELECT * FROM password_resets WHERE expires_at<#{before}
+        ORDER BY expires_at,token_hash LIMIT #{limit}
+    """)
+    List<ResetRow> staleResets(@Param("before") long before, @Param("limit") int limit);
+
+    @Delete("DELETE FROM password_resets WHERE token_hash=#{hash} AND expires_at<#{before}")
+    int deleteExpiredReset(@Param("hash") String hash, @Param("before") long before);
 }

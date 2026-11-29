@@ -15,11 +15,41 @@ import com.silver.backend.common.Viewer;
 import com.silver.backend.infrastructure.TransactionHelper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.beans.factory.annotation.Value;
+import jakarta.annotation.PostConstruct;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.*;
 
 @Service
 public class QueryService {
+    private static final Logger LOG = LoggerFactory.getLogger(QueryService.class);
+    @Value("${htw.cleanup.batch-size:100}")
+    private int cleanupBatch = 100;
+
+    @PostConstruct
+    private void validateCleanup() {
+        if (cleanupBatch < 1 || cleanupBatch > 1000) {
+            throw new IllegalArgumentException("Cleanup batch size must be 1..1000");
+        }
+    }
+
+    public void cleanup() {
+        long started = System.nanoTime(), now = Values.now();
+        int removed = 0;
+        for (String id : feedMapper.expiredSessions(now, cleanupBatch)) {
+            removed += tx.write(() -> {
+                FeedRow row = feedMapper.lockedSession(id);
+                if (row == null || row.getExpiresAt() > now) return 0;
+                feedMapper.deleteItems(id);
+                return feedMapper.deleteExpiredSession(id, now);
+            });
+        }
+        long elapsed = (System.nanoTime() - started) / 1_000_000;
+        if (removed > 0) LOG.info("Feed cleanup sessions={}, elapsedMs={}", removed, elapsed);
+        else LOG.debug("Feed cleanup empty elapsedMs={}", elapsed);
+    }
     @Autowired
     private Pages pages;
     @Autowired
