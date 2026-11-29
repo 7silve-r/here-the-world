@@ -57,7 +57,7 @@ npm run check:backend
 
 ## 真实浏览器
 
-### 页面交互回归（隔离 Mock）
+### 页面交互回归（隔离测试夹具）
 
 ```powershell
 cd frontend
@@ -65,11 +65,13 @@ npm.cmd run typecheck:ui
 npm.cmd run test:ui
 ```
 
-这组测试在独立端口 15174 启动 Mock 前端，每个用例使用独立浏览器上下文，不连接开发数据库、不发送真实邮件。默认使用本机 Chrome；首次运行需安装 Chrome，或通过 `PLAYWRIGHT_CHANNEL` 选择已安装的浏览器通道。用于覆盖直接发布、失败重试等页面状态，不替代下面的真实接口联调。
+这组测试在独立端口 15174 启动前端，每个用例使用独立浏览器上下文，不连接开发数据库、不发送真实邮件。`vite.ui.config.ts` 在 Vite 处理页面之前注入 `tests/mocks/main.ts`，由测试入口替换 API 和二进制上传传输；普通启动和生产构建都不会加载这些夹具。
+
+默认使用本机 Chrome；首次运行可执行 `npx playwright install chrome`，或通过 `PLAYWRIGHT_CHANNEL` 选择已安装的浏览器通道。覆盖直接发布、失败重试、删除冲突、验证码倒计时、返回位置及媒体尺寸。模拟接口不证明后端业务或 Cookie 正确，完整流程仍由下面的真实接口联调验证。
 
 ### 真实接口联调
 
-需要真实后端、真实模式前端、MySQL 和 Mailpit。`compose.test.yaml` 同时初始化 `htw_test_e2e`，与并发测试库分开。
+需要真实后端、普通前端、MySQL 和 Mailpit。`compose.test.yaml` 同时初始化 `htw_test_e2e`，与并发测试库分开。
 
 在后端终端设置：
 
@@ -97,7 +99,6 @@ java -jar runtime/e2e-app.jar
 在前端终端设置：
 
 ```powershell
-$env:VITE_API_MODE = 'real'
 $env:API_PROXY_TARGET = 'http://127.0.0.1:18080'
 cd frontend
 npm run dev -- --host 127.0.0.1 --port 15173 --strictPort
@@ -135,13 +136,13 @@ docker compose -f deploy/compose.test.yaml up -d --wait
 cd frontend
 npm test
 npm run typecheck:e2e
-npm run build:real
+npm run build
 ```
 
-单元测试使用 Mock，浏览器测试使用真实服务，两种结果单独报告。`build:real` 明确设置真实模式，同时检查生成类型并编译 TypeScript。
+单元测试按需使用模拟响应，页面交互测试使用隔离夹具，端到端测试使用真实服务，三种结果分别记录。测试夹具集中在 `frontend/tests/mocks/`，媒体样本位于 `frontend/tests/fixtures/`；不再提供整站演示模式及演示数据升级。普通 `dev` 和 `build` 默认连接真实接口，`VITE_API_MODE` 已不再使用；`build:real` 是 `build` 的兼容别名。
 
 ## 持续集成
 
 `.github/workflows/frontend.yml` 运行前端快速验证；`backend.yml` 运行普通回归、真实媒体、独立 MySQL 跨实例测试、契约和真实浏览器流程。Actions 已按官方发布固定到提交摘要，权限仅为读取仓库；测试账号属于每轮创建的临时数据库，不使用生产密钥。
 
-Mockito 的测试 Java agent 已在 app 的 Surefire 配置中使用受 Spring Boot 管理的版本，无需在命令中填写本机 Maven 缓存的绝对路径。本地已验证这些检查；GitHub 上的执行结果应在推送后以 Actions 实际结果为准。
+Mockito 的测试 Java agent 已在 app 的 Surefire 配置中使用受 Spring Boot 管理的版本，无需在命令中填写本机 Maven 缓存的绝对路径。GitHub 上每次提交的验证结果以对应 Actions 运行为准；测试报告属于运行产物，不作为固定通过记录维护在 README 中。
