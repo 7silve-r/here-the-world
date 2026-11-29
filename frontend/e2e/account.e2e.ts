@@ -1,0 +1,63 @@
+import { test, expect, register, login, password, mail } from "./support";
+import { fileURLToPath } from "node:url";
+
+test("注册验证登录、刷新恢复与资料偏好", async ({ page, request, context }) => {
+  await register(page, request);
+  const cookies = await context.cookies();
+  expect(cookies.find(c => c.name === "htw_refresh")?.httpOnly).toBe(true);
+  expect(cookies.find(c => c.name === "htw_media")?.path).toBe("/api/v1/media/private/");
+  const oldRefresh = cookies.find(c => c.name === "htw_refresh")!.value;
+  const refreshed = page.waitForResponse(r => r.url().endsWith("/api/v1/auth/refresh") && r.status() === 200);
+  await page.reload();
+  await refreshed;
+  expect((await context.cookies()).find(c => c.name === "htw_refresh")!.value).not.toBe(oldRefresh);
+  await page.goto("/settings");
+  await page.getByLabel("昵称", { exact: true }).fill("真实接口昵称");
+  await page.getByLabel("关于自己", { exact: true }).fill("真实接口个人简介");
+  await page.getByRole("button", { name: "保存个人资料" }).click();
+  await expect(page.getByText("个人资料已保存。", { exact: true })).toBeVisible();
+  await page.getByText("更换头像", { exact: true }).click();
+  await page.locator('input[type="file"]').setInputFiles(
+    fileURLToPath(new URL("../../backend/app/src/test/resources/media/cover.jpg", import.meta.url)));
+  await expect(page.getByText("准备好了", { exact: true })).toBeVisible();
+  const savedAvatar = page.waitForResponse(r => r.url().endsWith("/api/v1/me") && r.request().method() === "PATCH");
+  await page.getByRole("button", { name: "保存个人资料" }).click();
+  const avatarUrl = (await (await savedAvatar).json()).data.avatarUrl;
+  expect(avatarUrl).toContain("/media/public/assets/");
+  expect((await request.get(avatarUrl)).status()).toBe(200);
+  const checkbox = page.getByRole("checkbox");
+  await checkbox.uncheck();
+  await page.getByRole("button", { name: "保存展示偏好" }).click();
+  await expect(page.getByText("展示偏好已保存。", { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel("昵称", { exact: true })).toHaveValue("真实接口昵称");
+  await expect(checkbox).not.toBeChecked();
+});
+
+test("邮件重置密码与修改密码撤销会话", async ({ page, request, context }) => {
+  const email = await register(page, request);
+  await page.goto("/settings");
+  await page.getByLabel("当前密码", { exact: true }).fill(password);
+  await page.getByLabel("新密码", { exact: true }).fill("Changed-e2e-123");
+  await page.getByRole("button", { name: "更新密码并重新登录" }).click();
+  await expect(page).toHaveURL(/login/);
+  expect((await context.cookies()).some(c => c.name === "htw_refresh")).toBe(false);
+  await login(page, email, "Changed-e2e-123");
+  await page.goto("/forgot-password");
+  await page.getByLabel("邮箱地址", { exact: true }).fill(email);
+  await page.getByRole("button", { name: "发送重置邮件", exact: true }).click();
+  const body = await mail(request, email, "reset");
+  const token = body.split("#token=")[1].trim();
+  await page.goto(`/reset-password#token=${token}`);
+  await expect(page).not.toHaveURL(/#token=/);
+  await page.getByLabel("新密码", { exact: true }).fill("Reset-e2e-password-123");
+  await page.getByRole("button", { name: "保存新密码", exact: true }).click();
+  await expect(page).toHaveURL(/login/);
+  await login(page, email, "Reset-e2e-password-123");
+  const logout = page.waitForResponse(r => r.url().endsWith("/api/v1/auth/logout") && r.status() === 200);
+  const exit = page.getByRole("button", { name: /退出登录/ });
+  if (!await exit.isVisible()) await page.getByRole("button", { name: "展开导航", exact: true }).click();
+  await exit.click();
+  await logout;
+  expect((await context.cookies()).some(c => c.name === "htw_refresh")).toBe(false);
+});

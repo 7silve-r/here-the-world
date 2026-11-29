@@ -275,7 +275,7 @@ export default function Settings() {
                 />
                 <span>
                   允许详情媒体尝试自动播放
-                  <small>默认关闭；浏览器可能仍需你手动点击播放。</small>
+                  <small>浏览器可能仍需你手动点击播放。</small>
                 </span>
               </label>
               <Button type="submit" busy={busy}>
