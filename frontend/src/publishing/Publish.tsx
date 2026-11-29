@@ -21,6 +21,7 @@ import {
 } from "../shared/ui";
 import { Field, Textarea, useIntentKey } from "../shared/forms";
 import UploadField from "./UploadField";
+import SubmissionDialog from "./SubmissionDialog";
 import { abortableDelay, waitUntilVisible } from "../shared/hooks";
 const blank: WorkInput = {
   kind: "IMAGE",
@@ -38,6 +39,7 @@ export default function Publish() {
     [error, setError] = useState<unknown>(),
     [message, setMessage] = useState(""),
     [busy, setBusy] = useState(false),
+    [submission, setSubmission] = useState<"save" | "publish" | null>(null),
     [mediaUploading, setMediaUploading] = useState(false),
     [coverUploading, setCoverUploading] = useState(false),
     [assets, setAssets] = useState<Asset[]>([]),
@@ -48,6 +50,7 @@ export default function Publish() {
     [conflict, setConflict] = useState<WorkDetail | null>(null),
     [uploaderVersion, setUploaderVersion] = useState(0);
   const intent = useIntentKey(),
+    saving = useRef(false),
     polling = useRef<AbortController | null>(null);
   const capabilities = useQuery({
     queryKey: ["capabilities"],
@@ -70,6 +73,21 @@ export default function Publish() {
   }
   useEffect(() => {
     if (!workId) {
+      setCurrent(null);
+      setInput(blank);
+      setAssets([]);
+      setCover([]);
+      setMusic(null);
+      setShare("");
+      setConflict(null);
+      setError(undefined);
+      setMessage("");
+      setUploaderVersion((v) => v + 1);
+      setLoaded(true);
+      return;
+    }
+    // The create response already contains this draft; a GET can race publication.
+    if (current?.id === workId) {
       setLoaded(true);
       return;
     }
@@ -125,11 +143,14 @@ export default function Publish() {
     musicLinkId: input.kind === "MUSIC_LINK" ? music?.id || null : null,
   });
   async function save(publish: boolean) {
+    if (saving.current) return;
     if (mediaUploading || coverUploading) {
       setError(new Error("请先等待文件传输完成，媒体处理中可以保存草稿。"));
       return;
     }
     let activeWork = current;
+    saving.current = true;
+    setSubmission(publish ? "publish" : "save");
     setBusy(true);
     setError(undefined);
     setMessage("");
@@ -189,6 +210,8 @@ export default function Publish() {
         setConflict(latest);
       }
     } finally {
+      saving.current = false;
+      setSubmission(null);
       setBusy(false);
     }
   }
@@ -207,6 +230,7 @@ export default function Publish() {
     );
   return (
     <Page title={locked ? "发布状态" : current ? "编辑作品" : "发布作品"}>
+      {submission && <SubmissionDialog publishing={submission === "publish"} />}
       <div className="publish-layout">
         <section className="publish-editor">
           <Notice error={error || capabilities.error} message={message} />

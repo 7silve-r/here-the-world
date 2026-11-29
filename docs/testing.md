@@ -57,6 +57,18 @@ npm run check:backend
 
 ## 真实浏览器
 
+### 页面交互回归（隔离 Mock）
+
+```powershell
+cd frontend
+npm.cmd run typecheck:ui
+npm.cmd run test:ui
+```
+
+这组测试在独立端口 15174 启动 Mock 前端，每个用例使用独立浏览器上下文，不连接开发数据库、不发送真实邮件。默认使用本机 Chrome；首次运行需安装 Chrome，或通过 `PLAYWRIGHT_CHANNEL` 选择已安装的浏览器通道。用于覆盖直接发布、失败重试等页面状态，不替代下面的真实接口联调。
+
+### 真实接口联调
+
 需要真实后端、真实模式前端、MySQL 和 Mailpit。`compose.test.yaml` 同时初始化 `htw_test_e2e`，与并发测试库分开。
 
 在后端终端设置：

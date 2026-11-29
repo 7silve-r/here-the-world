@@ -1415,6 +1415,19 @@ a.button {
   gap: 15px;
   margin-top: 35px;
 }
+.submission-dialog {
+  max-width: calc(100vw - 40px);
+  padding: 32px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  text-align: center;
+}
+.submission-dialog::backdrop {
+  background: #1e221e55;
+  backdrop-filter: blur(3px);
+}
 .publish-aside {
   border-left: 1px solid var(--line);
   padding-left: 30px;
