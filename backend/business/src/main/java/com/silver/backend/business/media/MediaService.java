@@ -47,21 +47,33 @@ public class MediaService {
     private MediaEngine engine;
     @Value("${htw.cleanup.batch-size:100}")
     private int cleanupBatch = 100;
+    @Value("${htw.cleanup.upload-days:7}")
+    private long uploadDays = 7;
+    @Value("${htw.cleanup.asset-days:7}")
+    private long assetDays = 7;
 
     @PostConstruct
     private void validateCleanup() {
         if (cleanupBatch < 1 || cleanupBatch > 1000) {
             throw new IllegalArgumentException("Cleanup batch size must be 1..1000");
         }
+        if (uploadDays < 1 || assetDays < 1) {
+            throw new IllegalArgumentException("Cleanup retention must be positive");
+        }
+        Math.multiplyExact(uploadDays, 86_400_000L);
+        Math.multiplyExact(assetDays, 86_400_000L);
     }
 
     public void cleanup() {
         long started = System.nanoTime(), now = Values.now();
         int expired = expireUploads(now);
         int files = cleanupOrphanAssets(now);
+        int uploads = purgeFinishedUploads(now);
+        int assets = purgeCleanedAssets(now);
         long elapsed = (System.nanoTime() - started) / 1_000_000;
-        if (expired + files > 0) {
-            LOG.info("Media cleanup expiredUploads={}, reclaimedAssets={}, elapsedMs={}", expired, files, elapsed);
+        if (expired + files + uploads + assets > 0) {
+            LOG.info("Media cleanup expiredUploads={}, reclaimedAssets={}, deletedUploads={}, deletedAssets={}, elapsedMs={}",
+                    expired, files, uploads, assets, elapsed);
         } else {
             LOG.debug("Media cleanup empty elapsedMs={}", elapsed);
         }
@@ -117,6 +129,32 @@ public class MediaService {
             });
         }
         return cleaned;
+    }
+
+    private int purgeFinishedUploads(long now) {
+        long before = now - Math.multiplyExact(uploadDays, 86_400_000L);
+        int removed = 0;
+        for (UploadRow candidate : mapper.finishedUploads(before, cleanupBatch)) {
+            removed += tx.write(uploadLocks(candidate), () -> mapper.deleteFinishedUpload(candidate.getId(), before));
+        }
+        return removed;
+    }
+
+    private int purgeCleanedAssets(long now) {
+        long before = now - Math.multiplyExact(assetDays, 86_400_000L);
+        int removed = 0;
+        for (AssetRow candidate : mapper.cleanedAssets(before, cleanupBatch)) {
+            removed += tx.write("30:asset:" + candidate.getId(), () -> {
+                AssetRow asset = mapper.asset(candidate.getId());
+                if (asset == null || asset.getCleanedAt() == null || asset.getCleanedAt() >= before
+                        || "PROCESSING".equals(asset.getStatus()) || asset.getStorageKey() != null
+                        || asset.getPlaybackKey() != null || asset.getThumbnailKey() != null
+                        || mapper.uploadReferences(asset.getId()) > 0 || mapper.avatarReferences(asset.getId()) > 0
+                        || mapper.workReferences(asset.getId()) > 0) return 0;
+                return mapper.deleteCleanedAsset(asset.getId(), before);
+            });
+        }
+        return removed;
     }
 
     public record Download(Path file, String mime) {}
