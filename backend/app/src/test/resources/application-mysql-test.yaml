@@ -1,0 +1,12 @@
+spring:
+  datasource:
+    url: ${TEST_DB_URL}
+    username: ${TEST_DB_USERNAME}
+    password: ${TEST_DB_PASSWORD}
+    hikari:
+      maximum-pool-size: 8
+  flyway:
+    clean-disabled: true
+htw:
+  jobs-enabled: false
+  storage-root: ${TEST_MEDIA_ROOT:./target/mysql-test-media}
