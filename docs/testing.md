@@ -1,0 +1,129 @@
+# 测试与联调
+
+所有命令从仓库根目录开始；进入 `frontend` 后的命令另行标明。默认测试使用独立 H2 内存库与 `target/` 下的临时文件，不使用开发数据库。
+
+## 普通后端与媒体测试
+
+```sh
+mvn -f backend/pom.xml verify
+```
+
+外部媒体测试需要本机 FFmpeg/FFprobe，且需要显式启用：
+
+```sh
+mvn -f backend/pom.xml verify -Dhtw.media-tests=true -Dhtw.test.ffmpeg=/usr/bin/ffmpeg -Dhtw.test.ffprobe=/usr/bin/ffprobe
+```
+
+Windows 把两个路径替换为实际 `.exe` 的绝对路径。`MediaReadTest` 和 `ForwardedHeadersTest` 启动随机端口的本机 HTTP 服务，需要允许本机连接。测试报告位于 `backend/app/target/surefire-reports/`，日志为 `backend/app/target/backend-test.log`。
+
+普通测试覆盖业务、事务回滚、文件补偿、任务租约、清理及 HTTP 行为；外部媒体用例未启用时不能据此宣称 FFmpeg 转码已验收。
+
+## 真实 MySQL 跨实例
+
+```sh
+docker compose -f deploy/compose.test.yaml up -d --wait
+```
+
+测试 Compose 使用 MySQL 8.0.46、独立项目名、测试账号和临时数据库目录。MySQL 只暴露本机 13306，Mailpit 为本机 1025/8025；不会与开发 Compose 的数据卷共用数据。
+
+PowerShell 示例：
+
+```powershell
+$env:TEST_DB_URL = 'jdbc:mysql://127.0.0.1:13306/htw_test_concurrency?allowPublicKeyRetrieval=true&useSSL=false&serverTimezone=UTC'
+$env:TEST_DB_USERNAME = 'htw_test'
+$env:TEST_DB_PASSWORD = 'htw_test_password'
+mvn -f backend/pom.xml -Pmysql-tests test
+```
+
+`*ConcurrencyIT` 不参加默认测试；只有启用 Maven profile 才运行。测试会创建两套独立 Spring 应用上下文及 HTTP 服务，连接同一测试库，并用并行调用检查跨实例行为。
+
+测试会清理指定库的业务表，因此启动前检查地址必须为本机 `htw_test_*` 库、账号必须为 `htw_test`；启动后还检查实际数据库和实际账号。不要把生产数据复制到这些测试库中。支持已有本机 MySQL，只要为测试创建同样隔离的库与专用账号。
+
+覆盖注册竞争、验证计数、刷新轮换、重置单次消费、幂等与回滚、版本冲突、点赞收藏唯一性、上传完成/取消、ASSET/PUBLISH 接管，以及绑定与清理竞争。H2 和 MySQL 的结果分别记录。
+
+## 契约检查
+
+```sh
+mvn -f backend/pom.xml -Dtest=ApiContractTest -Dsurefire.failIfNoSpecifiedTests=false test
+cd frontend
+npm ci
+npm run check:api
+npm run check:backend
+```
+
+`ApiContractTest` 比较共享与后端 OpenAPI，真实调用 Controller，导出 `backend/app/target/contract-responses.json`。Node 脚本用 Ajv 2020 验证响应，并要求 37 个 JSON operationId 都有成功样本；错误响应按契约的具体状态或 `default` 校验。ETag 同时与响应版本核对。
+
+媒体 GET/HEAD、206/416、304、Cookie 和二进制 PUT 由 `MediaReadTest`、`UploadTest` 验证，文件字节不套 JSON data 包裹。OpenAPI 修改后同时更新后端资源副本，再运行 `npm run generate:api`；生成类型不能作为契约源修改。
+
+## 真实浏览器
+
+需要真实后端、真实模式前端、MySQL 和 Mailpit。`compose.test.yaml` 同时初始化 `htw_test_e2e`，与并发测试库分开。
+
+在后端终端设置：
+
+```powershell
+$env:DB_URL = 'jdbc:mysql://127.0.0.1:13306/htw_test_e2e?allowPublicKeyRetrieval=true&useSSL=false&serverTimezone=UTC'
+$env:DB_USERNAME = 'htw_test'
+$env:DB_PASSWORD = 'htw_test_password'
+$env:HTW_SECRET = 'local-e2e-only-secret-at-least-32-bytes'
+$env:SECURE_COOKIES = 'false'
+$env:PORT = '18080'
+$env:FRONTEND_ORIGIN = 'http://127.0.0.1:15173'
+$env:ALLOWED_ORIGINS = 'http://127.0.0.1:15173'
+$env:PUBLIC_API_BASE_URL = 'http://127.0.0.1:15173/api/v1'
+$env:MEDIA_ROOT = './runtime/e2e-media'
+$env:TASK_POLL_MS = '100'
+# SMTP 默认 127.0.0.1:1025；FFmpeg/FFprobe 必须在 PATH，或显式设置 FFMPEG/FFPROBE。
+mvn -f backend/pom.xml package -DskipTests
+New-Item -ItemType Directory -Path runtime -Force
+Copy-Item backend/app/target/app-0.0.1-SNAPSHOT.jar runtime/e2e-app.jar
+java -jar runtime/e2e-app.jar
+```
+
+复制后再运行，避免 Windows 上运行中的 JAR 占用 Maven 的打包文件。
+
+在前端终端设置：
+
+```powershell
+$env:VITE_API_MODE = 'real'
+$env:API_PROXY_TARGET = 'http://127.0.0.1:18080'
+cd frontend
+npm run dev -- --host 127.0.0.1 --port 15173 --strictPort
+```
+
+另一个测试终端：
+
+```powershell
+$env:E2E_REAL_API = 'true'
+$env:E2E_BASE_URL = 'http://127.0.0.1:15173'
+$env:E2E_MAILPIT_URL = 'http://127.0.0.1:8025'
+$env:PLAYWRIGHT_CHANNEL = 'chrome'
+# FFMPEG 指向生成测试视频所用的可执行文件；默认查 PATH 中的 ffmpeg。
+cd frontend
+npm run typecheck:e2e
+npx playwright install --with-deps chrome
+npm run test:e2e
+npm run check:e2e-contract
+```
+
+已有 Chrome 可跳过安装。测试明确限制本机地址；不启用 Mock 或拦截伪造接口响应。实际通过页面注册和验证码邮件登录，检查 Cookie 刷新、资料/头像/偏好、改密与邮件重置、退出、五种作品的草稿和发布、互动与删除、私有资源和匿名限制、六分钟视频和分段读取。
+
+`check:e2e-contract` 合并本轮浏览器导出的响应与后端契约样本，因此应先生成后端样本。测试产物在 `frontend/test-results/` 和 `frontend/playwright-report/`。使用测试账号；响应与 trace 可能含测试凭证，不应当作公开演示数据发布。
+
+重复大量注册可能触发真实限流。完整新一轮验收可先关闭测试服务并重新启动测试 Compose，得到新的临时库；该操作会丢弃测试数据，不对开发 Compose 执行。
+
+```sh
+docker compose -f deploy/compose.test.yaml down
+docker compose -f deploy/compose.test.yaml up -d --wait
+```
+
+## 前端快速验证
+
+```sh
+cd frontend
+npm test
+npm run typecheck:e2e
+npm run build:real
+```
+
+单元测试使用 Mock，浏览器测试使用真实服务，两种结果单独报告。`build:real` 明确设置真实模式，同时检查生成类型并编译 TypeScript。

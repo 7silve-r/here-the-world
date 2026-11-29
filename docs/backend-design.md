@@ -1,0 +1,104 @@
+# 后端技术设计
+
+本文对应当前实现，详细字段与 HTTP 约定见 [接口文档](api/api-contract.md)。
+
+## 模块与调用链
+
+`app` 组合启动应用，`business` 包含 Controller、Service、DTO、数据库 Row 和 Mapper；`infrastructure` 提供密码学、JSON、事务、文件、媒体处理、邮件和任务队列；`common` 保存跨模块使用的通用类型。项目使用普通 MyBatis 注解 SQL，Row 使用私有字段与 Lombok getter/setter。
+
+请求经过 `RequestIdFilter`、Spring Security 安全链和 `ApiSecurityFilter`，再进入 MVC Controller。Controller 用 `Requests` 校验 OpenAPI 中本项目需要的规则，转成 DTO 后调用 Service；Service 用 Mapper 和事务完成业务。`HttpReplies` 将 Reply 转为 HTTP 状态、响应体与 ETag。
+
+成功 JSON 为 `{data, requestId}`，错误为 `ApiError`，没有 data 包裹。异常的 code 表示错误类型，message 用于总体提示，details 指向具体字段。`retryAfter` 可为空；需要建议等待时转成 Retry-After 响应头。MVC 异常由全局处理器返回 ResponseEntity；过滤器中的异常通过 `HttpErrors.write()` 直接写响应。
+
+## 认证与密码学
+
+| 数据 | 生成、保存与验证 |
+| --- | --- |
+| 密码 | Spring Security 的 PBKDF2 编码器生成带随机盐的编码串，数据库保存 passwordHash，通过 matches 验证 |
+| 访问令牌 | 签名 JWT，包含用户、会话及过期信息，有效 900 秒；服务端还检查数据库会话是否有效 |
+| 刷新令牌 | 32 随机字节经 Base64URL 编码为 43 字符；浏览器 HttpOnly Cookie 保存原值，sessions 保存 SHA-256 摘要 |
+| 邮箱验证码 | 六位随机码，verification_codes 保存带用途和用户信息的 HMAC 摘要，邮件中发送原码 |
+| 重置凭证 | 随机令牌，password_resets 保存摘要；邮件链接使用 `#token=` 携带原值，前端读取后清除地址栏片段，再通过 POST 提交 |
+| 通用 ticket | payload 加毫秒 exp 后 Base64URL 编码，再按 purpose 进行 HMAC 签名；open 验证签名和期限并解析，不是加密 |
+| 任务与幂等响应 | AES-GCM 加密保存原文，供邮件执行或响应重放；与不能恢复原文的摘要用途不同 |
+
+登录会话的过期时间在创建时设为 30 天。刷新同时轮换刷新令牌、发放新访问令牌和媒体 Cookie，但不延长会话的绝对过期时间。访问令牌过期时前端可通过刷新恢复；会话过期、退出或改密/重置导致会话撤销后需要重新登录。
+
+`Viewer` 表示当前请求的身份；访客没有访问 JWT。认证有效不等于拥有某个作品，所有者、可见性、已发布状态等由业务继续检查。
+
+POST `/auth/*` 必须来自允许的 Origin，并携带与 HttpOnly `htw_csrf_context` Cookie 绑定的 CSRF 请求头。GET `/auth/csrf` 返回前端可读取的 CSRF token。Spring Security 使用无状态会话策略，身份由自定义过滤器写入当前请求线程的 SecurityContext，最后清理。
+
+`htw_refresh` Cookie 的路径为 `/api/v1/auth`，`htw_media` 为 `/api/v1/media/private/`。媒体 Cookie 是与登录会话期限一致的签名票据，私有文件 GET/HEAD 使用它获得身份；Bearer 凭证优先。退出、改密和重置撤销数据库会话后，尚未过期的票据也不能继续读取私有资源。
+
+HTW_SECRET 同时影响签名、带密钥摘要和加密。它必须稳定保存；更换会使已有凭证失效，并影响现存任务和幂等响应的解密。需要轮换时先规划这些短期记录的处理，不在每次启动时重新生成。
+
+## 事务与资源锁
+
+`TransactionHelper` 使用 READ_COMMITTED 的 TransactionTemplate。默认传播方式加入当前线程已有事务，没有事务时创建；正常返回提交，运行时异常回滚。验证码校验把错误对象返回到事务外再抛出，使错误次数能够提交。
+
+资源锁通过 `resource_locks` 的唯一主键和 INSERT/ON DUPLICATE KEY UPDATE 获取数据库写锁。另一个实例获取同一记录时由数据库等待；提交或回滚后释放。Held 只记录当前事务已经申请的资源及顺序，不负责跨线程互斥。
+
+| 资源顺序 | 使用位置 |
+| --- | --- |
+| 00 | 来源/账号限流 |
+| 01 | 幂等请求 |
+| 05 | 邮箱、用户名 |
+| 10 | 用户及其认证状态 |
+| 20 | 作品 |
+| 30 | 资产 |
+| 40 | 上传申请 |
+
+动态追加锁必须按字符串升序获取，已获取的锁跳过；不能持有 30 后再申请 20。写入和引用绑定都在相同资源锁内重新读取状态。不要以 JVM 的 synchronized 替代数据库的跨实例协调。
+
+作品 version 对应 `ETag: "vN"`。编辑、发布、删除携带 If-Match；缺失 428、格式错误 400、旧版本 412。Mapper 更新同时带旧版本条件，进一步约束写入。
+
+## 幂等与限流
+
+前端为一次逻辑操作生成随机 UUID Idempotency-Key，网络重试复用；新的操作生成新键。后端结合用户、方法、路径和键计算请求 ID，并对规范化请求体计算摘要。Map 键递归排序，数组元素的业务顺序保持不变。
+
+相同键和相同内容完成后重放缓存响应；内容不同返回 IDEMPOTENCY_CONFLICT；仍在处理返回 REQUEST_IN_PROGRESS 和建议等待时间。认领租约为两分钟，但不是强制终止业务的计时器；执行期间事务资源锁仍决定其他请求何时能接管。owner token 防止旧执行者完成或删除新认领。
+
+业务写入和幂等完成记录在同一事务中；失败回滚后，按 owner 有条件放弃认领。响应缓存过期时间为 24 小时。限流按 scope 和 identity 确定共享数据库窗口，来源维度和账号维度相互补充。
+
+## 后台任务
+
+`background_tasks` 是持久任务队列，类型有 MAIL、ASSET、PUBLISH。请求事务中写入任务，之后调度器调用 tick，一次认领一个任务；每个应用实例注册自己的处理器，使用同一数据库竞争任务。
+
+认领通过条件 UPDATE 完成，产生独立 leaseToken，租约十分钟。ThreadLocal Execution 关联当前线程的任务 ID 和租约 token；结果事务通过 ownsExecution 和 SELECT FOR UPDATE 核对当前所有者。任务 ID 是长期身份，token 是本轮执行资格。
+
+`Pending` 表示依赖未就绪，延后两秒且不增加异常次数。其他异常退避重试，累计八次后只执行 failed 收尾。attempts>=8 的 PENDING/RUNNING 记录持久化表达待收尾阶段，进程重启后不会重新执行业务处理器。
+
+业务失败状态与任务 FAILED 在同一事务提交；收尾失败则三十秒后再试，连重排都失败时保留 RUNNING，租约过期后恢复。PUBLISH 收尾只修改仍在 PROCESSING 且 publishTaskId 相符的作品；ASSET 收尾把仍在 PROCESSING 的资产标为 FAILED，推动等待的作品失败。旧执行者不能覆盖新结果。
+
+媒体输出 key 包含本轮执行标识；旧执行者只清理自己的产物。邮件发送属于外部副作用，租约与数据库事务不保证绝对只发送一次；发送前检查验证码/重置凭证仍然相关，可跳过过时邮件。
+
+## 媒体流程
+
+```text
+POST /uploads → 登记资产与上传申请，发放 15 分钟上传票据
+PUT uploadUrl → 原始二进制流落盘，上传/资产变为 UPLOADED
+POST complete → 核对真实文件内容、大小与声明，资产进入 PROCESSING，ASSET 入队
+ASSET → 探测/转码/缩略图，结果成功则 READY，失败则 FAILED
+POST publish → 全部 READY 则发布；存在已确认的 PROCESSING 资产则返回 202 并入队 PUBLISH
+PUBLISH → 等待所有引用 READY 后发布；媒体失败则作品 FAILED
+```
+
+UPLOADED 还没有确认处理，不能作为“等待中的发布资源”。真实类型由图片解码或 ffprobe 判断；ffmpeg 使用参数数组启动，限制协议、运行时间、输出和资源，不拼接用户 shell 命令。
+
+图片保留原图并生成 JPEG 缩略图；视频生成可播放 MP4 和截帧缩略图；音频生成可播放音频，不自动生成音频波形封面。五种作品都可以额外上传 WORK_COVER 图片，封面单独关联。
+
+storageKey、playbackKey、thumbnailKey 是相对存储根目录的定位键，不是外部 URL。FileStorage 限制目录逃逸和符号链接，上传先写临时文件再原子移动。数据库回滚不能撤销文件写入/删除，补偿和幂等重试负责处理文件系统失败。
+
+公开媒体由已设置头像或 PUBLISHED 作品引用确定；草稿只对作者可读。公开与私有 URL 都是稳定入口，每次实际请求检查当前权限和 READY 状态。公开响应可在浏览器缓存 60 秒并要求到期重验证；私有响应 no-store。媒体返回 Resource，由 MVC 支持 HEAD、Last-Modified 条件请求和 Range，不使用 JSON 成功包裹。
+
+## 清理与日志
+
+维护在启动一分钟后执行，每轮结束一小时后再执行，受 jobs-enabled 控制。每个阶段独立捕获异常；候选分批查询，在锁内复查并条件删除，不开启一个包住所有阶段的大事务。
+
+- 会话过期后保留七天，验证码/重置凭证过期后保留一天；快照到期后先删子表再删父表。
+- 超时未完成上传记 EXPIRED。超过一天且没有有效上传、头像或任何状态作品引用的非 PROCESSING 资产，才回收三个文件。
+- 文件全部删除成功后才清空 key 并写 cleanedAt；部分失败保留定位信息，下一轮继续。终态上传与已回收资产按 finishedAt/cleanedAt 再保留七天，先删上传再删资产。
+- 过期限流和幂等记录使用原业务锁键清理；未到期缓存和有效执行认领保留。任务只清理超出保留期的 DONE/FAILED，不删除待收尾记录。
+- 作品和评论直接删除，不实现恢复或软删除保留。
+
+日志默认 INFO，滚动文件单个 10MB、历史七天、总量上限 200MB。正常清理记录数量和耗时，空批次 DEBUG；文件删除失败 WARN，数据库/未处理异常 ERROR。应用主动日志不输出密码、票据、令牌和邮件正文；Nginx 示例只记录路径，不记录查询参数。日志、数据库与媒体备份需要一并规划容量。
