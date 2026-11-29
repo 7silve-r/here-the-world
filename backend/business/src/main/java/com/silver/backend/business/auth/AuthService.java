@@ -160,7 +160,7 @@ public class AuthService {
                 () -> {
                     UserRow existing = mapper.email(email);
                     if (existing != null) {
-                        throw new ApiException(409, "EMAIL_TAKEN", "邮箱已注册，请登录或找回密码");
+                        throw new ApiException(409, "EMAIL_TAKEN", "邮箱已注册，请登录、继续验证或找回密码");
                     }
                     if (mapper.username(in.username()) != null) {
                         throw new ApiException(409, "USERNAME_TAKEN", "用户名已被占用");

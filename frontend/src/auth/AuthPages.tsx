@@ -120,7 +120,7 @@ export default function AuthPage() {
       } else if (mode === "forgot-password") {
         const result = await api("forgotPassword", { email: mail });
         remember(mail);
-        setMessage("如果这个邮箱存在，重置邮件将很快抵达。请查看收件箱。");
+        setMessage("如果该邮箱已完成验证，我们将发送密码重置邮件。请求受理不代表邮件已投递，请留意邮箱。");
         startCooldown(result.resendAfterSeconds);
         if (mockMode) {
           const mock = await import("../mocks/server");
@@ -138,6 +138,7 @@ export default function AuthPage() {
     } catch (e) {
       setError(e);
       if (e instanceof ApiError) {
+        if (e.code === "EMAIL_TAKEN") remember(mail);
         if (e.retryAfter) startCooldown(e.retryAfter);
         if (e.code === "EMAIL_NOT_VERIFIED") {
           remember(mail);
@@ -181,6 +182,14 @@ export default function AuthPage() {
         <h1 id="auth-title">{title}</h1>
         {subtitle && <p className="muted">{subtitle}</p>}
         <Notice error={error} />
+        {mode === "register" && error instanceof ApiError && error.code === "EMAIL_TAKEN" && (
+          <div className="notice" role="note">
+            <p>如果尚未完成邮箱验证，可以继续验证；已验证的账号可登录或找回密码。</p>
+            <Link to={`/verify-email${query}`} onClick={() => remember(email)}>
+              继续验证邮箱 <ArrowUpRight size={14} />
+            </Link>
+          </div>
+        )}
         {message && <Success>{message}</Success>}
         <form onSubmit={submit}>
           {mode !== "reset-password" && (
@@ -279,6 +288,14 @@ export default function AuthPage() {
             <ArrowRight size={16} />
           </Button>
         </form>
+        {mode === "forgot-password" && (
+          <div className="notice" role="note">
+            <p>密码重置邮件只发送给已验证的账号。注册后还没完成验证？</p>
+            <Link to={`/verify-email${query}`} onClick={() => remember(email)}>
+              先验证邮箱 <ArrowUpRight size={14} />
+            </Link>
+          </div>
+        )}
         {mode === "verify-email" && (
           <Button
             disabled={remaining > 0 || busy}
