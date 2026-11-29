@@ -131,6 +131,8 @@ function Media({ work }: { work: WorkDetail }) {
               <img
                 src={a.url}
                 alt={work.title}
+                width={a.width ?? undefined}
+                height={a.height ?? undefined}
                 className={index === 0 ? "detail-hero" : undefined}
                 data-work-cover={work.id}
                 style={
@@ -187,7 +189,9 @@ function Media({ work }: { work: WorkDetail }) {
     );
   }
   return (
-    <div className="media-detail">
+    <div
+      className={`media-detail${work.kind === "VIDEO" ? " media-visual" : ""}`}
+    >
       {work.kind === "AUDIO" && <Artwork work={work} sharedCover />}
       <Notice
         message={
@@ -209,6 +213,8 @@ function Media({ work }: { work: WorkDetail }) {
           <video
             key={mediaUrl}
             {...mediaProps}
+            width={asset.width ?? undefined}
+            height={asset.height ?? undefined}
             playsInline
             poster={work.cover?.url}
           >
