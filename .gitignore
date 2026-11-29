@@ -60,6 +60,7 @@ Desktop.ini
 *.log
 **/logs/
 /runtime/
+**/.data/
 **/uploads/
 
 # =========================
