@@ -1,0 +1,102 @@
+name: Backend and real API
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    services:
+      mysql:
+        image: mysql:8.0.46
+        env:
+          MYSQL_DATABASE: htw_test_concurrency
+          MYSQL_USER: htw_test
+          MYSQL_PASSWORD: htw_test_password
+          MYSQL_ROOT_PASSWORD: htw_test_root_password
+          MYSQL_ROOT_HOST: '%'
+        ports:
+          - 13306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1"
+          --health-interval=2s --health-timeout=3s --health-retries=40
+      mailpit:
+        image: axllent/mailpit:v1.34.0
+        ports:
+          - 1025:1025
+          - 8025:8025
+    env:
+      # These are credentials for disposable CI databases only.
+      TEST_DB_URL: 'jdbc:mysql://127.0.0.1:13306/htw_test_concurrency?allowPublicKeyRetrieval=true&useSSL=false&serverTimezone=UTC'
+      TEST_DB_USERNAME: htw_test
+      TEST_DB_PASSWORD: htw_test_password
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install media and database clients
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg mysql-client
+      - name: Backend regression and real media
+        run: mvn -B -f backend/pom.xml verify -Dhtw.media-tests=true -Dhtw.test.ffmpeg=/usr/bin/ffmpeg -Dhtw.test.ffprobe=/usr/bin/ffprobe
+      - name: Cross-instance MySQL tests
+        run: mvn -B -f backend/pom.xml -Pmysql-tests test
+      - name: Frontend dependencies and shared contract
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run check:backend
+          npm run typecheck:e2e
+          npm run build:real
+          npx playwright install --with-deps chrome
+      - name: Start isolated real API environment
+        env:
+          DB_URL: 'jdbc:mysql://127.0.0.1:13306/htw_test_e2e?allowPublicKeyRetrieval=true&useSSL=false&serverTimezone=UTC'
+          DB_USERNAME: htw_test
+          DB_PASSWORD: htw_test_password
+          HTW_SECRET: ci-only-test-secret-with-at-least-thirty-two-bytes
+          SECURE_COOKIES: 'false'
+          PORT: '18080'
+          BIND_ADDRESS: 127.0.0.1
+          FRONTEND_ORIGIN: http://127.0.0.1:15173
+          ALLOWED_ORIGINS: http://127.0.0.1:15173
+          PUBLIC_API_BASE_URL: http://127.0.0.1:15173/api/v1
+          MEDIA_ROOT: ./runtime/e2e-media
+          TASK_POLL_MS: '100'
+          FFMPEG: /usr/bin/ffmpeg
+          FFPROBE: /usr/bin/ffprobe
+        run: |
+          MYSQL_PWD=htw_test_root_password mysql --protocol=TCP --host=127.0.0.1 --port=13306 --user=root < deploy/test-init.sql
+          mkdir -p runtime
+          cp backend/app/target/app-0.0.1-SNAPSHOT.jar runtime/e2e-app.jar
+          java -jar runtime/e2e-app.jar > runtime/backend.log 2>&1 &
+          cd frontend
+          VITE_API_MODE=real API_PROXY_TARGET=http://127.0.0.1:18080 npm run dev -- --host 127.0.0.1 --port 15173 --strictPort > ../runtime/frontend.log 2>&1 &
+          for attempt in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:15173/api/v1/system/capabilities >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat ../runtime/backend.log
+          exit 1
+      - name: Real browser and response contract
+        working-directory: frontend
+        env:
+          E2E_REAL_API: 'true'
+          E2E_BASE_URL: http://127.0.0.1:15173
+          E2E_MAILPIT_URL: http://127.0.0.1:8025
+          PLAYWRIGHT_CHANNEL: chrome
+          FFMPEG: /usr/bin/ffmpeg
+        run: |
+          npm run test:e2e
+          npm run check:e2e-contract

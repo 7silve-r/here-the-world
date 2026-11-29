@@ -127,3 +127,9 @@ npm run build:real
 ```
 
 单元测试使用 Mock，浏览器测试使用真实服务，两种结果单独报告。`build:real` 明确设置真实模式，同时检查生成类型并编译 TypeScript。
+
+## 持续集成
+
+`.github/workflows/frontend.yml` 运行前端快速验证；`backend.yml` 运行普通回归、真实媒体、独立 MySQL 跨实例测试、契约和真实浏览器流程。Actions 已按官方发布固定到提交摘要，权限仅为读取仓库；测试账号属于每轮创建的临时数据库，不使用生产密钥。
+
+Mockito 的测试 Java agent 已在 app 的 Surefire 配置中使用受 Spring Boot 管理的版本，无需在命令中填写本机 Maven 缓存的绝对路径。本地已验证这些检查；GitHub 上的执行结果应在推送后以 Actions 实际结果为准。
