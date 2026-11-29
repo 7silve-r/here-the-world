@@ -31,10 +31,12 @@ export function MotionSystem({ children }: { children: ReactNode }) {
 
 export function RouteScene({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
+  // Creating a draft changes its URL while the same editor is still submitting.
+  const scene = /^\/publish(?:\/[^/]+)?$/.test(pathname) ? "/publish" : pathname;
   const reduced = useReducedMotion();
   return (
     <m.div
-      key={pathname}
+      key={scene}
       className="route-scene"
       initial={
         reduced || coverTransitionActive()

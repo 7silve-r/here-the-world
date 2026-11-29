@@ -605,7 +605,7 @@ async function dispatchMock(
       case "register": {
         const email = b.email.trim().toLowerCase();
         if (db.accounts.some((a) => a.email === email))
-          fail(409, "EMAIL_TAKEN", "邮箱已注册，请登录或找回密码", "email");
+          fail(409, "EMAIL_TAKEN", "邮箱已注册，请登录、继续验证或找回密码", "email");
         if (db.accounts.some((a) => a.user.username === b.username))
           fail(409, "USERNAME_TAKEN", "用户名已被使用", "username");
         db.accounts.push({
@@ -694,7 +694,7 @@ async function dispatchMock(
         break;
       case "forgotPassword": {
         const email = b.email.trim().toLowerCase();
-        resetCredential = db.accounts.some((a) => a.email === email)
+        resetCredential = db.accounts.some((a) => a.email === email && a.verified)
           ? { token: crypto.randomUUID(), email, expires: Date.now() + 1800000 }
           : undefined;
         status = 202;

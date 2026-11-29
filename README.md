@@ -50,7 +50,7 @@
    npm run dev
    ```
 
-   访问 `http://localhost:5173`，Vite 把 `/api` 转发到后端。注册后在本地邮件页面读取验证码，再验证和登录。后端默认允许的本地前端来源是 `http://localhost:5173`；如果改用其他主机或端口，需要同步 `FRONTEND_ORIGIN`、`ALLOWED_ORIGINS` 和媒体基础地址。
+   访问 `http://localhost:5173`，Vite 把 `/api` 转发到后端。上传和媒体地址默认使用 `http://localhost:5173/api/v1`，与网页保持同源。注册后在本地邮件页面读取验证码，再验证和登录。如果改用其他主机或端口，需要同步 `FRONTEND_ORIGIN`、`ALLOWED_ORIGINS` 和 `PUBLIC_API_BASE_URL`；部署时将后者设为 `https://你的域名/api/v1`。已有外置 `application-local.yaml` 也应检查该地址，外置配置会覆盖项目默认值。
 
 Linux/macOS 使用 `export NAME=value` 设置相同环境变量。密码和服务端密钥只配置在后端环境中，不放入前端的 `VITE_*` 变量。
 

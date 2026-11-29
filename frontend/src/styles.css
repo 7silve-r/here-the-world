@@ -591,18 +591,6 @@ a.button {
 .art-text .card-caption h3 {
   font-size: 15px;
 }
-.tone-1 .poem {
-  background: #26383a;
-}
-.tone-1.art-text:after {
-  background: linear-gradient(0deg, #26383a, transparent 55%);
-}
-.tone-2 .poem {
-  background: #3c3037;
-}
-.tone-2.art-text:after {
-  background: linear-gradient(0deg, #3c3037, transparent 55%);
-}
 .sound-art {
   display: flex;
   flex-direction: column;
@@ -1414,6 +1402,24 @@ a.button {
   justify-content: space-between;
   gap: 15px;
   margin-top: 35px;
+}
+.submission-dialog {
+  max-width: calc(100vw - 40px);
+  padding: 32px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  text-align: center;
+}
+.submission-dialog::backdrop {
+  background: #1e221e55;
+  backdrop-filter: blur(3px);
+}
+.draft-delete {
+  margin-top: 32px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
 }
 .publish-aside {
   border-left: 1px solid var(--line);

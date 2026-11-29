@@ -19,6 +19,7 @@ import { useAuth } from "../shared/hooks";
 import { Button, Loading, Notice, Success } from "../shared/ui";
 import { Field, passwordValid, text } from "../shared/forms";
 import { MatrixPortal } from "../shared/MatrixPortal";
+import { useEmailCooldown } from "./cooldown";
 
 let resetToken = "";
 export function captureResetToken() {
@@ -62,8 +63,11 @@ export default function AuthPage() {
     [email, setEmail] = useState(
       () => sessionStorage.getItem("htw.email") || "",
     ),
-    [remaining, setRemaining] = useState(0),
     [mockLink, setMockLink] = useState<string | null>(null);
+  const [remaining, startCooldown] = useEmailCooldown(
+    mode === "register" ? "verify-email" : mode,
+    email,
+  );
   const returnTo = safeReturnTo(
     search.get("returnTo") || sessionStorage.getItem("htw.returnTo"),
   );
@@ -73,12 +77,6 @@ export default function AuthPage() {
     setMessage("");
     setMockLink(null);
   }, [mode]);
-  useEffect(() => {
-    if (remaining > 0) {
-      const timer = setTimeout(() => setRemaining((v) => v - 1), 1000);
-      return () => clearTimeout(timer);
-    }
-  }, [remaining]);
   const [title, subtitle] = titles[mode] || titles.login;
   const remember = (value: string) => {
     sessionStorage.setItem("htw.email", value);
@@ -103,14 +101,14 @@ export default function AuthPage() {
       } else if (mode === "register") {
         const password = text(form, "password");
         passwordValid(password);
-        await api("register", {
+        const result = await api("register", {
           email: mail,
           password,
           username: text(form, "username"),
           displayName: text(form, "displayName"),
         });
         remember(mail);
-        setRemaining(60);
+        startCooldown(result.resendAfterSeconds);
         navigate(`/verify-email?returnTo=${encodeURIComponent(returnTo)}`);
       } else if (mode === "verify-email") {
         await api("verifyEmail", { email: mail, code: text(form, "code") });
@@ -120,10 +118,10 @@ export default function AuthPage() {
           replace: true,
         });
       } else if (mode === "forgot-password") {
-        await api("forgotPassword", { email: mail });
+        const result = await api("forgotPassword", { email: mail });
         remember(mail);
-        setMessage("如果这个邮箱存在，重置邮件将很快抵达。请查看收件箱。");
-        setRemaining(60);
+        setMessage("如果该邮箱已完成验证，我们将发送密码重置邮件。请求受理不代表邮件已投递，请留意邮箱。");
+        startCooldown(result.resendAfterSeconds);
         if (mockMode) {
           const mock = await import("../mocks/server");
           setMockLink(mock.mockResetLink());
@@ -140,7 +138,8 @@ export default function AuthPage() {
     } catch (e) {
       setError(e);
       if (e instanceof ApiError) {
-        if (e.retryAfter) setRemaining(e.retryAfter);
+        if (e.code === "EMAIL_TAKEN") remember(mail);
+        if (e.retryAfter) startCooldown(e.retryAfter);
         if (e.code === "EMAIL_NOT_VERIFIED") {
           remember(mail);
           navigate(`/verify-email?returnTo=${encodeURIComponent(returnTo)}`);
@@ -183,6 +182,14 @@ export default function AuthPage() {
         <h1 id="auth-title">{title}</h1>
         {subtitle && <p className="muted">{subtitle}</p>}
         <Notice error={error} />
+        {mode === "register" && error instanceof ApiError && error.code === "EMAIL_TAKEN" && (
+          <div className="notice" role="note">
+            <p>如果尚未完成邮箱验证，可以继续验证；已验证的账号可登录或找回密码。</p>
+            <Link to={`/verify-email${query}`} onClick={() => remember(email)}>
+              继续验证邮箱 <ArrowUpRight size={14} />
+            </Link>
+          </div>
+        )}
         {message && <Success>{message}</Success>}
         <form onSubmit={submit}>
           {mode !== "reset-password" && (
@@ -281,6 +288,14 @@ export default function AuthPage() {
             <ArrowRight size={16} />
           </Button>
         </form>
+        {mode === "forgot-password" && (
+          <div className="notice" role="note">
+            <p>密码重置邮件只发送给已验证的账号。注册后还没完成验证？</p>
+            <Link to={`/verify-email${query}`} onClick={() => remember(email)}>
+              先验证邮箱 <ArrowUpRight size={14} />
+            </Link>
+          </div>
+        )}
         {mode === "verify-email" && (
           <Button
             disabled={remaining > 0 || busy}
@@ -288,12 +303,12 @@ export default function AuthPage() {
               setBusy(true);
               try {
                 const result = await api("resendVerification", { email });
-                setRemaining(result.resendAfterSeconds);
+                startCooldown(result.resendAfterSeconds);
                 setMessage("请求已接受，请留意邮箱。");
                 setError(undefined);
               } catch (e) {
                 setError(e);
-                if (e instanceof ApiError) setRemaining(e.retryAfter);
+                if (e instanceof ApiError && e.retryAfter) startCooldown(e.retryAfter);
               } finally {
                 setBusy(false);
               }

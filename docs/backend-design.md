@@ -26,6 +26,8 @@
 
 `Viewer` 表示当前请求的身份；访客没有访问 JWT。认证有效不等于拥有某个作品，所有者、可见性、已发布状态等由业务继续检查。
 
+账号创建与邮箱验证是两个状态。未验证账号再次注册会收到 EMAIL_TAKEN，应继续邮箱验证；找回密码只为已验证账号排队发送重置邮件，统一受理响应不代表实际投递。前端提供继续验证入口，并按邮箱保存验证码冷却截止时间，刷新和页面跳转不重置倒计时。
+
 POST `/auth/*` 必须来自允许的 Origin，并携带与 HttpOnly `htw_csrf_context` Cookie 绑定的 CSRF 请求头。GET `/auth/csrf` 返回前端可读取的 CSRF token。Spring Security 使用无状态会话策略，身份由自定义过滤器写入当前请求线程的 SecurityContext，最后清理。
 
 `htw_refresh` Cookie 的路径为 `/api/v1/auth`，`htw_media` 为 `/api/v1/media/private/`。媒体 Cookie 是与登录会话期限一致的签名票据，私有文件 GET/HEAD 使用它获得身份；Bearer 凭证优先。退出、改密和重置撤销数据库会话后，尚未过期的票据也不能继续读取私有资源。

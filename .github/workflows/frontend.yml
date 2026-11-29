@@ -24,4 +24,7 @@ jobs:
       - run: npm run check:api
       - run: npm test
       - run: npm run typecheck:e2e
+      - run: npm run typecheck:ui
+      - run: npx playwright install --with-deps chrome
+      - run: npm run test:ui
       - run: npm run build:real
