@@ -591,18 +591,6 @@ a.button {
 .art-text .card-caption h3 {
   font-size: 15px;
 }
-.tone-1 .poem {
-  background: #26383a;
-}
-.tone-1.art-text:after {
-  background: linear-gradient(0deg, #26383a, transparent 55%);
-}
-.tone-2 .poem {
-  background: #3c3037;
-}
-.tone-2.art-text:after {
-  background: linear-gradient(0deg, #3c3037, transparent 55%);
-}
 .sound-art {
   display: flex;
   flex-direction: column;
