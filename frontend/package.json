@@ -14,6 +14,7 @@
     "check:backend": "node scripts/check-backend-contract.mjs",
     "typecheck": "tsc --noEmit",
     "build": "npm run check:api && tsc --noEmit && vite build",
+    "build:real": "node scripts/build-real.mjs",
     "test": "vitest run",
     "test:e2e": "playwright test",
     "typecheck:e2e": "tsc --noEmit -p tsconfig.e2e.json",
