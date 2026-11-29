@@ -10,6 +10,8 @@ import com.silver.backend.common.Values;
 import com.silver.backend.common.Viewer;
 import com.silver.backend.infrastructure.*;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import jakarta.annotation.PostConstruct;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
@@ -43,6 +45,79 @@ public class MediaService {
     private TaskQueue taskQueue;
     @Autowired
     private MediaEngine engine;
+    @Value("${htw.cleanup.batch-size:100}")
+    private int cleanupBatch = 100;
+
+    @PostConstruct
+    private void validateCleanup() {
+        if (cleanupBatch < 1 || cleanupBatch > 1000) {
+            throw new IllegalArgumentException("Cleanup batch size must be 1..1000");
+        }
+    }
+
+    public void cleanup() {
+        long started = System.nanoTime(), now = Values.now();
+        int expired = expireUploads(now);
+        int files = cleanupOrphanAssets(now);
+        long elapsed = (System.nanoTime() - started) / 1_000_000;
+        if (expired + files > 0) {
+            LOG.info("Media cleanup expiredUploads={}, reclaimedAssets={}, elapsedMs={}", expired, files, elapsed);
+        } else {
+            LOG.debug("Media cleanup empty elapsedMs={}", elapsed);
+        }
+    }
+
+    private int expireUploads(long now) {
+        int expired = 0;
+        for (UploadRow candidate : mapper.expiredUploads(now, cleanupBatch)) {
+            expired += tx.write(uploadLocks(candidate), () -> {
+                UploadRow upload = mapper.upload(candidate.getId());
+                if (upload == null || upload.getExpiresAt() > now
+                        || !Set.of("CREATED", "RECEIVING", "UPLOADED").contains(upload.getState())) return 0;
+                upload.setState("EXPIRED");
+                upload.setFinishedAt(now);
+                mapper.updateUpload(upload);
+                AssetRow asset = mapper.asset(upload.getAssetId());
+                if (asset != null && Set.of("CREATED", "UPLOADED").contains(asset.getStatus())) {
+                    asset.setStatus("FAILED");
+                    asset.setFailureCode("UPLOAD_EXPIRED");
+                    mapper.updateAsset(asset);
+                }
+                return 1;
+            });
+        }
+        return expired;
+    }
+
+    private int cleanupOrphanAssets(long now) {
+        int cleaned = 0;
+        long before = now - 86_400_000;
+        for (AssetRow candidate : mapper.orphanAssets(before, now, cleanupBatch)) {
+            cleaned += tx.write("30:asset:" + candidate.getId(), () -> {
+                AssetRow asset = mapper.asset(candidate.getId());
+                if (asset == null || asset.getCleanedAt() != null || asset.getCreatedAt() >= before
+                        || "PROCESSING".equals(asset.getStatus()) || mapper.activeUploads(asset.getId(), now) > 0
+                        || mapper.avatarReferences(asset.getId()) > 0 || mapper.workReferences(asset.getId()) > 0) return 0;
+                try {
+                    storage.delete(asset.getStorageKey());
+                    storage.delete(asset.getPlaybackKey());
+                    storage.delete(asset.getThumbnailKey());
+                } catch (IOException failure) {
+                    LOG.warn("Media reclamation failed assetId={}", asset.getId(), failure);
+                    return 0;
+                }
+                asset.setStatus("FAILED");
+                asset.setFailureCode("ASSET_EXPIRED");
+                asset.setStorageKey(null);
+                asset.setPlaybackKey(null);
+                asset.setThumbnailKey(null);
+                asset.setCleanedAt(now);
+                mapper.updateAsset(asset);
+                return 1;
+            });
+        }
+        return cleaned;
+    }
 
     public record Download(Path file, String mime) {}
 

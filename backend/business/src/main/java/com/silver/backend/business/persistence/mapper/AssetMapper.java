@@ -3,9 +3,42 @@ package com.silver.backend.business.persistence.mapper;
 import com.silver.backend.business.persistence.AssetRow;
 import com.silver.backend.business.persistence.UploadRow;
 import org.apache.ibatis.annotations.*;
+import java.util.List;
 
 @Mapper
 public interface AssetMapper {
+
+    @Select("""
+        SELECT * FROM uploads WHERE expires_at<=#{now} AND state IN ('CREATED','RECEIVING','UPLOADED')
+        ORDER BY expires_at,id LIMIT #{limit}
+    """)
+    List<UploadRow> expiredUploads(@Param("now") long now, @Param("limit") int limit);
+
+    @Select("""
+        SELECT COUNT(*) FROM uploads WHERE asset_id=#{asset} AND expires_at>#{now}
+          AND state IN ('CREATED','RECEIVING','UPLOADED')
+    """)
+    long activeUploads(@Param("asset") String asset, @Param("now") long now);
+
+    @Select("""
+        SELECT COUNT(*) FROM works w WHERE w.cover_asset_id=#{asset}
+          OR EXISTS(SELECT 1 FROM work_assets wa WHERE wa.work_id=w.id AND wa.asset_id=#{asset})
+    """)
+    long workReferences(@Param("asset") String asset);
+
+    @Select("""
+        SELECT a.* FROM assets a WHERE a.created_at<#{before} AND a.cleaned_at IS NULL
+          AND (a.storage_key IS NOT NULL OR a.playback_key IS NOT NULL OR a.thumbnail_key IS NOT NULL)
+          AND a.status<>'PROCESSING'
+          AND NOT EXISTS(SELECT 1 FROM uploads u WHERE u.asset_id=a.id AND u.expires_at>#{now}
+                         AND u.state IN ('CREATED','RECEIVING','UPLOADED'))
+          AND NOT EXISTS(SELECT 1 FROM users u WHERE u.avatar_asset_id=a.id)
+          AND NOT EXISTS(SELECT 1 FROM works w WHERE w.cover_asset_id=a.id)
+          AND NOT EXISTS(SELECT 1 FROM work_assets wa WHERE wa.asset_id=a.id)
+        ORDER BY a.created_at,a.id LIMIT #{limit}
+    """)
+    List<AssetRow> orphanAssets(
+            @Param("before") long before, @Param("now") long now, @Param("limit") int limit);
 
     @Select("SELECT * FROM assets WHERE id=#{id}")
     AssetRow asset(@Param("id") String id);
