@@ -19,7 +19,7 @@ import { useIntentKey } from "../shared/forms";
 import type { WorkDetail } from "../api/generated";
 import { AnimatedNumber, Reveal } from "../shared/animation";
 import { coverName } from "../shared/cover-transition";
-import { localPreferences } from "../settings/Settings";
+import { localPreferences } from "../settings/preferences";
 function Media({ work }: { work: WorkDetail }) {
   const asset = work.assets[0];
   const [failed, setFailed] = useState(false);

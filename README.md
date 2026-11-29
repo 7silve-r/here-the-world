@@ -1,87 +1,142 @@
+<div align="center">
+
 # Here the World
 
-一个以二维作品墙为入口的创作分享项目，支持文字、图片、视频、音频和音乐分享链接，以及账号验证、个人资料、点赞、收藏和评论。
+**世界在此 · 在一张无边界的作品墙上，遇见文字、影像与声音。**
 
-前端使用 React、TypeScript 和 Vite；后端使用 Java 17、Spring Boot 4、Spring Security、MyBatis 和 MySQL。媒体文件存储在服务器磁盘，数据库保存元信息和存储 key；FFmpeg/FFprobe 负责音视频探测、转码和视频缩略图。
+[![Frontend](https://github.com/7silve-r/here-the-world/actions/workflows/frontend.yml/badge.svg)](https://github.com/7silve-r/here-the-world/actions/workflows/frontend.yml)
+[![Backend](https://github.com/7silve-r/here-the-world/actions/workflows/backend.yml/badge.svg)](https://github.com/7silve-r/here-the-world/actions/workflows/backend.yml)
 
-## 目录
+React 19 · TypeScript · Vite · Java 17 · Spring Boot 4 · MyBatis · MySQL
 
-| 目录 | 职责 |
-| --- | --- |
-| `frontend/` | 页面、作品墙、API 客户端、开发 Mock、单元测试和浏览器联调 |
-| `backend/common/` | API 异常、响应描述、访问者和通用工具 |
-| `backend/infrastructure/` | JSON、密码学、事务资源锁、文件存储、邮件和数据库任务队列 |
-| `backend/business/` | Controller、Service、DTO、Row、MyBatis Mapper 和请求校验 |
-| `backend/app/` | 启动、安全链、异常处理、调度、配置、Flyway 迁移及集成测试 |
-| `docs/api/` | 共享 OpenAPI、接口约定和端点索引 |
-| `deploy/` | 隔离测试服务、本地开发服务、Nginx 和 systemd 示例 |
+[快速开始](#快速开始) · [项目结构](#项目结构) · [接口约定](docs/api/api-contract.md) · [部署指南](docs/deploy/setup.md)
 
-## 本地运行
+</div>
 
-需要 JDK 17 或更高版本、Maven、Node.js 22.12 或更高版本、MySQL 8，以及可执行的 FFmpeg/FFprobe。后端也提供 Maven Wrapper。
+![Here the World 二维作品墙](docs/images/work-wall.jpg)
 
-1. 准备数据库 `htw` 和仅访问该库的账号 `htw`。可使用本机 MySQL，或复制 `deploy/.env.example` 为 `deploy/.env`，填写两个不同的数据库密码后启动开发服务：
+<p align="center"><sub>项目界面预览；画面使用隔离测试中的示例内容，不包含真实用户数据。</sub></p>
 
-   ```sh
-   docker compose --env-file deploy/.env -f deploy/compose.dev.yaml up -d
-   ```
+## 可以做什么
 
-   Compose 只启动 MySQL 和开发邮件收件箱，后端、前端分别启动。本地邮件页面为 `http://127.0.0.1:8025`；该收件箱用于开发，不向真实邮箱投递。
+| 功能           | 说明                                             |
+| -------------- | ------------------------------------------------ |
+| 二维作品墙     | 自由拖动、浏览和打开作品，保留浏览位置           |
+| 多种创作       | 发布文字、图片、视频、音频及音乐分享链接         |
+| 草稿与发布     | 保存草稿、处理媒体、检查版本冲突、删除作品       |
+| 互动与个人主页 | 点赞、收藏、评论，浏览作者作品和自己的收藏       |
+| 账号管理       | 邮箱验证、登录会话、密码找回、个人资料与播放偏好 |
+| 媒体访问       | 图片预览、音视频转码、私有资源校验及分段播放     |
 
-2. 在 PowerShell 的后端启动终端中配置环境并启动：
+音乐分享链接当前采用外部打开，不提供站内音乐播放。作品流按快照分页：每次最多抽取 2000 个作品，有效期 30 分钟；作品墙可以循环呈现已经加载的作品，循环不会产生新的作品 ID。
 
-   ```powershell
-   $env:DB_USERNAME = 'htw'
-   $env:DB_PASSWORD = '<数据库密码>'
-   $env:HTW_SECRET = node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
-   $env:SECURE_COOKIES = 'false'
-   # 如 FFmpeg 不在 PATH 中，分别设置 FFMPEG、FFPROBE 为可执行文件的绝对路径。
-   mvn -f backend/pom.xml package -DskipTests
-   java -jar backend/app/target/app-0.0.1-SNAPSHOT.jar
-   ```
+## 快速开始
 
-   默认连接本机 `3306/htw`，邮件连接本机 `1025`，后端监听 `127.0.0.1:8080`。非默认数据库地址通过 `DB_URL` 指定。Flyway 在启动时建表/执行迁移，`HTW_SECRET` 必须至少包含 32 个 UTF-8 字节，且重启时应继续使用相同的值。
+以下示例使用 Windows PowerShell，从仓库根目录开始。Linux/macOS 使用 `./backend/mvnw`、`npm` 和相应的环境变量设置方式。
 
-3. 另开终端，复制 `frontend/.env.example` 为 `frontend/.env.local`，然后：
+### 1. 准备环境
 
-   ```sh
-   cd frontend
-   npm ci
-   npm run dev
-   ```
+| 工具             | 要求                                                 |
+| ---------------- | ---------------------------------------------------- |
+| Java             | JDK 17 或更高版本，构建使用仓库中的 Maven Wrapper    |
+| Node.js          | 22.12 或更高版本                                     |
+| MySQL            | 8.x，准备数据库 `htw` 和对应应用账号                 |
+| FFmpeg / FFprobe | 两个程序均可执行，用于媒体探测与转码                 |
+| 邮件服务         | 本地可使用 Mailpit；对外发送验证码需要真实 SMTP 服务 |
 
-   访问 `http://localhost:5173`，Vite 把 `/api` 转发到后端。上传和媒体地址默认使用 `http://localhost:5173/api/v1`，与网页保持同源。注册后在本地邮件页面读取验证码，再验证和登录。如果改用其他主机或端口，需要同步 `FRONTEND_ORIGIN`、`ALLOWED_ORIGINS` 和 `PUBLIC_API_BASE_URL`；部署时将后者设为 `https://你的域名/api/v1`。已有外置 `application-local.yaml` 也应检查该地址，外置配置会覆盖项目默认值。
+<details>
+<summary>使用 Docker 准备本地 MySQL 和邮件收件箱（可选）</summary>
 
-Linux/macOS 使用 `export NAME=value` 设置相同环境变量。密码和服务端密钥只配置在后端环境中，不放入前端的 `VITE_*` 变量。
+复制 `deploy/.env.example` 为 `deploy/.env`，填写两个不同的数据库密码，再执行：
+
+```powershell
+docker compose --env-file deploy/.env -f deploy/compose.dev.yaml up -d
+```
+
+这个配置只启动 MySQL 和 Mailpit，前后端仍分别启动。本地邮件页面为 <http://127.0.0.1:8025>，SMTP 地址为 `127.0.0.1:1025`；Mailpit 不向真实邮箱投递。
+
+</details>
+
+### 2. 启动后端
+
+在后端终端设置配置并构建：
+
+```powershell
+$env:DB_USERNAME = 'htw'
+$env:DB_PASSWORD = '<数据库密码>'
+$env:HTW_SECRET = '<首次生成并固定保存的随机密钥>'
+$env:SECURE_COOKIES = 'false'
+
+.\backend\mvnw.cmd -f backend/pom.xml package -DskipTests
+java -jar backend/app/target/app-0.0.1-SNAPSHOT.jar
+```
+
+- 默认数据库地址为本机 `3306/htw`，其他地址通过 `DB_URL` 设置。Flyway 在启动时创建表或执行后续迁移。
+- `HTW_SECRET` 至少包含 32 个 UTF-8 字节。可执行 `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` 生成一次，保存后在后续启动中继续使用。
+- FFmpeg 不在 PATH 时，设置 `FFMPEG`、`FFPROBE` 为实际可执行文件的绝对路径。
+- 使用已有外置配置时，给启动命令追加 `--spring.config.additional-location=file:./backend/application-local.yaml`。真实密码和密钥只保存在本地或服务器配置中。
+
+### 3. 启动前端
+
+另开终端，首次配置时复制 `frontend/.env.example` 为 `frontend/.env.local`，然后执行：
+
+```powershell
+cd frontend
+npm.cmd ci
+npm.cmd run dev
+```
+
+访问 <http://localhost:5173>。前端默认连接真实后端，Vite 把 `/api` 转发到 `127.0.0.1:8080`；可通过 `API_PROXY_TARGET` 调整目标。
+
+使用 Mailpit 时，注册后在本地收件箱读取验证码，再验证、登录。上传和媒体地址默认使用 `http://localhost:5173/api/v1`，与网页同源；更换主机或端口时，同步检查 `FRONTEND_ORIGIN`、`ALLOWED_ORIGINS` 和 `PUBLIC_API_BASE_URL`。
 
 ## 构建与验证
 
-```sh
-mvn -f backend/pom.xml verify
+```powershell
+# 仓库根目录：后端回归与打包
+.\backend\mvnw.cmd -f backend/pom.xml verify
+
+# 前端目录：单元测试、共享契约和生产构建
 cd frontend
-npm ci
-npm test
-npm run check:backend
-npm run build:real
+npm.cmd ci
+npm.cmd test
+npm.cmd run check:backend
+npm.cmd run build
 ```
 
-`check:backend` 使用后端 `ApiContractTest` 导出的响应，因此要先运行后端测试。部署使用 `build:real`；普通 `build` 会遵循当前前端模式，未配置时为 Mock。
+`check:backend` 读取后端测试导出的契约样本，需要先完成后端测试。前端构建结果位于 `frontend/dist`；`build:real` 保留为 `build` 的兼容别名，两者都连接真实接口。
 
-[测试指南](docs/testing.md) 分别说明 H2 回归、真实 MySQL 跨实例验证、契约检查、真实浏览器和外部媒体测试。
+页面交互回归通过 `npm.cmd run test:ui` 运行，使用独立测试入口和测试夹具；完整账号、上传和邮件流程另有真实后端联调。具体环境与命令见 [测试指南](docs/testing.md)。测试源码、配置模板随仓库保留，运行报告和构建产物不提交。
 
-## 接口与实现
+## 项目结构
 
-- [接口约定](docs/api/api-contract.md)：请求、响应、状态码、Cookie 和媒体协议。
-- [OpenAPI](docs/api/openapi.json)：接口与字段约束的共享来源；后端资源副本必须同步。
-- [端点索引](docs/api/endpoint-index.md)：按功能查找接口。
-- [后端技术设计](docs/backend-design.md)：认证、票据、事务、幂等、后台任务、媒体和清理。
-- [服务器部署与备份](docs/deploy/setup.md)：HTTPS、环境变量、持久目录、启动、升级及恢复。
+```text
+here-the-world/
+├── frontend/
+│   ├── src/                 页面、作品墙、API 客户端及样式
+│   ├── tests/               单元测试、页面回归及隔离夹具
+│   └── e2e/                 真实后端浏览器联调
+├── backend/
+│   ├── common/              异常、响应、访问者与通用工具
+│   ├── infrastructure/      文件、媒体、事务、邮件与任务队列
+│   ├── business/            接口、业务、DTO、Mapper 与请求校验
+│   └── app/                 启动、安全配置、迁移与集成测试
+├── deploy/                  Nginx、systemd、环境变量及开发/测试服务
+└── docs/                    接口、技术设计、测试和部署说明
+```
 
-v1 的音乐链接只提供规范化链接和外部打开，元信息可以是 PARTIAL，后端不抓取第三方网页或提供站内音乐播放。作品墙支持无限拖动，但每个作品流快照最多抽取 2000 个作品、有效期 30 分钟；数据耗尽后允许显示空槽位，不循环伪装成新作品。
+后端采用 Maven 多模块结构。MySQL 保存业务数据和媒体元信息，媒体字节保存在服务器磁盘；后台任务使用数据库队列，当前单机部署无需额外购买对象存储或消息队列。
 
-## 当前验证记录
+## 文档导航
 
-2026-11-29：后端 1452 项普通测试及打包通过，独立 MySQL 8.0.46 上 16 项跨实例测试通过；前端 51 项单元测试、7 个真实浏览器完整流程通过。37 个 JSON 操作的契约检查通过，联合校验了 40 份后端样本和 236 份浏览器响应。真实浏览器验证包含六分钟视频和 Range 请求。
+| 文档                                                                          | 适合什么时候阅读                      |
+| ----------------------------------------------------------------------------- | ------------------------------------- |
+| [接口约定](docs/api/api-contract.md) · [端点索引](docs/api/endpoint-index.md) | 查看请求、响应、错误码及媒体协议      |
+| [OpenAPI](docs/api/openapi.json)                                              | 修改接口字段、校验规则或生成前端类型  |
+| [后端设计](docs/backend-design.md)                                            | 理解会话、票据、并发、幂等及任务处理  |
+| [测试指南](docs/testing.md)                                                   | 运行页面回归、真实 MySQL 和端到端验证 |
+| [部署与恢复](docs/deploy/setup.md)                                            | 配置服务器、HTTPS、SMTP、升级及备份   |
 
-部署示例经过 Compose 配置解析、Nginx 语法检查和本地 HTTPS 冒烟验证。测试中的本地服务不是已部署的公开站点；正式上线仍需配置自己的服务器、域名、证书和 SMTP。
+部署采用 **Nginx + Java 服务 + MySQL + 持久媒体目录**。服务器上的数据库、媒体文件和密钥需要独立备份；这些运行数据不由 GitHub 仓库保存。
 
+界面中的角色插画来源见 [素材说明](frontend/public/media/orange-juice/SOURCES.txt)。

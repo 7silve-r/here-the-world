@@ -1,4 +1,4 @@
 {
   "extends": "./tsconfig.json",
-  "include": ["tests/browser", "playwright.ui.config.ts"]
+  "include": ["tests/browser", "playwright.ui.config.ts", "vite.ui.config.ts"]
 }

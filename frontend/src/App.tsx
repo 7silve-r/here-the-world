@@ -16,8 +16,8 @@ import {
   Empty,
   Page,
 } from "./shared/ui";
-import { Protected } from "./auth/AuthPages";
-import { PreferencesSync } from "./settings/Settings";
+import { Protected } from "./auth/Protected";
+import { PreferencesSync } from "./settings/preferences";
 import { MotionSystem, RouteScene } from "./shared/animation";
 import { loadWorkPage, preparedWorkPage } from "./shared/cover-transition";
 import { AmbientDust } from "./shared/atmosphere";
@@ -46,7 +46,10 @@ const Settings = lazy(() => import("./settings/Settings"));
 function Scroll() {
   const location = useLocation();
   useEffect(() => {
-    if (location.pathname !== "/" && typeof location.state?.restoreScrollY !== "number")
+    if (
+      location.pathname !== "/" &&
+      typeof location.state?.restoreScrollY !== "number"
+    )
       window.scrollTo(0, 0);
     document.title = "Here the World · 世界在此";
   }, [location.pathname]);

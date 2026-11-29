@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { setTransport } from "../src/api/client";
-import { mockFetch, setMockScenario } from "../src/mocks/server";
+import { mockFetch, setMockScenario } from "./mocks/server";
 import { decorationForSlot } from "../src/wall/decoration";
 import { slotsForBlock } from "../src/wall/geometry";
 import {

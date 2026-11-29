@@ -1,4 +1,5 @@
-import type * as T from "../api/generated";
+// Stateful fixtures shared by the unit and isolated browser tests. Never an app entry.
+import type * as T from "../../src/api/generated";
 import { operations, validateBody, validator } from "./contract";
 import {
   absolute,
@@ -8,9 +9,7 @@ import {
   iso,
   otherUser,
   seedWorks,
-  DEMO_CONTENT_VERSION,
 } from "./seed";
-import { upgradeDemoContent } from "./demo-content";
 import { blobUrl, storeBlob } from "./blob-store";
 
 type Account = {
@@ -34,7 +33,6 @@ type Upload = {
   fail: boolean;
 };
 type Database = {
-  demoContentVersion?: number;
   accounts: Account[];
   works: T.WorkDetail[];
   assets: Record<string, T.Asset>;
@@ -86,7 +84,6 @@ const ack: T.Ack = { success: true };
 const accepted: T.MessageAccepted = { accepted: true, resendAfterSeconds: 60 };
 function initial(): Database {
   return {
-    demoContentVersion: DEMO_CONTENT_VERSION,
     accounts: [
       {
         user: demoUser,
@@ -132,23 +129,10 @@ function initial(): Database {
     workReady: {},
   };
 }
-let presentationSynced = false;
 function read(): Database {
   try {
     const raw = localStorage.getItem(storageKey);
     const db: Database = raw ? JSON.parse(raw) : initial();
-    if (upgradeDemoContent(db)) save(db);
-    if (!presentationSynced && typeof window !== "undefined") {
-      presentationSynced = true;
-      const cards = db.works
-        .filter((w) => w.status === "PUBLISHED")
-        .map((w) => card({ ...w, author: publicUser(db, w.author.id) }));
-      queueMicrotask(() =>
-        window.dispatchEvent(
-          new CustomEvent("htw:demo-presentation", { detail: cards }),
-        ),
-      );
-    }
     const restoreTicket = (value: unknown) => {
       if (
         value &&
@@ -193,11 +177,6 @@ function consume(scenario: Scenario) {
     return true;
   }
   return false;
-}
-export function resetMock() {
-  localStorage.removeItem(storageKey);
-  localStorage.removeItem(sessionKey);
-  location.assign("/");
 }
 export const mockResetLink = () =>
   resetCredential ? `/reset-password#token=${resetCredential.token}` : null;
@@ -605,7 +584,12 @@ async function dispatchMock(
       case "register": {
         const email = b.email.trim().toLowerCase();
         if (db.accounts.some((a) => a.email === email))
-          fail(409, "EMAIL_TAKEN", "邮箱已注册，请登录、继续验证或找回密码", "email");
+          fail(
+            409,
+            "EMAIL_TAKEN",
+            "邮箱已注册，请登录、继续验证或找回密码",
+            "email",
+          );
         if (db.accounts.some((a) => a.user.username === b.username))
           fail(409, "USERNAME_TAKEN", "用户名已被使用", "username");
         db.accounts.push({
@@ -694,7 +678,9 @@ async function dispatchMock(
         break;
       case "forgotPassword": {
         const email = b.email.trim().toLowerCase();
-        resetCredential = db.accounts.some((a) => a.email === email && a.verified)
+        resetCredential = db.accounts.some(
+          (a) => a.email === email && a.verified,
+        )
           ? { token: crypto.randomUUID(), email, expires: Date.now() + 1800000 }
           : undefined;
         status = 202;

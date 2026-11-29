@@ -4,14 +4,14 @@ import {
   mockStoragePut,
   setMockScenario,
   mockResetLink,
-} from "../src/mocks/server";
+} from "./mocks/server";
 import type {
   AuthSession,
   UploadTicket,
   WorkDetail,
   WorkInput,
 } from "../src/api/generated";
-import { operations } from "../src/mocks/contract";
+import { operations } from "./mocks/contract";
 let csrf = "",
   token = "";
 const covered = new Set<string>();

@@ -7,7 +7,7 @@ import {
   safeReturnTo,
   setTransport,
 } from "../src/api/client";
-import { mockFetch, setMockScenario } from "../src/mocks/server";
+import { mockFetch, setMockScenario } from "./mocks/server";
 import type { AuthSession } from "../src/api/generated";
 beforeEach(() => {
   localStorage.clear();

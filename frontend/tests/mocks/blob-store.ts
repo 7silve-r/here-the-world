@@ -1,4 +1,4 @@
-// Uploaded binary lives in IndexedDB, never base64 in work JSON or localStorage.
+// Test uploads live in IndexedDB, never base64 in work JSON or localStorage.
 let dbPromise: Promise<IDBDatabase> | undefined;
 function database() {
   return (dbPromise ||= new Promise((resolve, reject) => {

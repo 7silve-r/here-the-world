@@ -28,26 +28,26 @@ cd frontend
 npm ci
 npm test
 npm run check:backend
-npm run build:real
+npm run build
 ```
 
-把 JAR 复制为 `/srv/htw/backend/app.jar`，把 `frontend/dist/` 的内容部署到 `/srv/htw/frontend/`。部署用产物必须来自 real 模式构建。
+把 JAR 复制为 `/srv/htw/backend/app.jar`，把 `frontend/dist/` 的内容部署到 `/srv/htw/frontend/`。普通前端构建只使用真实接口；页面回归专用入口、模拟数据和测试媒体不包含在生产构建中。旧命令 `build:real` 仍作为 `build` 的兼容别名可用。
 
 复制 `deploy/backend.env.example` 为 `/etc/htw/backend.env`，填写空值并替换 `world.example`：
 
-| 配置 | 服务器含义 |
-| --- | --- |
-| DB_URL / DB_USERNAME / DB_PASSWORD | 实际 MySQL 库与应用账号 |
-| HTW_SECRET | 至少 32 字节且稳定保存的随机密钥；可用 `openssl rand -hex 32` 生成 |
-| FRONTEND_ORIGIN / ALLOWED_ORIGINS | 真实前端 `https://域名`；多个允许来源用逗号分隔，不加空格 |
-| PUBLIC_API_BASE_URL | `https://域名/api/v1`，决定返回给浏览器的媒体地址 |
-| MEDIA_ROOT / LOGGING_FILE_NAME | 持久媒体与日志的绝对路径 |
-| SECURE_COOKIES | 正式 HTTPS 环境保持 true |
-| SMTP_* / MAIL_FROM | 实际邮件服务；587 端口示例启用认证及 STARTTLS，按提供商要求调整 |
-| FORWARD_HEADERS_STRATEGY | Nginx 部署使用 native；本地直接运行默认 none |
-| SERVER_TOMCAT_REMOTEIP_INTERNAL_PROXIES | 仅信任本机代理；示例为 IPv4/IPv6 回环地址 |
-| JOBS_ENABLED / TASK_POLL_MS | 启用后台队列和维护；初期保持 true / 1000 |
-| FFMPEG / FFPROBE | 服务器可执行文件的绝对路径 |
+| 配置                                    | 服务器含义                                                         |
+| --------------------------------------- | ------------------------------------------------------------------ |
+| DB_URL / DB_USERNAME / DB_PASSWORD      | 实际 MySQL 库与应用账号                                            |
+| HTW_SECRET                              | 至少 32 字节且稳定保存的随机密钥；可用 `openssl rand -hex 32` 生成 |
+| FRONTEND_ORIGIN / ALLOWED_ORIGINS       | 真实前端 `https://域名`；多个允许来源用逗号分隔，不加空格          |
+| PUBLIC_API_BASE_URL                     | `https://域名/api/v1`，决定返回给浏览器的媒体地址                  |
+| MEDIA_ROOT / LOGGING_FILE_NAME          | 持久媒体与日志的绝对路径                                           |
+| SECURE_COOKIES                          | 正式 HTTPS 环境保持 true                                           |
+| SMTP_* / MAIL_FROM                      | 实际邮件服务；587 端口示例启用认证及 STARTTLS，按提供商要求调整    |
+| FORWARD_HEADERS_STRATEGY                | Nginx 部署使用 native；本地直接运行默认 none                       |
+| SERVER_TOMCAT_REMOTEIP_INTERNAL_PROXIES | 仅信任本机代理；示例为 IPv4/IPv6 回环地址                          |
+| JOBS_ENABLED / TASK_POLL_MS             | 启用后台队列和维护；初期保持 true / 1000                           |
+| FFMPEG / FFPROBE                        | 服务器可执行文件的绝对路径                                         |
 
 环境文件由 systemd 加载，不要直接作为 shell 脚本执行；JDBC URL 中可能含有 `&`。前端环境不能包含数据库密码、SMTP 密码或 HTW_SECRET。
 
@@ -88,7 +88,7 @@ Nginx 覆盖来源转发头，应用仅信任本机代理，从而按实际客�
 
 日志不应持续出现缺文件、转码失败或数据库连接错误。上传被拒绝时同时检查 Nginx 限制、项目能力接口和实际文件格式；不要只改其中一层的大小上限。
 
-本仓库已验证本地 Nginx HTTPS 静态路由、API 和 Range 转发，以及独立服务上的浏览器流程；没有自动连接或部署到某台租用服务器。
+模板需要按服务器实际环境填写并验证。仓库中的本地测试不代表已完成某台公开服务器的部署；每次上线都应检查上述实际地址和服务。
 
 ## 备份和恢复
 

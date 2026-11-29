@@ -82,6 +82,7 @@ backend-reference/
 # 共享接口契约需要随代码提交；其他本地设计文档继续忽略
 docs/*
 !docs/api/
+!docs/images/
 docs/api/*
 !docs/api/openapi.json
 !docs/api/api-contract.md
