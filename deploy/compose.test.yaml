@@ -1,0 +1,18 @@
+name: htw-tests
+services:
+  mysql:
+    image: mysql:8.0.46
+    environment:
+      MYSQL_DATABASE: htw_test_concurrency
+      MYSQL_USER: htw_test
+      MYSQL_PASSWORD: htw_test_password
+      MYSQL_ROOT_PASSWORD: htw_test_root_password
+    ports:
+      - "127.0.0.1:13306:3306"
+    tmpfs:
+      - /var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1"]
+      interval: 2s
+      timeout: 3s
+      retries: 40
