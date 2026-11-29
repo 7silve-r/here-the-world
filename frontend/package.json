@@ -15,6 +15,9 @@
     "typecheck": "tsc --noEmit",
     "build": "npm run check:api && tsc --noEmit && vite build",
     "test": "vitest run",
+    "test:e2e": "playwright test",
+    "typecheck:e2e": "tsc --noEmit -p tsconfig.e2e.json",
+    "check:e2e-contract": "node scripts/check-e2e-contract.mjs",
     "format": "prettier --write src scripts tests *.ts *.json index.html README.md VERIFICATION.md",
     "preview": "vite preview --host 127.0.0.1"
   },
@@ -29,6 +32,7 @@
     "react-router-dom": "^7.9.0"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.1",
     "@types/node": "^24.0.0",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",

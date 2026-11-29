@@ -69,6 +69,7 @@ Desktop.ini
 **/coverage/
 **/test-results/
 **/playwright-report/
+frontend/.e2e-media/
 
 # =========================
 # 文档
