@@ -12,7 +12,6 @@ import {
   api,
   ApiError,
   clearSession,
-  mockMode,
   safeReturnTo,
 } from "../api/client";
 import { useAuth } from "../shared/hooks";
@@ -62,8 +61,7 @@ export default function AuthPage() {
     [message, setMessage] = useState(""),
     [email, setEmail] = useState(
       () => sessionStorage.getItem("htw.email") || "",
-    ),
-    [mockLink, setMockLink] = useState<string | null>(null);
+    );
   const [remaining, startCooldown] = useEmailCooldown(
     mode === "register" ? "verify-email" : mode,
     email,
@@ -75,7 +73,6 @@ export default function AuthPage() {
     if (mode === "reset-password") captureResetToken();
     setError(undefined);
     setMessage("");
-    setMockLink(null);
   }, [mode]);
   const [title, subtitle] = titles[mode] || titles.login;
   const remember = (value: string) => {
@@ -120,12 +117,10 @@ export default function AuthPage() {
       } else if (mode === "forgot-password") {
         const result = await api("forgotPassword", { email: mail });
         remember(mail);
-        setMessage("如果该邮箱已完成验证，我们将发送密码重置邮件。请求受理不代表邮件已投递，请留意邮箱。");
+        setMessage(
+          "如果该邮箱已完成验证，我们将发送密码重置邮件。请求受理不代表邮件已投递，请留意邮箱。",
+        );
         startCooldown(result.resendAfterSeconds);
-        if (mockMode) {
-          const mock = await import("../mocks/server");
-          setMockLink(mock.mockResetLink());
-        }
       } else if (mode === "reset-password") {
         const newPassword = text(form, "newPassword");
         passwordValid(newPassword);
@@ -182,14 +177,21 @@ export default function AuthPage() {
         <h1 id="auth-title">{title}</h1>
         {subtitle && <p className="muted">{subtitle}</p>}
         <Notice error={error} />
-        {mode === "register" && error instanceof ApiError && error.code === "EMAIL_TAKEN" && (
-          <div className="notice" role="note">
-            <p>如果尚未完成邮箱验证，可以继续验证；已验证的账号可登录或找回密码。</p>
-            <Link to={`/verify-email${query}`} onClick={() => remember(email)}>
-              继续验证邮箱 <ArrowUpRight size={14} />
-            </Link>
-          </div>
-        )}
+        {mode === "register" &&
+          error instanceof ApiError &&
+          error.code === "EMAIL_TAKEN" && (
+            <div className="notice" role="note">
+              <p>
+                如果尚未完成邮箱验证，可以继续验证；已验证的账号可登录或找回密码。
+              </p>
+              <Link
+                to={`/verify-email${query}`}
+                onClick={() => remember(email)}
+              >
+                继续验证邮箱 <ArrowUpRight size={14} />
+              </Link>
+            </div>
+          )}
         {message && <Success>{message}</Success>}
         <form onSubmit={submit}>
           {mode !== "reset-password" && (
@@ -308,7 +310,8 @@ export default function AuthPage() {
                 setError(undefined);
               } catch (e) {
                 setError(e);
-                if (e instanceof ApiError && e.retryAfter) startCooldown(e.retryAfter);
+                if (e instanceof ApiError && e.retryAfter)
+                  startCooldown(e.retryAfter);
               } finally {
                 setBusy(false);
               }
@@ -323,25 +326,6 @@ export default function AuthPage() {
               返回登录 <ArrowUpRight size={14} />
             </Link>
           </div>
-        )}
-        {mockLink && (
-          <Link className="mock-reset-link" to={mockLink}>
-            打开模拟重置邮件 <ArrowUpRight size={14} />
-          </Link>
-        )}
-        {mockMode && (
-          <details className="auth-demo">
-            <summary>本地演示账号</summary>
-            <div>
-              <p>
-                账号 world@example.com · 密码 HelloWorld2026
-                <br />
-                待验证账号 pending@example.com · 同一密码
-                <br />
-                模拟验证码首次 123456，重发后 654321（交替）；不会发送真实邮件。
-              </p>
-            </div>
-          </details>
         )}
       </section>
     </main>

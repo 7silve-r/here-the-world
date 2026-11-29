@@ -3,13 +3,11 @@ import type {
   Capabilities,
   PublicUser,
   WorkDetail,
-} from "../api/generated";
+} from "../../src/api/generated";
 import {
   orangeJuiceCharacters,
   type OrangeJuiceCharacter,
-} from "../shared/characters";
-// Increment after changing bundled content so existing browser demo data upgrades.
-export const DEMO_CONTENT_VERSION = 2;
+} from "../../src/shared/characters";
 export const iso = () => new Date().toISOString();
 export const absolute = (path: string) =>
   new URL(path, globalThis.location?.origin || "http://localhost:5173").href;

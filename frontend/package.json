@@ -14,7 +14,7 @@
     "check:backend": "node scripts/check-backend-contract.mjs",
     "typecheck": "tsc --noEmit",
     "build": "npm run check:api && tsc --noEmit && vite build",
-    "build:real": "node scripts/build-real.mjs",
+    "build:real": "npm run build",
     "test": "vitest run",
     "test:ui": "playwright test --config playwright.ui.config.ts",
     "typecheck:ui": "tsc --noEmit -p tsconfig.ui.json",

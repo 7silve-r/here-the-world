@@ -6,7 +6,6 @@ import type {
   Operations,
 } from "./generated";
 
-export const mockMode = import.meta.env.VITE_API_MODE !== "real";
 export class ApiError extends Error {
   constructor(
     public status: number,
@@ -20,9 +19,6 @@ export class ApiError extends Error {
   }
 }
 let transport: typeof fetch = fetch.bind(globalThis);
-export async function configureTransport() {
-  if (mockMode) transport = (await import("../mocks/server")).mockFetch;
-}
 export function setTransport(value: typeof fetch) {
   transport = value;
 }
@@ -146,7 +142,6 @@ export function refreshSession() {
 }
 export async function bootstrap() {
   try {
-    await configureTransport();
     await ensureCsrf();
     await refreshSession();
   } catch (e) {

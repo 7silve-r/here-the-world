@@ -3,7 +3,7 @@ import { m } from "motion/react";
 import { Link, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowUpRight, Check, LockKeyhole, Palette } from "lucide-react";
-import { api, clearSession, mockMode, updateSessionUser } from "../api/client";
+import { api, clearSession, updateSessionUser } from "../api/client";
 import type { Asset, Settings as Preferences } from "../api/generated";
 import { queryClient } from "../api/cache";
 import { useAuth, useReducedMotion } from "../shared/hooks";
@@ -337,48 +337,6 @@ export default function Settings() {
               </Link>
             )}
           </m.section>
-          {mockMode && (
-            <details className="mock-controls">
-              <summary>开发演示 · 异常场景</summary>
-              <p>
-                下一次匹配的请求会触发一次所选异常；这些控件仅用于本地 Mock。
-              </p>
-              <div className="scenario-buttons">
-                {[
-                  ["rate-limit", "429 限流（下次写入）"],
-                  ["feed-expired", "410 作品流过期（下次分页）"],
-                  ["version-conflict", "412 草稿版本冲突"],
-                  ["asset-failed", "下一个上传处理失败"],
-                  ["token-expired", "401 自动共享刷新"],
-                  ["resource-404", "404 作品不可用"],
-                ].map(([scenario, label]) => (
-                  <Button
-                    key={scenario}
-                    onClick={async () => {
-                      const mock = await import("../mocks/server");
-                      mock.setMockScenario(
-                        scenario as Parameters<typeof mock.setMockScenario>[0],
-                      );
-                      setMessage(`已安排：${label}`);
-                    }}
-                  >
-                    {label}
-                  </Button>
-                ))}
-              </div>
-              <Button
-                onClick={async () => {
-                  (await import("../mocks/server")).resetMock();
-                }}
-              >
-                重置本地示例数据
-              </Button>
-              <p>
-                注册密码仅保留在当前页面内存；重新载入后可使用演示账号或重新申请模拟密码重置。Mock
-                会话标记仅用于演示，无法证明真实 Cookie 与服务端安全行为。
-              </p>
-            </details>
-          )}
         </div>
       </div>
     </Page>

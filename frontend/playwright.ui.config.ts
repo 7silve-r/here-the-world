@@ -16,9 +16,9 @@ export default defineConfig({
     screenshot: "only-on-failure",
   },
   webServer: {
-    command: "node node_modules/vite/bin/vite.js --host 127.0.0.1 --port 15174 --strictPort --mode ui",
+    command:
+      "node node_modules/vite/bin/vite.js --config vite.ui.config.ts --host 127.0.0.1 --port 15174 --strictPort",
     url: "http://localhost:15174",
-    env: { VITE_API_MODE: "mock" },
     reuseExistingServer: false,
   },
 });
