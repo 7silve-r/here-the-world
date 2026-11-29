@@ -198,6 +198,12 @@ class TaskDispatchTest extends BackendTestSupport {
                     context.getBeanFactory().registerSingleton("auth", authentication);
                     context.getBeanFactory().registerSingleton("works", publications);
                     context.getBeanFactory().registerSingleton("media", media);
+                    context.getBeanFactory().registerSingleton("queries",
+                            mock(com.silver.backend.business.feed.QueryService.class));
+                    context.getBeanFactory().registerSingleton("control",
+                            mock(com.silver.backend.business.system.RequestControl.class));
+                    context.getBeanFactory().registerSingleton("tx",
+                            mock(com.silver.backend.infrastructure.TransactionHelper.class));
                 });
         if (!"missing".equals(setting)) {
             runner = runner.withPropertyValues("htw.jobs-enabled=" + setting);

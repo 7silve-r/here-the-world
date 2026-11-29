@@ -10,6 +10,10 @@ import com.silver.backend.infrastructure.JsonCodec;
 import com.silver.backend.infrastructure.TransactionHelper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.beans.factory.annotation.Value;
+import jakarta.annotation.PostConstruct;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.List;
 import java.util.Map;
@@ -18,6 +22,33 @@ import java.util.function.Supplier;
 
 @Service
 public class RequestControl {
+    private static final Logger LOG = LoggerFactory.getLogger(RequestControl.class);
+    @Value("${htw.cleanup.batch-size:100}")
+    private int cleanupBatch = 100;
+
+    @PostConstruct
+    private void validateCleanup() {
+        if (cleanupBatch < 1 || cleanupBatch > 1000) {
+            throw new IllegalArgumentException("Cleanup batch size must be 1..1000");
+        }
+    }
+
+    public void cleanup() {
+        long started = System.nanoTime(), now = Values.now();
+        int rates = 0, requests = 0;
+        for (String id : mapper.expiredRates(now, cleanupBatch)) {
+            rates += tx.write("00:rate" + id, () -> mapper.deleteExpiredRate(id, now));
+        }
+        for (String id : mapper.expiredRequests(now, cleanupBatch)) {
+            requests += tx.write("01:request" + id, () -> mapper.deleteExpiredRequest(id, now));
+        }
+        long elapsed = (System.nanoTime() - started) / 1_000_000;
+        if (rates + requests > 0) {
+            LOG.info("Request cleanup rates={}, requests={}, elapsedMs={}", rates, requests, elapsed);
+        } else {
+            LOG.debug("Request cleanup empty elapsedMs={}", elapsed);
+        }
+    }
     @Autowired
     TransactionHelper tx;
     @Autowired
