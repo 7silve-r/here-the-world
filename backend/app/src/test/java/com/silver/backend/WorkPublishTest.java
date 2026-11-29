@@ -242,7 +242,7 @@ class WorkPublishTest extends BackendTestSupport {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"foreign", "purpose", "type", "CREATED", "FAILED", "cleaned", "missingFile"})
+    @ValueSource(strings = {"foreign", "purpose", "type", "CREATED", "UPLOADED", "FAILED", "cleaned", "missingFile"})
     void badCover(String kind) throws Exception {
         Fixture fixture = fixture("TEXT");
         String cover = cover(fixture, "READY");
@@ -282,11 +282,10 @@ class WorkPublishTest extends BackendTestSupport {
         assertEquals(0, taskCount());
     }
 
-    @ParameterizedTest
-    @ValueSource(strings = {"UPLOADED", "PROCESSING"})
-    void acceptsPending(String state) throws Exception {
+    @Test
+    void acceptsPending() throws Exception {
         Fixture fixture = fixture("TEXT");
-        cover(fixture, state);
+        cover(fixture, "PROCESSING");
 
         Map<String, Object> result = work(publish(fixture, "\"v7\""), 202, "PROCESSING", 8);
 

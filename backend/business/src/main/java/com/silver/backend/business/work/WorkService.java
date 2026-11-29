@@ -65,7 +65,7 @@ public class WorkService {
         if (a.getCleanedAt() != null || a.getStorageKey() == null) {
             throw new ApiException(422, "ASSET_NOT_READY", "资源已回收，请重新上传");
         }
-        if (publishing && !Set.of("READY", "UPLOADED", "PROCESSING").contains(a.getStatus())) {
+        if (publishing && !Set.of("READY", "PROCESSING").contains(a.getStatus())) {
             throw new ApiException(422, "ASSET_NOT_READY", "请先完成上传；处理失败的资源需要更换");
         }
     }
