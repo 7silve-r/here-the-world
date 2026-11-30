@@ -25,6 +25,12 @@ public final class AdminInputs {
         return value;
     }
 
+    public static String identifier(String value, String field) {
+        String result = Objects.toString(value, "").strip();
+        if (Values.length(result) > 64) throw new ApiException(400, "BAD_REQUEST", field + "过长");
+        return result;
+    }
+
     public static String reason(String value) {
         String result = Objects.toString(value, "").strip();
         if (result.isEmpty()) throw ApiException.invalid("reason", "REQUIRED", "请填写操作原因");

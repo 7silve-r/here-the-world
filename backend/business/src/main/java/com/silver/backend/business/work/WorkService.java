@@ -38,6 +38,8 @@ public class WorkService {
     @Autowired
     private WorkMapper workMapper;
     @Autowired
+    private WorkDeletion deletion;
+    @Autowired
     TaskQueue taskQueue;
 
     public Reply get(Viewer viewer, String id) {
@@ -140,22 +142,8 @@ public class WorkService {
                 });
     }
 
-    private long parseVersion(String ifMatch) {
-        if (ifMatch == null) {
-            throw new ApiException(428, "PRECONDITION_REQUIRED", "需要 If-Match");
-        }
-        if (!ifMatch.matches("\"v[1-9][0-9]*\"")) {
-            throw new ApiException(400, "BAD_REQUEST", "If-Match 格式错误");
-        }
-        try {
-            return Long.parseLong(ifMatch.substring(2,  ifMatch.length() - 1));
-        } catch (NumberFormatException e) {
-            throw new ApiException(400, "BAD_REQUEST", "If-Match 超出范围");
-        }
-    }
-
     private void match(WorkRow w, String ifMatch) {
-        if (parseVersion(ifMatch) != w.getVersion()) {
+        if (WorkVersions.parse(ifMatch) != w.getVersion()) {
             throw new ApiException(412, "VERSION_CONFLICT", "作品已发生变化，请重新读取");
         }
     }
@@ -311,18 +299,9 @@ public class WorkService {
         return tx.write(
                 "20:work:" + id,
                 () -> {
-                    long version = parseVersion(ifMatch);
+                    long version = WorkVersions.parse(ifMatch);
                     WorkRow w = views.owned(id, viewer);
-                    if (w.getVersion() != version) {
-                        throw new ApiException(412, "VERSION_CONFLICT", "作品已发生变化，请重新读取");
-                    }
-                    workMapper.deleteLikes(w.getId());
-                    workMapper.deleteBookmarks(w.getId());
-                    workMapper.deleteComments(w.getId());
-                    workMapper.clearAssets(w.getId());
-                    if (workMapper.delete(id, version) != 1) {
-                        throw new ApiException(412, "VERSION_CONFLICT", "作品版本冲突");
-                    }
+                    deletion.remove(w, version);
                     return Reply.ok(new Ack(true));
                 }
         );
