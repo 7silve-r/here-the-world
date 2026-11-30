@@ -1,8 +1,8 @@
 # v1 接口索引
 
-版本：`1.0.0-draft.2`。基础路径 `/api/v1`。以下描述目标接口，具体实现进度以代码为准。字段定义以 [OpenAPI](./openapi.json) 为准，业务语义见 [接口约定](./api-contract.md)。
+版本：`1.1.0`。基础路径 `/api/v1`。以下描述当前实现的接口。字段定义以 [OpenAPI](./openapi.json) 为准，业务语义见 [接口约定](./api-contract.md)。
 
-37 个 JSON 业务接口的成功响应统一包裹 `{ data, requestId }`，下表返回类型指 `data`。2 个媒体读取入口直接返回文件或响应头。可匿名业务接口支持 Bearer，以返回当前用户互动状态。
+45 个 JSON 业务接口的成功响应统一包裹 `{ data, requestId }`，下表返回类型指 `data`。2 个媒体读取入口直接返回文件或响应头。可匿名业务接口支持 Bearer，以返回当前用户互动状态。
 
 ## System
 
@@ -84,3 +84,18 @@
 | GET / HEAD | `/media/private/assets/{assetId}/{variant}` | 读取本人私有资源 | 媒体 Cookie 或 Bearer | — | 文件或响应头 (200/206/304) | 检查会话与所有权；支持 Range；private, no-store |
 
 所有路径参数均为不透明字符串。分页接口使用 `cursor`、`limit`（默认 24，上限 50）。头像、封面及文件通过通用上传接口处理，不另设 multipart 业务接口。
+
+## Admin
+
+所有管理接口要求当前 ADMIN 角色和有效 Bearer 会话。
+
+| 方法 | 路径 | 用途 | 请求体 | 返回 | 额外要求 |
+| --- | --- | --- | --- | --- | --- |
+| GET | `/admin/me` | 读取管理员身份 | — | Me (200) | 每次重新核验角色 |
+| GET | `/admin/users` | 查询用户 | — | AdminUserPage (200) | q、status、role、cursor、limit |
+| PATCH | `/admin/users/{userId}/status` | 封禁或解封 | AdminUserStatusInput | AdminUser (200) | 必填 reason；不能封禁 ADMIN |
+| GET | `/admin/works` | 查询公开作品 | — | WorkPage (200) | q、ownerId、cursor、limit |
+| POST | `/admin/works/{workId}/delete` | 管理删除公开作品 | AdminReasonInput | Ack (200) | reason、If-Match |
+| GET | `/admin/comments` | 查询公开评论 | — | AdminCommentPage (200) | q、workId、userId、cursor、limit |
+| POST | `/admin/comments/{commentId}/delete` | 管理删除公开评论 | AdminReasonInput | Ack (200) | 必填 reason |
+| GET | `/admin/audit-logs` | 查询管理操作记录 | — | AdminAuditPage (200) | action、targetType、actorId、targetId、cursor、limit |
