@@ -51,7 +51,7 @@ npm run check:api
 npm run check:backend
 ```
 
-`ApiContractTest` 比较共享与后端 OpenAPI，真实调用 Controller，导出 `backend/app/target/contract-responses.json`。Node 脚本用 Ajv 2020 验证响应，并要求 37 个 JSON operationId 都有成功样本；错误响应按契约的具体状态或 `default` 校验。ETag 同时与响应版本核对。
+`ApiContractTest` 比较共享与后端 OpenAPI，真实调用 Controller，导出 `backend/app/target/contract-responses.json`。Node 脚本用 Ajv 2020 验证响应，并要求 45 个 JSON operationId 都有成功样本；错误响应按契约的具体状态或 `default` 校验。ETag 同时与响应版本核对。
 
 媒体 GET/HEAD、206/416、304、Cookie 和二进制 PUT 由 `MediaReadTest`、`UploadTest` 验证，文件字节不套 JSON data 包裹。OpenAPI 修改后同时更新后端资源副本，再运行 `npm run generate:api`；生成类型不能作为契约源修改。
 
@@ -146,3 +146,11 @@ npm run build
 `.github/workflows/frontend.yml` 运行前端快速验证；`backend.yml` 运行普通回归、真实媒体、独立 MySQL 跨实例测试、契约和真实浏览器流程。Actions 已按官方发布固定到提交摘要，权限仅为读取仓库；测试账号属于每轮创建的临时数据库，不使用生产密钥。
 
 Mockito 的测试 Java agent 已在 app 的 Surefire 配置中使用受 Spring Boot 管理的版本，无需在命令中填写本机 Maven 缓存的绝对路径。GitHub 上每次提交的验证结果以对应 Actions 运行为准；测试报告属于运行产物，不作为固定通过记录维护在 README 中。
+
+## 管理功能验证
+
+`AdminAccessTest` 覆盖角色实时核验、普通注册不能提权、管理员照常创作互动；`AdminUserTest` 覆盖查询分页、封禁与解封、撤销访问/刷新/媒体会话、管理员保护、原因校验及审计失败回滚。`AdminContentTest` 覆盖公开内容查询、作者入口与管理入口权限区分、If-Match、关联物理删除、私有草稿隔离及删除事务回滚。`AdminAuditTest` 覆盖记录权限、过滤、同时间分页和删除后记录保留。
+
+`AdminMigrationTest` 从 V1 数据库升级至 V3，检查旧用户/会话和 V1 checksum 保持不变。`ApiContractTest` 调用全部 45 个 JSON 接口并导出真实响应，包含管理页面依赖的列表和变更结果。前端的 `tests/admin.test.ts` 与 `tests/browser/admin.ui.ts` 使用隔离夹具验证管理入口、身份徽标、确认弹窗、封禁解封、删除、记录筛选、移动布局和原因文本转义。
+
+测试中的管理员通过夹具显式设置 role，不开放生产提权接口。测试凭据仅用于临时数据库；不连接开发者或服务器上的实际数据。

@@ -104,3 +104,17 @@ storageKey、playbackKey、thumbnailKey 是相对存储根目录的定位键，�
 - 作品和评论直接删除，不实现恢复或软删除保留。
 
 日志默认 INFO，滚动文件单个 10MB、历史七天、总量上限 200MB。正常清理记录数量和耗时，空批次 DEBUG；文件删除失败 WARN，数据库/未处理异常 ERROR。应用主动日志不输出密码、票据、令牌和邮件正文；Nginx 示例只记录路径，不记录查询参数。日志、数据库与媒体备份需要一并规划容量。
+
+## 管理员、封禁与操作记录
+
+管理员是 users 中 role=ADMIN 的普通账号，不使用独立登录体系。V2 增加 role，V3 增加 ACTIVE/BANNED 状态、用户列表索引及操作记录表；V1 保持原样，已部署数据库可以顺序升级。注册与资料更新的 SQL 不接收 role/status，默认创建 USER/ACTIVE，首个管理员由维护者手动授予。
+
+ApiSecurityFilter 在解析凭证后通过 AuthService.checkSession 验证会话并读取当前用户，把数据库角色映射到安全链的 ROLE_ADMIN。SecurityConfig 限制 /api/v1/admin/**，AdminAccess 在服务入口以及写事务锁内复核角色。前端隐藏入口只是展示，服务端才决定权限；角色变动不必等待 JWT 到期。
+
+AdminUserService.status 先按排序获取 10:user 的操作者和目标锁，再复核权限与账号状态。封禁撤销会话、重置凭证及验证码；不能封禁任何管理员。解封不恢复旧会话。同状态调用不产生虚假的审计记录。
+
+AdminContentService 仅管理公开资源。删除按 10:user（操作者）→20:work 获取锁，等待完成后重新读取数据。WorkVersions 与 WorkDeletion 由作者删除和管理删除共用：版本条件、关联清理及主体删除在同一事务完成。文件仍通过原有引用检查与清理任务回收，私有草稿不暴露给管理列表。
+
+AdminAudit.record 强制要求已有事务，插入 admin_audit_logs；afterCommit 才写 INFO 元数据日志，避免回滚后误报成功。数据库记录保留操作原因，应用日志只记录操作者/动作/目标/requestId，不写原因、邮箱、密码或令牌。目标无外键，已删除资源的记录仍可查询；操作者保留用户外键。AdminAuditService 使用独立 DTO 与绑定过滤条件的游标，不暴露整行用户数据或被删正文。
+
+本阶段记录没有自动过期策略，也不是防篡改账本；有数据库写权限的维护者仍能修改。普通接口不提供记录修改/删除能力。封禁不自动删除用户的既有公开作品，是否删除由管理员逐项确认并记录原因。

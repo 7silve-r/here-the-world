@@ -61,6 +61,7 @@ export default function AdminLayout() {
         <Link to="/admin/users">用户管理</Link>
         <Link to="/admin/works">作品管理</Link>
         <Link to="/admin/comments">评论管理</Link>
+        <Link to="/admin/audit-logs">操作记录</Link>
       </nav>
       <Outlet context={identity.data} />
     </Page>
@@ -76,6 +77,20 @@ export function AdminHome() {
         <UserName user={user} />
       </h2>
       <p>当前账号具有管理员权限，也可以照常发布作品、收藏和评论。</p>
+      <div className="admin-actions">
+        <Link className="button" to="/admin/users">
+          查询与管理用户
+        </Link>
+        <Link className="button" to="/admin/works">
+          处理公开作品
+        </Link>
+        <Link className="button" to="/admin/comments">
+          处理公开评论
+        </Link>
+        <Link className="button" to="/admin/audit-logs">
+          查看管理记录
+        </Link>
+      </div>
       <div className="admin-actions">
         <Link className="button" to="/publish">
           发布作品

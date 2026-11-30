@@ -50,7 +50,7 @@ abstract class MysqlTestSupport {
 
     @BeforeEach
     void cleanDatabase() {
-        for (String table : List.of("background_tasks", "feed_items", "feed_sessions", "comments", "bookmarks",
+        for (String table : List.of("admin_audit_logs", "background_tasks", "feed_items", "feed_sessions", "comments", "bookmarks",
                 "work_likes", "work_assets", "works", "uploads", "assets", "music_links", "sessions",
                 "verification_codes", "password_resets", "users", "idempotency", "rate_limits", "resource_locks")) {
             jdbc.update("DELETE FROM " + table);

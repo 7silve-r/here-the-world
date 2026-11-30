@@ -92,4 +92,38 @@ test("管理员确认删除公开评论和作品，取消操作保留作品", as
   await expect(
     page.locator(".admin-content-card h3").filter({ hasText: title }),
   ).toHaveCount(0);
+  await page.getByRole("link", { name: "操作记录", exact: true }).click();
+  await expect(page.locator(".admin-audit-entry")).toHaveCount(2);
+  await expect(page.getByText("清理违规作品", { exact: true })).toBeVisible();
+  await page
+    .getByLabel("操作类型", { exact: true })
+    .selectOption("COMMENT_DELETED");
+  await page.getByRole("button", { name: "查询", exact: true }).click();
+  await expect(page.locator(".admin-audit-entry")).toHaveCount(1);
+  await expect(page.getByText("清理违规评论", { exact: true })).toBeVisible();
+  await expect(page.getByText("清理违规作品", { exact: true })).toHaveCount(0);
+});
+
+test("移动端管理页面可查询记录，操作原因按文本显示", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await adminLogin(page);
+  await page.getByRole("link", { name: "用户管理", exact: true }).click();
+  await page.getByLabel("搜索用户", { exact: true }).fill("yu@example.com");
+  await page.getByRole("button", { name: "查询", exact: true }).click();
+  await page.getByRole("button", { name: "封禁", exact: true }).click();
+  await page
+    .getByLabel("操作原因", { exact: true })
+    .fill("<img src=x onerror=alert(1)>检查记录");
+  await page.getByRole("button", { name: "确认封禁", exact: true }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.getByRole("link", { name: "操作记录", exact: true }).click();
+  await expect(page.locator(".admin-audit-reason")).toHaveText(
+    "<img src=x onerror=alert(1)>检查记录",
+  );
+  await expect(page.locator(".admin-audit-reason img")).toHaveCount(0);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
 });

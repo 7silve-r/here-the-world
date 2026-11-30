@@ -823,6 +823,43 @@ async function dispatchMock(
         data = paginate(db, url, list);
         break;
       }
+      case "listAdminAuditLogs": {
+        const action = url.searchParams.get("action"),
+          type = url.searchParams.get("targetType");
+        const actor = url.searchParams.get("actorId"),
+          target = url.searchParams.get("targetId");
+        if (
+          action &&
+          ![
+            "USER_BANNED",
+            "USER_UNBANNED",
+            "WORK_DELETED",
+            "COMMENT_DELETED",
+          ].includes(action)
+        )
+          fail(400, "BAD_REQUEST", "操作类型无效");
+        if (type && !["USER", "WORK", "COMMENT"].includes(type))
+          fail(400, "BAD_REQUEST", "目标类型无效");
+        const list = (db.audits || [])
+          .filter(
+            (row) =>
+              (!action || row.action === action) &&
+              (!type || row.targetType === type) &&
+              (!actor || row.actorId === actor) &&
+              (!target || row.targetId === target),
+          )
+          .map((row) => ({
+            ...row,
+            actorName: publicUser(db, row.actorId).displayName,
+          }))
+          .sort(
+            (a, b) =>
+              b.createdAt.localeCompare(a.createdAt) ||
+              b.id.localeCompare(a.id),
+          );
+        data = paginate(db, url, list);
+        break;
+      }
       case "listAdminWorks": {
         const q = (url.searchParams.get("q") || "").trim().toLowerCase();
         const owner = url.searchParams.get("ownerId") || "";

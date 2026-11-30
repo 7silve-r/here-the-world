@@ -1,6 +1,6 @@
 # Here the World：前后端共同接口约定
 
-版本：`1.0.0-draft.2`；整理日期：2026-11-20。此文档是前后端共同开发基线，包含 37 个 JSON 业务接口及 2 个媒体读取入口。媒体读取入口同时支持 GET 和 HEAD。具体实现进度以对应后端代码为准。
+版本：`1.1.0`；整理日期：2026-11-30。此文档是前后端共同开发基线，包含 45 个 JSON 业务接口及 2 个媒体读取入口。媒体读取入口同时支持 GET 和 HEAD。具体实现进度以对应后端代码为准。
 
 - [接口索引](./endpoint-index.md)：按模块列出方法、路径、身份、请求体、响应类型。
 - [OpenAPI 3.1.1](./openapi.json)：字段、必填项、枚举、路径和状态码的机器可读契约。
@@ -11,11 +11,11 @@
 
 平台支持图片、文字、视频、音频文件、音乐链接作品；一个作品占据一个空间槽位。访客可浏览公开作品和评论；已验证邮箱并登录的用户可发布、评论、点赞和收藏。
 
-后端采用 Java / Spring Boot / MyBatis / MySQL，位于 `backend/`；前端采用 React / TypeScript / Vite，位于 `frontend/`。本文描述目标接口，不表示后端已经实现全部接口。共同契约变更需同步更新本目录的 OpenAPI、接口约定和接口索引。
+后端采用 Java / Spring Boot / MyBatis / MySQL，位于 `backend/`；前端采用 React / TypeScript / Vite，位于 `frontend/`。本文描述当前实现的接口与约束。共同契约变更需同步更新本目录的 OpenAPI、接口约定和接口索引。
 
 `docs/api/openapi.json` 是共享契约源文件。前端据此生成接口类型并校验 Mock；后端打包使用 `backend/business/src/main/resources/openapi.json` 副本，两份 JSON 内容必须保持一致。可在 `frontend/` 执行 `npm run check:api` 检查生成类型是否同步。
 
-v1 暂不包含关注、私信、通知、推荐算法、评论回复树、管理员后台、已发布作品内容编辑、邮箱更换及用户注销。这些属于后续扩展，不应自行加入当前接口依赖。账号设置包含资料、展示偏好和修改密码；邮箱在设置中只读。
+v1 暂不包含关注、私信、通知、推荐算法、评论回复树、已发布作品内容编辑、邮箱更换及用户注销。这些属于后续扩展，不应自行加入当前接口依赖。账号设置包含资料、展示偏好和修改密码；邮箱在设置中只读。
 
 新账号默认设置为 `theme=SYSTEM`、`motion=SYSTEM`、`autoPlayMedia=true`。motion=SYSTEM 跟随系统减少动态效果偏好，REDUCED 强制降低；autoPlayMedia=true 也不保证浏览器允许有声自动播放。
 
@@ -122,7 +122,7 @@ forgot-password 仅为已验证账号创建重置凭证和邮件任务；未验�
 
 | 资源 | 核心字段 | 说明 |
 | --- | --- | --- |
-| PublicUser | id、username、displayName、bio、avatarUrl、publishedWorkCount | 公开用户信息 |
+| PublicUser | id、username、displayName、bio、avatarUrl、publishedWorkCount、createdAt、role | 公开用户信息 |
 | Me | PublicUser 全部字段、email、emailVerified | 仅自己可见，成功会话 emailVerified 恒为 true |
 | WorkCard | id、kind、status、version、title、excerpt、author、cover、stats、viewer、createdAt、publishedAt | 首页和列表的轻量卡片，不直接携带视频/音频文件 |
 | WorkDetail | WorkCard 全部字段、body、assets、coverAsset、musicLink、updatedAt、failureCode | 详情与作者草稿使用；assets 按 mediaAssetIds 提交顺序返回，封面单独在 coverAsset |
@@ -315,9 +315,9 @@ playback.mode=EXTERNAL 时 embedUrl=null，前端展示原平台打开按钮；E
 | --- | --- | --- |
 | 400 | BAD_REQUEST、INVALID_CURSOR、MUSIC_LINK_INVALID | 参数或游标有问题，给出具体提示 |
 | 401 | AUTH_REQUIRED、ACCESS_TOKEN_EXPIRED、TOKEN_INVALID、SESSION_REVOKED、REFRESH_INVALID、INVALID_CREDENTIALS | 只有 ACCESS_TOKEN_EXPIRED 自动刷新；无效/撤销会话清理登录态；登录凭证错误就地提示 |
-| 403 | EMAIL_NOT_VERIFIED、FORBIDDEN、CSRF_INVALID | 引导验证、无权限或重新获取 CSRF |
+| 403 | EMAIL_NOT_VERIFIED、ACCOUNT_BANNED、FORBIDDEN、CSRF_INVALID | 引导验证、无权限或重新获取 CSRF |
 | 404 | WORK_NOT_FOUND、USER_NOT_FOUND、ASSET_NOT_FOUND、COMMENT_NOT_FOUND、UPLOAD_NOT_FOUND | 显示不可用，不泄露私有内容存在性 |
-| 409 | EMAIL_TAKEN、USERNAME_TAKEN、IDEMPOTENCY_CONFLICT、REQUEST_IN_PROGRESS、WORK_NOT_EDITABLE、WORK_NOT_PUBLISHED、WORK_KIND_IMMUTABLE、UPLOAD_ALREADY_COMPLETED | 展示冲突；REQUEST_IN_PROGRESS 可按 Retry-After 重试 |
+| 409 | EMAIL_TAKEN、USERNAME_TAKEN、ADMIN_PROTECTED、IDEMPOTENCY_CONFLICT、REQUEST_IN_PROGRESS、WORK_NOT_EDITABLE、WORK_NOT_PUBLISHED、WORK_KIND_IMMUTABLE、UPLOAD_ALREADY_COMPLETED | 展示冲突；REQUEST_IN_PROGRESS 可按 Retry-After 重试 |
 | 410 | FEED_SESSION_EXPIRED、UPLOAD_EXPIRED、VERIFICATION_CODE_EXPIRED、RESET_TOKEN_EXPIRED | 提示刷新作品流、重新上传或重发凭证 |
 | 412 | VERSION_CONFLICT | 拉取新版本，提示用户处理 |
 | 413 | FILE_TOO_LARGE | 提示大小限制 |
@@ -346,3 +346,17 @@ playback.mode=EXTERNAL 时 embedUrl=null，前端展示原平台打开按钮；E
 ## 12. 协议依据
 
 本项目的具体字段和生命周期是产品设计决定，不是标准自动规定。机器描述使用 [OpenAPI 3.1.1](https://spec.openapis.org/oas/v3.1.1.html)；JWT 格式参考 [RFC 7519](https://www.rfc-editor.org/rfc/rfc7519.html)；浏览器 Cookie 属性参考 [MDN Set-Cookie](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie)。
+
+## 13. 管理员与内容管理
+
+- 普通注册固定创建 `role=USER`、`status=ACTIVE`。`PublicUser` 和 `Me` 返回 `role=USER|ADMIN`；公开资料不返回邮箱、封禁状态或密码。前端使用真实角色展示昵称颜色和“管理员”徽标，颜色仅用于展示。
+- `/admin/**` 要求有效 Bearer 会话和数据库中的当前 ADMIN 角色。每次请求重新读取账号状态和角色；JWT 不携带管理员授权。管理员仍可使用全部普通账号接口，普通作品/评论接口的作者权限不因角色而扩大。
+- `GET /admin/users` 支持 q（用户名、昵称、邮箱包含匹配或精确 ID）、role、status；仅管理员能读取管理列表中的邮箱。用户、作品、评论及记录列表都使用默认 24、最大 50 的游标分页，游标绑定路由及全部过滤条件。
+- `PATCH /admin/users/{userId}/status` 接收 `{status,reason}`，status 为 ACTIVE/BANNED。reason 去除首尾空白后必须为 1–500 个 Unicode code point。封禁 ADMIN 一律返回 409 ADMIN_PROTECTED，防止封禁自己或最后一个管理员。重复设置相同状态不新增操作记录。
+- 封禁撤销所有会话、消费重置凭证、移除验证码；已有 Bearer、刷新凭证和私有媒体 Cookie 随会话撤销失效。密码正确的封禁账号登录返回 403 ACCOUNT_BANNED。解封不恢复旧会话，需要重新登录；忘记密码/重发接口仍返回统一受理结果，避免泄露状态。
+- `GET /admin/works` 仅查询 PUBLISHED 作品，支持 q（标题包含匹配或 ID）、ownerId。`GET /admin/comments` 仅查询公开作品下评论，支持 q（正文包含匹配或 ID）、workId、userId。管理员列表不读取作者的私有草稿。
+- 管理删除使用 `POST /admin/works/{workId}/delete` 和 `POST /admin/comments/{commentId}/delete`，请求体为 `{reason}`。采用 POST 是为了可靠携带原因；作品删除还必须携带当前 `If-Match`。版本缺失 428、格式错误 400、旧版本 412；前端先刷新再由管理员重新确认。
+- 作品物理删除同时清理点赞、收藏、评论和媒体关联；不保留正文或恢复入口。文件由已有未引用资产清理机制回收。私有作品或其评论不能通过管理接口删除，返回 404。普通删除入口仍只允许原有的作者权限。
+- 每次实际封禁、解封、管理删除，都在同一事务写入 `admin_audit_logs`；记录写入失败时业务修改回滚。记录包含操作者 ID、动作、目标类型及 ID、原因、requestId 和时间，不保存完整被删内容或秘密数据。目标 ID 无外键，删除后记录仍保留。
+- `GET /admin/audit-logs` 支持 action、targetType、actorId、targetId。action 为 USER_BANNED/USER_UNBANNED/WORK_DELETED/COMMENT_DELETED，targetType 为 USER/WORK/COMMENT。actorName 是操作者当前昵称，actorId 为稳定标识。没有通过接口编辑或删除记录的能力；本阶段不自动清理这些记录。
+- 日活统计、举报审批、分级权限、角色管理页面和自动审核不在本阶段范围内。

@@ -119,6 +119,27 @@ class ApiContractTest extends BackendTestSupport {
         call("POST", "/auth/forgot-password", Map.of("email", email), 202, null);
         String reset = mailBody("RESET").split("#token=")[1].strip();
         call("POST", "/auth/reset-password", Map.of("token", reset, "newPassword", "Reset-password-123"), 200, null);
+        jdbc.update("UPDATE users SET role='ADMIN' WHERE id=?", user);
+        session = call("POST", "/auth/login", Map.of("email", email, "password", "Reset-password-123"), 200, null);
+        access = (String) session.get("accessToken");
+        call("GET", "/admin/me", null, 200, null);
+        String target = Values.id();
+        jdbc.update("""
+                INSERT INTO users(id,email,username,password_hash,display_name,bio,email_verified,
+                    theme,motion,auto_play_media,created_at)
+                VALUES(?,?,?,'unused-contract-hash','管理测试用户','',TRUE,'SYSTEM','SYSTEM',TRUE,?)
+                """, target, target + "@example.test", "ac_" + target.substring(0, 8), Values.now());
+        call("GET", "/admin/users", null, 200, null);
+        call("PATCH", "/admin/users/" + target + "/status", Map.of("status", "BANNED", "reason", "契约检查"), 200, null);
+        call("PATCH", "/admin/users/" + target + "/status", Map.of("status", "ACTIVE", "reason", "检查完成"), 200, null);
+        String managed = (String) call("POST", "/works", input, 201, null).get("id");
+        call("POST", "/works/" + managed + "/publish", null, 200, "\"v1\"");
+        String managedComment = (String) call("POST", "/works/" + managed + "/comments", Map.of("body", "管理测试评论"), 201, null).get("id");
+        call("GET", "/admin/works", null, 200, null);
+        call("GET", "/admin/comments", null, 200, null);
+        call("POST", "/admin/comments/" + managedComment + "/delete", Map.of("reason", "清理评论"), 200, null);
+        call("POST", "/admin/works/" + managed + "/delete", Map.of("reason", "清理作品"), 200, "\"v2\"");
+        call("GET", "/admin/audit-logs", null, 200, null);
         Files.writeString(Path.of("target/contract-responses.json"), json.write(responses), StandardCharsets.UTF_8);
     }
 
