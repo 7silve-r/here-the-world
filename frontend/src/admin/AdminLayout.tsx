@@ -21,6 +21,13 @@ export default function AdminLayout() {
     refetchOnWindowFocus: true,
   });
   useEffect(() => {
+    const denied = () => {
+      void identity.refetch();
+    };
+    window.addEventListener("htw:admin-denied", denied);
+    return () => window.removeEventListener("htw:admin-denied", denied);
+  }, [identity.refetch]);
+  useEffect(() => {
     if (identity.data && session?.user.role !== identity.data.role) {
       updateSessionUser(identity.data);
     }
@@ -52,6 +59,8 @@ export default function AdminLayout() {
       <nav className="admin-tabs" aria-label="管理功能">
         <Link to="/admin">管理首页</Link>
         <Link to="/admin/users">用户管理</Link>
+        <Link to="/admin/works">作品管理</Link>
+        <Link to="/admin/comments">评论管理</Link>
       </nav>
       <Outlet context={identity.data} />
     </Page>

@@ -221,6 +221,13 @@ export async function api<K extends keyof Operations>(
       );
     }
     if (response.ok) return body.data;
+    if (
+      response.status === 403 &&
+      path.startsWith("/admin/") &&
+      operation !== "getAdminMe"
+    ) {
+      window.dispatchEvent(new Event("htw:admin-denied"));
+    }
     if (body.code === "CSRF_INVALID" && retryCsrf && isAuth) {
       await ensureCsrf(true);
       return execute(retryAuth, false);

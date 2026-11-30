@@ -96,3 +96,36 @@
 .admin-dialog textarea {
   width: 100%;
 }
+.admin-content-list {
+  display: grid;
+  gap: 16px;
+}
+.admin-content-card {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow-wrap: anywhere;
+}
+.admin-content-card > div {
+  flex: 1;
+  min-width: min(240px, 100%);
+}
+.admin-content-card h3 {
+  margin: 0 0 10px;
+}
+.admin-content-card small {
+  display: block;
+  margin-top: 10px;
+  color: var(--muted);
+}
+.admin-content-card .button {
+  flex-shrink: 0;
+}
+.admin-comment-body {
+  white-space: pre-wrap;
+}

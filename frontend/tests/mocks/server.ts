@@ -314,6 +314,17 @@ function audit(
     createdAt: iso(),
   });
 }
+function removeWork(db: Database, id: string) {
+  db.works = db.works.filter((work) => work.id !== id);
+  db.comments = db.comments.filter((comment) => comment.workId !== id);
+  delete db.likes[id];
+  delete db.bookmarks[id];
+  delete db.workReady[id];
+  for (const ids of Object.values(db.bookmarkOrder ?? {})) {
+    const index = ids.indexOf(id);
+    if (index >= 0) ids.splice(index, 1);
+  }
+}
 function work(db: Database, id: string, account?: Account) {
   const w = db.works.find((w) => w.id === id);
   if (!w || (w.status !== "PUBLISHED" && w.author.id !== account?.user.id))
@@ -812,6 +823,101 @@ async function dispatchMock(
         data = paginate(db, url, list);
         break;
       }
+      case "listAdminWorks": {
+        const q = (url.searchParams.get("q") || "").trim().toLowerCase();
+        const owner = url.searchParams.get("ownerId") || "";
+        const list = db.works
+          .filter(
+            (w) =>
+              w.status === "PUBLISHED" &&
+              (!owner || w.author.id === owner) &&
+              (!q || w.id === q || w.title.toLowerCase().includes(q)),
+          )
+          .sort(
+            (a, b) =>
+              (b.publishedAt || "").localeCompare(a.publishedAt || "") ||
+              b.id.localeCompare(a.id),
+          );
+        data = paginate(
+          db,
+          url,
+          await Promise.all(
+            list.map(async (w) => card(await detail(db, w, account))),
+          ),
+        );
+        break;
+      }
+      case "listAdminComments": {
+        const q = (url.searchParams.get("q") || "").trim().toLowerCase();
+        const workId = url.searchParams.get("workId") || "",
+          userId = url.searchParams.get("userId") || "";
+        const list = db.comments
+          .filter(
+            (c) =>
+              db.works.some(
+                (w) => w.id === c.workId && w.status === "PUBLISHED",
+              ) &&
+              (!workId || c.workId === workId) &&
+              (!userId || c.author.id === userId) &&
+              (!q || c.id === q || c.body.toLowerCase().includes(q)),
+          )
+          .map(({ canDelete: _, ...comment }) => ({
+            ...comment,
+            author: publicUser(db, comment.author.id),
+          }))
+          .sort(
+            (a, b) =>
+              b.createdAt.localeCompare(a.createdAt) ||
+              b.id.localeCompare(a.id),
+          );
+        data = paginate(db, url, list);
+        break;
+      }
+      case "deleteAdminWork": {
+        const target = db.works.find(
+          (w) => w.id === params.workId && w.status === "PUBLISHED",
+        );
+        if (!target) fail(404, "WORK_NOT_FOUND", "公开作品不存在");
+        if (!b.reason.trim())
+          fail(422, "VALIDATION_FAILED", "请填写操作原因", "reason");
+        version(request, target);
+        removeWork(db, target.id);
+        audit(
+          db,
+          requiredAccount(db, request),
+          "WORK_DELETED",
+          "WORK",
+          target.id,
+          b.reason,
+          requestId,
+        );
+        data = ack;
+        break;
+      }
+      case "deleteAdminComment": {
+        const target = db.comments.find((c) => c.id === params.commentId);
+        if (!target) fail(404, "COMMENT_NOT_FOUND", "评论不存在");
+        if (
+          !db.works.some(
+            (w) => w.id === target.workId && w.status === "PUBLISHED",
+          )
+        )
+          fail(404, "WORK_NOT_FOUND", "公开作品不存在");
+        if (!b.reason.trim())
+          fail(422, "VALIDATION_FAILED", "请填写操作原因", "reason");
+        db.comments = db.comments.filter((c) => c.id !== target.id);
+        audit(
+          db,
+          requiredAccount(db, request),
+          "COMMENT_DELETED",
+          "COMMENT",
+          target.id,
+          b.reason,
+          requestId,
+        );
+        data = ack;
+        break;
+      }
       case "setAdminUserStatus": {
         const actor = requiredAccount(db, request);
         const target = db.accounts.find((a) => a.user.id === params.userId);
@@ -999,15 +1105,7 @@ async function dispatchMock(
         owner(w, a);
         version(request, w);
         if (op.operationId === "deleteWork") {
-          db.works = db.works.filter((x) => x.id !== w.id);
-          db.comments = db.comments.filter((c) => c.workId !== w.id);
-          delete db.likes[w.id];
-          delete db.bookmarks[w.id];
-          delete db.workReady[w.id];
-          for (const ids of Object.values(db.bookmarkOrder ?? {})) {
-            const index = ids.indexOf(w.id);
-            if (index >= 0) ids.splice(index, 1);
-          }
+          removeWork(db, w.id);
           data = ack;
           break;
         }

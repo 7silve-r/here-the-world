@@ -40,6 +40,9 @@ export type AccountStatus = "ACTIVE" | "BANNED";
 export type AdminUser = { "id": string; "username": string; "displayName": string; "email": string; "emailVerified": boolean; "role": UserRole; "status": AccountStatus; "createdAt": string };
 export type AdminUserStatusInput = { "status": AccountStatus; "reason": string };
 export type AdminUserPage = { "items": Array<AdminUser>; "nextCursor": string | null; "hasMore": boolean };
+export type AdminReasonInput = { "reason": string };
+export type AdminComment = { "id": string; "workId": string; "author": PublicUser; "body": string; "createdAt": string };
+export type AdminCommentPage = { "items": Array<AdminComment>; "nextCursor": string | null; "hasMore": boolean };
 export interface Operations {
 getCapabilities: { method: "GET"; path: "/system/capabilities"; input: undefined; output: Capabilities };
 getCsrf: { method: "GET"; path: "/auth/csrf"; input: undefined; output: Csrf };
@@ -81,6 +84,10 @@ resolveMusicLink: { method: "POST"; path: "/music-links/resolve"; input: MusicLi
 getAdminMe: { method: "GET"; path: "/admin/me"; input: undefined; output: Me };
 listAdminUsers: { method: "GET"; path: "/admin/users"; input: undefined; output: AdminUserPage };
 setAdminUserStatus: { method: "PATCH"; path: "/admin/users/{userId}/status"; input: AdminUserStatusInput; output: AdminUser };
+listAdminWorks: { method: "GET"; path: "/admin/works"; input: undefined; output: WorkPage };
+listAdminComments: { method: "GET"; path: "/admin/comments"; input: undefined; output: AdminCommentPage };
+deleteAdminWork: { method: "POST"; path: "/admin/works/{workId}/delete"; input: AdminReasonInput; output: Ack };
+deleteAdminComment: { method: "POST"; path: "/admin/comments/{commentId}/delete"; input: AdminReasonInput; output: Ack };
 }
 export const endpoints = {
   "getCapabilities": {
@@ -242,5 +249,21 @@ export const endpoints = {
   "setAdminUserStatus": {
     "path": "/admin/users/{userId}/status",
     "method": "PATCH"
+  },
+  "listAdminWorks": {
+    "path": "/admin/works",
+    "method": "GET"
+  },
+  "listAdminComments": {
+    "path": "/admin/comments",
+    "method": "GET"
+  },
+  "deleteAdminWork": {
+    "path": "/admin/works/{workId}/delete",
+    "method": "POST"
+  },
+  "deleteAdminComment": {
+    "path": "/admin/comments/{commentId}/delete",
+    "method": "POST"
   }
 } as const;

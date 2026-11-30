@@ -58,3 +58,38 @@ test("管理员查询用户并填写原因完成封禁解封", async ({ page }) 
     page.getByRole("cell", { name: "正常", exact: true }),
   ).toBeVisible();
 });
+
+test("管理员确认删除公开评论和作品，取消操作保留作品", async ({ page }) => {
+  await adminLogin(page);
+  await page.goto("/works/work_01");
+  await page
+    .getByLabel("评论内容", { exact: true })
+    .fill("浏览器管理删除测试评论");
+  await page.getByRole("button", { name: "发布评论" }).click();
+  await expect(
+    page.getByText("浏览器管理删除测试评论", { exact: true }),
+  ).toBeVisible();
+  await page.goto("/admin/comments");
+  const comment = page.locator(".admin-content-card").first();
+  const body = await comment.locator(".admin-comment-body").innerText();
+  await comment.getByRole("button", { name: "删除评论", exact: true }).click();
+  await page.getByLabel("操作原因", { exact: true }).fill("清理违规评论");
+  await page.getByRole("button", { name: "确认删除评论", exact: true }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(
+    page.locator(".admin-comment-body").filter({ hasText: body }),
+  ).toHaveCount(0);
+  await page.getByRole("link", { name: "作品管理", exact: true }).click();
+  const work = page.locator(".admin-content-card").first();
+  const title = await work.locator("h3").innerText();
+  await work.getByRole("button", { name: "删除作品", exact: true }).click();
+  await page.getByRole("button", { name: "取消", exact: true }).click();
+  await expect(work.locator("h3")).toHaveText(title);
+  await work.getByRole("button", { name: "删除作品", exact: true }).click();
+  await page.getByLabel("操作原因", { exact: true }).fill("清理违规作品");
+  await page.getByRole("button", { name: "确认删除作品", exact: true }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(
+    page.locator(".admin-content-card h3").filter({ hasText: title }),
+  ).toHaveCount(0);
+});
