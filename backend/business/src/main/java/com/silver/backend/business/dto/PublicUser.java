@@ -7,6 +7,7 @@ public record PublicUser (
         String bio,
         String avatarUrl,
         Long publishedWorkCount,
-        String createdAt
+        String createdAt,
+        String role
 ) {
 }

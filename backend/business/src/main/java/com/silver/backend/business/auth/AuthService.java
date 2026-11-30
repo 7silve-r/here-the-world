@@ -111,6 +111,14 @@ public class AuthService {
         }
     }
 
+    public String role(Viewer viewer) {
+        UserRow user = mapper.user(viewer.requiredUser());
+        if (user == null) {
+            throw new ApiException(401, "SESSION_REVOKED", "会话已失效");
+        }
+        return "ADMIN".equals(user.getRole()) ? "ADMIN" : "USER";
+    }
+
     public static String normalizeEmail(String email) {
         return email.strip().toLowerCase(Locale.ROOT);
     }

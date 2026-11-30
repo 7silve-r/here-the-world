@@ -711,7 +711,7 @@ class BookmarkTest extends BackendTestSupport {
             assertEquals(CARD_FIELDS, item.keySet());
             assertEquals("PUBLISHED", item.get("status"));
             assertEquals(Boolean.TRUE, object(item.get("viewer")).get("bookmarked"));
-            assertEquals(Set.of("id", "username", "displayName", "bio", "avatarUrl", "publishedWorkCount", "createdAt"),
+            assertEquals(Set.of("id", "username", "displayName", "bio", "avatarUrl", "publishedWorkCount", "createdAt", "role"),
                     object(item.get("author")).keySet());
         }
         boolean more = assertInstanceOf(Boolean.class, result.get("hasMore"));

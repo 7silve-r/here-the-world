@@ -494,7 +494,21 @@ describe("OpenAPI validated mutable mock", () => {
     ).toBe(200);
     await login();
   });
-  it("exercises all 37 contract operations", () => {
-    expect(covered.size).toBe(37);
+  it("administrative identity requires the current administrator account", async () => {
+    await login();
+    expect((await request("/admin/me")).status).toBe(403);
+    const result = await request("/auth/login", "POST", {
+      email: "admin@example.com",
+      password: "HelloWorld2026",
+    });
+    token = result.json.data.accessToken;
+    const me = await request("/admin/me");
+    expect(me.status).toBe(200);
+    expect(me.json.data.role).toBe("ADMIN");
+  });
+  it("exercises every declared JSON operation", () => {
+    expect([...covered].sort()).toEqual(
+      operations.map((entry) => entry.operation.operationId).sort(),
+    );
   });
 });

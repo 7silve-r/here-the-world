@@ -410,7 +410,7 @@ class WorkReadTest extends BackendTestSupport {
         assertEquals("PUBLISHED".equals(work.getStatus()) ? "2023-11-14T22:13:22Z" : null, data.get("publishedAt"));
         assertEquals(work.getFailureCode(), data.get("failureCode"));
         Map<String, Object> author = object(data.get("author"));
-        assertEquals(Set.of("id", "username", "displayName", "bio", "avatarUrl", "publishedWorkCount", "createdAt"),
+        assertEquals(Set.of("id", "username", "displayName", "bio", "avatarUrl", "publishedWorkCount", "createdAt", "role"),
                 author.keySet());
         assertEquals(work.getOwnerId(), author.get("id"));
         assertEquals("作品作者", author.get("displayName"));

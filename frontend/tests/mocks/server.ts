@@ -3,6 +3,7 @@ import type * as T from "../../src/api/generated";
 import { operations, validateBody, validator } from "./contract";
 import {
   absolute,
+  adminUser,
   capabilities,
   defaultSettings,
   demoUser,
@@ -54,6 +55,7 @@ type Database = {
 const storageKey = "htw.mock.business.v1";
 const sessionKey = "htw.mock.session-user"; // Simulation marker only; never a credential.
 const passwords = new Map<string, string>([
+  ["admin@example.com", "HelloWorld2026"],
   ["world@example.com", "HelloWorld2026"],
   ["pending@example.com", "HelloWorld2026"],
   ["yu@example.com", "HelloWorld2026"],
@@ -85,6 +87,14 @@ const accepted: T.MessageAccepted = { accepted: true, resendAfterSeconds: 60 };
 function initial(): Database {
   return {
     accounts: [
+      {
+        user: adminUser,
+        email: "admin@example.com",
+        verified: true,
+        settings: { ...defaultSettings },
+        resent: 0,
+        attempts: 0,
+      },
       {
         user: demoUser,
         email: "world@example.com",
@@ -711,6 +721,12 @@ async function dispatchMock(
       case "getMe":
         data = me(db, requiredAccount(db, request));
         break;
+      case "getAdminMe": {
+        const a = requiredAccount(db, request);
+        if (a.user.role !== "ADMIN") fail(403, "FORBIDDEN", "需要管理员权限");
+        data = me(db, a);
+        break;
+      }
       case "updateMe": {
         const a = requiredAccount(db, request);
         if (b.displayName !== undefined) {

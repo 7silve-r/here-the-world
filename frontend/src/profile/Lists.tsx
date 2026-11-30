@@ -5,13 +5,19 @@ import {
   useQuery,
   type InfiniteData,
 } from "@tanstack/react-query";
-import { Link, useLocation, useParams, useSearchParams } from "react-router-dom";
+import {
+  Link,
+  useLocation,
+  useParams,
+  useSearchParams,
+} from "react-router-dom";
 import { ArrowUpRight, Plus } from "lucide-react";
 import { api } from "../api/client";
 import { Empty, Loading, More, Notice, Page, WorkGrid } from "../shared/ui";
 import type { WorkCard, WorkPage } from "../api/generated";
 import { Reveal } from "../shared/animation";
 import { useReducedMotion } from "../shared/hooks";
+import { UserName } from "../shared/UserName";
 export default function Lists() {
   const { userId = "" } = useParams(),
     location = useLocation(),
@@ -59,18 +65,27 @@ export default function Lists() {
   ] as WorkCard[];
   useEffect(() => {
     const saved = location.state?.restoreScrollY;
-    if (list.isPending || typeof saved !== "number" || !Number.isFinite(saved)) return;
-    const frame = requestAnimationFrame(() => window.scrollTo(0, Math.max(0, saved)));
+    if (list.isPending || typeof saved !== "number" || !Number.isFinite(saved))
+      return;
+    const frame = requestAnimationFrame(() =>
+      window.scrollTo(0, Math.max(0, saved)),
+    );
     return () => cancelAnimationFrame(frame);
   }, [list.isPending, location.key]);
   return (
     <Page
       title={
-        isUser
-          ? user.data?.displayName || "个人主页"
-          : isBookmarks
-            ? "我的收藏"
-            : "我的作品"
+        isUser ? (
+          user.data ? (
+            <UserName user={user.data} />
+          ) : (
+            "个人主页"
+          )
+        ) : isBookmarks ? (
+          "我的收藏"
+        ) : (
+          "我的作品"
+        )
       }
     >
       {isUser && user.data && (
@@ -104,12 +119,17 @@ export default function Lists() {
                 key={v}
                 className={status === v ? "active" : ""}
                 aria-pressed={status === v}
-                onClick={() => setSearch((previous) => {
-                  const next = new URLSearchParams(previous);
-                  if (v) next.set("status", v);
-                  else next.delete("status");
-                  return next;
-                }, { replace: true })}
+                onClick={() =>
+                  setSearch(
+                    (previous) => {
+                      const next = new URLSearchParams(previous);
+                      if (v) next.set("status", v);
+                      else next.delete("status");
+                      return next;
+                    },
+                    { replace: true },
+                  )
+                }
               >
                 {label}
                 {status === v && (

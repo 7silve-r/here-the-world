@@ -705,7 +705,7 @@ class FeedTest extends BackendTestSupport {
         for (Map<String, Object> card : items) {
             assertEquals(CARD_FIELDS, card.keySet());
             assertEquals("PUBLISHED", card.get("status"));
-            assertEquals(Set.of("id", "username", "displayName", "bio", "avatarUrl", "publishedWorkCount", "createdAt"),
+            assertEquals(Set.of("id", "username", "displayName", "bio", "avatarUrl", "publishedWorkCount", "createdAt", "role"),
                     object(card.get("author")).keySet());
             assertEquals(Set.of("liked", "bookmarked", "isOwner"), object(card.get("viewer")).keySet());
         }

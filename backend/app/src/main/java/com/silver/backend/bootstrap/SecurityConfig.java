@@ -48,6 +48,8 @@ public class SecurityConfig {
                         a ->
                                 a.requestMatchers("/error")
                                         .permitAll()
+                                        .requestMatchers("/api/v1/admin/**")
+                                        .hasRole("ADMIN")
                                         .requestMatchers("/api/v1/auth/change-password")
                                         .authenticated()
                                         .requestMatchers("/api/v1/media/private/**")

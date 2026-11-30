@@ -17,6 +17,7 @@ export const defaultSettings = {
   autoPlayMedia: true,
 } as const;
 export const demoUser: PublicUser = {
+  role: "USER",
   id: "user_lin",
   username: "pudding_club",
   displayName: "布丁俱乐部",
@@ -32,6 +33,13 @@ export const otherUser: PublicUser = {
   displayName: "星星收藏夹",
   bio: "整理角色头像、卡背图案和轻快的合成音色。\n最近在收集 Poppo 和 Suguri 的卡面。",
   avatarUrl: absolute(orangeJuiceCharacters.poppo.portrait),
+};
+export const adminUser: PublicUser = {
+  ...demoUser,
+  id: "user_admin",
+  username: "world_keeper",
+  displayName: "牌桌管理员",
+  role: "ADMIN",
 };
 export const capabilities: Capabilities = {
   uploadRules: [

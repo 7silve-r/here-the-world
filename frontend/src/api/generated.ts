@@ -1,11 +1,11 @@
-// Generated from docs/api/openapi.json (1.0.0-draft.2). DO NOT EDIT.
+// Generated from docs/api/openapi.json (1.1.0). DO NOT EDIT.
 export type Error = { "code": string; "message": string; "requestId": string; "details": Array<{ "field": string | null; "reason": string; "message": string }> };
 export type Ack = { "success": true };
 export type MessageAccepted = { "accepted": true; "resendAfterSeconds": number };
 export type Csrf = { "csrfToken": string; "expiresAt": string };
 export type Cover = { "url": string; "width": number | null; "height": number | null; "blurHash": string | null };
-export type PublicUser = { "id": string; "username": string; "displayName": string; "bio": string; "avatarUrl": string | null; "publishedWorkCount": number; "createdAt": string };
-export type Me = { "id": string; "username": string; "displayName": string; "bio": string; "avatarUrl": string | null; "publishedWorkCount": number; "createdAt": string; "email": string; "emailVerified": true };
+export type PublicUser = { "id": string; "username": string; "displayName": string; "bio": string; "avatarUrl": string | null; "publishedWorkCount": number; "createdAt": string; "role": UserRole };
+export type Me = { "id": string; "username": string; "displayName": string; "bio": string; "avatarUrl": string | null; "publishedWorkCount": number; "createdAt": string; "email": string; "emailVerified": true; "role": UserRole };
 export type AuthSession = { "accessToken": string; "tokenType": "Bearer"; "expiresIn": number; "user": Me };
 export type RegisterInput = { "email": string; "password": string; "username": string; "displayName": string };
 export type EmailInput = { "email": string };
@@ -35,6 +35,7 @@ export type CommentPage = { "items": Array<Comment>; "nextCursor": string | null
 export type FeedPage = { "items": Array<WorkCard>; "nextCursor": string | null; "hasMore": boolean; "feedSession": { "id": string; "expiresAt": string } };
 export type UploadRule = { "purpose": "WORK_MEDIA" | "WORK_COVER" | "AVATAR"; "mediaType": "IMAGE" | "VIDEO" | "AUDIO"; "allowedMimeTypes": Array<string>; "maxBytes": number };
 export type Capabilities = { "uploadRules": Array<UploadRule>; "maxImagesPerWork": number; "maxTitleLength": number; "maxBodyLength": number; "maxCommentLength": number; "verificationCodeTtlSeconds": number; "resendAfterSeconds": number; "musicEmbedProviders": Array<string> };
+export type UserRole = "USER" | "ADMIN";
 export interface Operations {
 getCapabilities: { method: "GET"; path: "/system/capabilities"; input: undefined; output: Capabilities };
 getCsrf: { method: "GET"; path: "/auth/csrf"; input: undefined; output: Csrf };
@@ -73,6 +74,7 @@ completeUpload: { method: "POST"; path: "/uploads/{uploadId}/complete"; input: U
 cancelUpload: { method: "DELETE"; path: "/uploads/{uploadId}"; input: undefined; output: Ack };
 getAsset: { method: "GET"; path: "/assets/{assetId}"; input: undefined; output: Asset };
 resolveMusicLink: { method: "POST"; path: "/music-links/resolve"; input: MusicLinkInput; output: MusicLink };
+getAdminMe: { method: "GET"; path: "/admin/me"; input: undefined; output: Me };
 }
 export const endpoints = {
   "getCapabilities": {
@@ -222,5 +224,9 @@ export const endpoints = {
   "resolveMusicLink": {
     "path": "/music-links/resolve",
     "method": "POST"
+  },
+  "getAdminMe": {
+    "path": "/admin/me",
+    "method": "GET"
   }
 } as const;

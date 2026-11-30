@@ -4,6 +4,7 @@ import lombok.Data;
 
 @Data
 public class UserRow {
+    private String role = "USER";
     private String id,
             email,
             username,

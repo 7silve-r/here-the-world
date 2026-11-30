@@ -9,6 +9,7 @@ public record Me (
         Long publishedWorkCount,
         String createdAt,
         String email,
-        Boolean emailVerified
+        Boolean emailVerified,
+        String role
 ) {
 }

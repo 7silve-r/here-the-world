@@ -52,7 +52,7 @@ class ProfilePatchTest extends BackendTestSupport {
     private static final long CREATED = 1_700_000_000_000L;
     private static final Set<String> ME_FIELDS = Set.of(
             "id", "username", "displayName", "bio", "avatarUrl", "publishedWorkCount",
-            "createdAt", "email", "emailVerified");
+            "createdAt", "email", "emailVerified", "role");
 
     @Autowired private MockMvc mvc;
     @Autowired private ProfileService profiles;
