@@ -3,7 +3,6 @@
   color-scheme: light;
   --notice-bg: #edf6ef;
   --admin-ink: #6d28d9;
-  --admin-wash: #f3e8ff;
   --danger-bg: #fff0f2;
   --danger-line: #e5b1bc;
   --danger-ink: #9e3951;
@@ -24,15 +23,19 @@
   color: var(--admin-ink);
 }
 .user-name__badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
-  padding: 1px 5px;
-  border: 1px solid currentColor;
-  border-radius: 6px;
-  background: var(--admin-wash);
-  font-size: 0.65rem;
-  font-weight: 700;
-  line-height: 1.5;
-  white-space: nowrap;
+  width: 1.5rem;
+  height: 1.5rem;
+  cursor: help;
+  filter: drop-shadow(0 1px 1px #bd8a3830);
+}
+.user-name__badge svg {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 .button {
   color: var(--ink);
