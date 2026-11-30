@@ -40,7 +40,9 @@ export const onIdentityChange = (fn: () => void) => {
   };
 };
 function setSession(session: AuthSession | null, ready = true) {
-  const changed = auth.session?.user.id !== session?.user.id;
+  const changed =
+    auth.session?.user.id !== session?.user.id ||
+    auth.session?.user.role !== session?.user.role;
   auth = { session, ready };
   if (changed) cleanups.forEach((fn) => fn());
   listeners.forEach((fn) => fn());

@@ -27,10 +27,12 @@ import {
   Type,
   User,
   Video,
+  Shield,
 } from "lucide-react";
 import type { WorkCard } from "../api/generated";
 import { api, ApiError, clearSession, refreshSession } from "../api/client";
 import { useAuth, useReducedMotion } from "./hooks";
+import { UserName } from "./UserName";
 import { Reveal, softEase } from "./animation";
 import { coverName, prepareWork, transitionRoute } from "./cover-transition";
 import { pulseLight, useAtmosphere } from "./atmosphere";
@@ -228,7 +230,7 @@ export function Page({
 }: {
   children: ReactNode;
   eyebrow?: string;
-  title: string;
+  title: ReactNode;
 }) {
   const { pathname } = useLocation();
   const reduced = useReducedMotion();
@@ -249,7 +251,10 @@ export function NavigationToggle() {
   const { open, setOpen } = useNavigation();
   const location = useLocation();
   const { pathname } = location;
-  const target = workReturn(location.state, pathname.startsWith("/publish") ? "/me/works" : "/");
+  const target = workReturn(
+    location.state,
+    pathname.startsWith("/publish") ? "/me/works" : "/",
+  );
   const label = returnLabel(target.path);
   const navigate = useNavigate();
   const reduced = useReducedMotion();
@@ -298,7 +303,11 @@ export function NavigationToggle() {
           title={label}
           onClick={() => {
             setOpen(false);
-            transitionRoute(() => navigate(target.path, { state: { restoreScrollY: target.scrollY } }));
+            transitionRoute(() =>
+              navigate(target.path, {
+                state: { restoreScrollY: target.scrollY },
+              }),
+            );
           }}
         >
           <ArrowLeft size={18} aria-hidden="true" />
@@ -414,6 +423,18 @@ export function Navigation() {
                 />
               </Link>
             ))}
+            {session?.user.role === "ADMIN" && (
+              <Link
+                to="/admin"
+                onClick={() => setOpen(false)}
+                className={
+                  location.pathname.startsWith("/admin") ? "active" : ""
+                }
+              >
+                <Shield size={18} aria-hidden="true" />
+                <span className="nav-label">管理后台</span>
+              </Link>
+            )}
           </div>
           <div className="nav-foot">
             {session ? (
@@ -592,7 +613,8 @@ export function Artwork({
       )}
       <div className="card-caption">
         <span>
-          {work.author.displayName} {!wallCard && <ArrowUpRight size={13} />}
+          <UserName user={work.author} />{" "}
+          {!wallCard && <ArrowUpRight size={13} />}
         </span>
         <h3>{work.title}</h3>
       </div>
@@ -650,10 +672,12 @@ export function WorkGrid({
                 )
                   return;
                 e.preventDefault();
-                const state = { workReturn: {
-                  path: location.pathname + location.search,
-                  scrollY: window.scrollY,
-                } };
+                const state = {
+                  workReturn: {
+                    path: location.pathname + location.search,
+                    scrollY: window.scrollY,
+                  },
+                };
                 if (editable && w.status !== "PUBLISHED") {
                   navigate(`/publish/${encodeURIComponent(w.id)}`, { state });
                   return;
@@ -680,15 +704,17 @@ export function WorkGrid({
               <Artwork work={w} />
               <div className="grid-meta">
                 <span>
-                  {w.status === "PUBLISHED"
-                    ? w.author.displayName
-                    : (
-                        {
-                          DRAFT: "草稿",
-                          PROCESSING: "处理中",
-                          FAILED: "处理失败",
-                        } as Record<string, string>
-                      )[w.status]}
+                  {w.status === "PUBLISHED" ? (
+                    <UserName user={w.author} />
+                  ) : (
+                    (
+                      {
+                        DRAFT: "草稿",
+                        PROCESSING: "处理中",
+                        FAILED: "处理失败",
+                      } as Record<string, string>
+                    )[w.status]
+                  )}
                 </span>
                 <span>♡ {w.stats.likeCount}</span>
               </div>

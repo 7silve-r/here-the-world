@@ -8,6 +8,7 @@ import type { Asset } from "../api/generated";
 import { queryClient } from "../api/cache";
 import { useAuth, useReducedMotion } from "../shared/hooks";
 import { Button, Notice, Page } from "../shared/ui";
+import { UserName } from "../shared/UserName";
 import { Field, Textarea, passwordValid, text } from "../shared/forms";
 import UploadField from "../publishing/UploadField";
 import { applyPreferences, localPreferences } from "./preferences";
@@ -120,7 +121,11 @@ export default function Settings() {
                     )}
                   </span>
                   <div>
-                    <strong>{displayName}</strong>
+                    <strong>
+                      <UserName
+                        user={{ displayName, role: me.data?.role || "USER" }}
+                      />
+                    </strong>
                   </div>
                 </div>
                 <Field

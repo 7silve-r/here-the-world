@@ -15,6 +15,7 @@ import {
   kindNames,
 } from "../shared/ui";
 import { useAuth, useLoginGate } from "../shared/hooks";
+import { UserName } from "../shared/UserName";
 import { useIntentKey } from "../shared/forms";
 import type { WorkDetail } from "../api/generated";
 import { AnimatedNumber, Reveal } from "../shared/animation";
@@ -119,7 +120,9 @@ function Media({ work }: { work: WorkDetail }) {
     return (
       <article className="detail-text">
         <p>{work.body}</p>
-        <span className="text-signature">— {work.author.displayName}</span>
+        <span className="text-signature">
+          — <UserName user={work.author} />
+        </span>
       </article>
     );
   if (work.kind === "IMAGE")
@@ -432,7 +435,7 @@ export default function Detail() {
                     to={`/users/${encodeURIComponent(c.author.id)}`}
                     className="comment-author"
                   >
-                    {c.author.displayName}
+                    <UserName user={c.author} />
                   </Link>
                   <time>{new Date(c.createdAt).toLocaleString("zh-CN")}</time>
                   <p>{c.body}</p>
@@ -483,7 +486,7 @@ export default function Detail() {
               )}
             </span>
             <h3>
-              {work.author.displayName} <ArrowUpRight size={16} />
+              <UserName user={work.author} /> <ArrowUpRight size={16} />
             </h3>
             <small>@{work.author.username}</small>
             <p>{work.author.bio}</p>

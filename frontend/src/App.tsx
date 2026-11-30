@@ -43,6 +43,10 @@ function WorkRoute() {
 const Lists = lazy(() => import("./profile/Lists"));
 const Publish = lazy(() => import("./publishing/Publish"));
 const Settings = lazy(() => import("./settings/Settings"));
+const AdminLayout = lazy(() => import("./admin/AdminLayout"));
+const AdminHome = lazy(() =>
+  import("./admin/AdminLayout").then((m) => ({ default: m.AdminHome })),
+);
 function Scroll() {
   const location = useLocation();
   useEffect(() => {
@@ -117,6 +121,16 @@ export default function App() {
                       }
                     />
                     <Route path="/settings" element={<Settings />} />
+                    <Route
+                      path="/admin"
+                      element={
+                        <Protected>
+                          <AdminLayout />
+                        </Protected>
+                      }
+                    >
+                      <Route index element={<AdminHome />} />
+                    </Route>
                     {[
                       "login",
                       "register",
