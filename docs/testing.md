@@ -51,7 +51,7 @@ npm run check:api
 npm run check:backend
 ```
 
-`ApiContractTest` 比较共享与后端 OpenAPI，真实调用 Controller，导出 `backend/app/target/contract-responses.json`。Node 脚本用 Ajv 2020 验证响应，并要求 45 个 JSON operationId 都有成功样本；错误响应按契约的具体状态或 `default` 校验。ETag 同时与响应版本核对。
+`ApiContractTest` 比较共享与后端 OpenAPI，真实调用 Controller，导出 `backend/app/target/contract-responses.json`。Node 脚本用 Ajv 2020 验证响应，并要求 47 个 JSON operationId 都有成功样本；错误响应按契约的具体状态或 `default` 校验。ETag 同时与响应版本核对。
 
 媒体 GET/HEAD、206/416、304、Cookie 和二进制 PUT 由 `MediaReadTest`、`UploadTest` 验证，文件字节不套 JSON data 包裹。OpenAPI 修改后同时更新后端资源副本，再运行 `npm run generate:api`；生成类型不能作为契约源修改。
 
@@ -155,6 +155,14 @@ Mockito 的测试 Java agent 已在 app 的 Surefire 配置中使用受 Spring B
 
 `AdminAccessTest` 覆盖角色实时核验、普通注册不能提权、管理员照常创作互动；`AdminUserTest` 覆盖查询分页、封禁与解封、撤销访问/刷新/媒体会话、管理员保护、原因校验及审计失败回滚。`AdminContentTest` 覆盖公开内容查询、作者入口与管理入口权限区分、If-Match、关联物理删除、私有草稿隔离及删除事务回滚。`AdminAuditTest` 覆盖记录权限、过滤、同时间分页和删除后记录保留。
 
-`AdminMigrationTest` 从 V1 数据库升级至 V3，检查旧用户/会话和 V1 checksum 保持不变。`ApiContractTest` 调用全部 45 个 JSON 接口并导出真实响应，包含管理页面依赖的列表和变更结果。前端的 `tests/admin.test.ts` 与 `tests/browser/admin.ui.ts` 使用隔离夹具验证管理入口、身份徽标、确认弹窗、封禁解封、删除、记录筛选、移动布局和原因文本转义。
+`AdminMigrationTest` 从 V1 数据库升级至 V4，检查旧用户/会话和 V1 checksum 保持不变。`ApiContractTest` 调用全部 47 个 JSON 接口并导出真实响应，包含管理页面依赖的列表和变更结果。前端的 `tests/admin.test.ts` 与 `tests/browser/admin.ui.ts` 使用隔离夹具验证管理入口、身份徽标、确认弹窗、封禁解封、删除、记录筛选、移动布局和原因文本转义。
 
 测试中的管理员通过夹具显式设置 role，不开放生产提权接口。测试凭据仅用于临时数据库；不连接开发者或服务器上的实际数据。
+
+## 二级评论验证
+
+`CommentReplyTest` 覆盖固定两层、匿名读取、创建权限、正文约束、独立游标、重复请求、共享限流、回复目标删除后的引用清空、整组删除和审计失败回滚。`CommentReplyMigrationTest` 从 V3 的平层评论升级到 V4，确认正文、旧迁移 checksum 和一级评论身份保持不变。
+
+`CommentRepliesConcurrencyIT` 在两个独立后端实例和真实 MySQL 上竞争创建回复/删除一级评论，并验证自引用外键的置空、作品整组删除。随既有 `-Pmysql-tests` 流程运行，使用独立 htw_test_* 数据库。
+
+前端 `tests/comment-replies.test.ts` 校验模拟接口的层级、幂等、分页及管理删除；`tests/browser/comment-replies.ui.ts` 覆盖桌面/手机两层展示、回复分页、收起展开、删除确认和引用清空。`e2e/comment-replies.e2e.ts` 使用真实注册、真实数据库和普通前端，验证回复后刷新与删除结果。测试中准备评论夹具前先等待登录恢复完成，避免页面启动阶段的身份竞争。
