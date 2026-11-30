@@ -18,6 +18,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataAccessException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.BufferedReader;
@@ -69,7 +70,8 @@ public class ApiSecurityFilter extends OncePerRequestFilter {
             if (viewer != null) {
                 request.setAttribute("viewer", viewer);
                 SecurityContextHolder.getContext()
-                        .setAuthentication(new UsernamePasswordAuthenticationToken(viewer, null, List.of()));
+                        .setAuthentication(new UsernamePasswordAuthenticationToken(
+                                viewer, null, List.of(new SimpleGrantedAuthority("ROLE_" + service.role(viewer)))));
             }
             if ("POST".equals(request.getMethod()) && request.getRequestURI().startsWith("/api/v1/auth/")) {
                 String origin = request.getHeader("Origin");

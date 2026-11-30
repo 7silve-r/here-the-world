@@ -76,7 +76,8 @@ public class Views {
                 user.getBio(),
                 avatar,
                 workMapper.publishedCount(user.getId()),
-                Values.time(user.getCreatedAt()));
+                Values.time(user.getCreatedAt()),
+                user.getRole());
     }
 
     public Me me(String id) {
@@ -91,7 +92,8 @@ public class Views {
                 p.publishedWorkCount(),
                 p.createdAt(),
                 user.getEmail(),
-                user.isEmailVerified());
+                user.isEmailVerified(),
+                p.role());
     }
 
     public Settings settings(UserRow user) {
