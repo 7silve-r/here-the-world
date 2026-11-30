@@ -103,3 +103,65 @@ it("administrators can search, ban and unban normal accounts", async () => {
     ),
   ).rejects.toMatchObject({ code: "ADMIN_PROTECTED" });
 });
+
+it("content management requires a current version and keeps drafts private", async () => {
+  acceptSession(
+    await api("login", {
+      email: "admin@example.com",
+      password: "HelloWorld2026",
+    }),
+  );
+  const draft = await api(
+    "createWork",
+    {
+      kind: "TEXT",
+      title: "私有管理草稿",
+      body: "正文",
+      mediaAssetIds: [],
+      coverAssetId: null,
+      musicLinkId: null,
+    },
+    { key: crypto.randomUUID() },
+  );
+  expect(
+    (await api("listAdminWorks", undefined, { query: { q: draft.id } })).items,
+  ).toHaveLength(0);
+  await expect(
+    api(
+      "deleteAdminWork",
+      { reason: "测试" },
+      { params: { workId: draft.id }, version: draft.version },
+    ),
+  ).rejects.toMatchObject({ status: 404 });
+  const work = (await api("listAdminWorks")).items[0];
+  await expect(
+    api(
+      "deleteAdminWork",
+      { reason: "测试" },
+      { params: { workId: work.id }, version: work.version + 1 },
+    ),
+  ).rejects.toMatchObject({ status: 412 });
+  const comment = await api(
+    "createComment",
+    { body: "管理删除测试" },
+    { params: { workId: work.id }, key: crypto.randomUUID() },
+  );
+  await api(
+    "deleteAdminComment",
+    { reason: "清理测试" },
+    { params: { commentId: comment.id } },
+  );
+  expect(
+    (
+      await api("listAdminComments", undefined, { query: { workId: work.id } })
+    ).items.some((row) => row.id === comment.id),
+  ).toBe(false);
+  await api(
+    "deleteAdminWork",
+    { reason: "清理测试" },
+    { params: { workId: work.id }, version: work.version },
+  );
+  await expect(
+    api("getWork", undefined, { params: { workId: work.id } }),
+  ).rejects.toMatchObject({ status: 404 });
+});

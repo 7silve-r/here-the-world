@@ -505,6 +505,42 @@ describe("OpenAPI validated mutable mock", () => {
     const me = await request("/admin/me");
     expect(me.status).toBe(200);
     expect(me.json.data.role).toBe("ADMIN");
+    const works = await request("/admin/works?limit=2");
+    expect(works.status).toBe(200);
+    const work = works.json.data.items[0];
+    const comment = await request(
+      `/works/${work.id}/comments`,
+      "POST",
+      { body: "管理契约测试评论" },
+      {
+        "Idempotency-Key": crypto.randomUUID(),
+      },
+    );
+    expect(comment.status).toBe(201);
+    expect((await request(`/admin/comments?workId=${work.id}`)).status).toBe(
+      200,
+    );
+    expect(
+      (
+        await request(
+          `/admin/comments/${comment.json.data.id}/delete`,
+          "POST",
+          { reason: "清理测试评论" },
+        )
+      ).status,
+    ).toBe(200);
+    expect(
+      (
+        await request(
+          `/admin/works/${work.id}/delete`,
+          "POST",
+          { reason: "清理测试作品" },
+          {
+            "If-Match": `"v${work.version}"`,
+          },
+        )
+      ).status,
+    ).toBe(200);
     const users = await request("/admin/users?q=yu%40example.com");
     expect(users.status).toBe(200);
     const id = users.json.data.items[0].id;
