@@ -541,6 +541,9 @@ describe("OpenAPI validated mutable mock", () => {
         )
       ).status,
     ).toBe(200);
+    const audit = await request(`/admin/audit-logs?targetId=${work.id}`);
+    expect(audit.status).toBe(200);
+    expect(audit.json.data.items[0].action).toBe("WORK_DELETED");
     const users = await request("/admin/users?q=yu%40example.com");
     expect(users.status).toBe(200);
     const id = users.json.data.items[0].id;

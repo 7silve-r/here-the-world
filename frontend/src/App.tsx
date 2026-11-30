@@ -47,6 +47,7 @@ const AdminLayout = lazy(() => import("./admin/AdminLayout"));
 const AdminUsers = lazy(() => import("./admin/AdminUsers"));
 const AdminWorks = lazy(() => import("./admin/AdminWorks"));
 const AdminComments = lazy(() => import("./admin/AdminComments"));
+const AdminAudit = lazy(() => import("./admin/AdminAudit"));
 const AdminHome = lazy(() =>
   import("./admin/AdminLayout").then((m) => ({ default: m.AdminHome })),
 );
@@ -136,6 +137,7 @@ export default function App() {
                       <Route path="users" element={<AdminUsers />} />
                       <Route path="works" element={<AdminWorks />} />
                       <Route path="comments" element={<AdminComments />} />
+                      <Route path="audit-logs" element={<AdminAudit />} />
                     </Route>
                     {[
                       "login",

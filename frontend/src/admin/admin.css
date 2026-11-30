@@ -129,3 +129,48 @@
 .admin-comment-body {
   white-space: pre-wrap;
 }
+.admin-audit-list {
+  display: grid;
+  gap: 16px;
+}
+.admin-audit-entry {
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow-wrap: anywhere;
+}
+.admin-audit-summary {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.admin-audit-summary time {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.admin-audit-reason {
+  white-space: pre-wrap;
+}
+.admin-audit-entry dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin: 0;
+  font-size: 0.85rem;
+}
+.admin-audit-entry dl > div {
+  flex: 1;
+  min-width: min(180px, 100%);
+}
+.admin-audit-entry dt {
+  color: var(--muted);
+}
+.admin-audit-entry dd {
+  margin: 5px 0 0;
+}
+.admin-audit-entry small {
+  display: block;
+  margin-top: 5px;
+  color: var(--muted);
+}

@@ -165,3 +165,29 @@ it("content management requires a current version and keeps drafts private", asy
     api("getWork", undefined, { params: { workId: work.id } }),
   ).rejects.toMatchObject({ status: 404 });
 });
+
+it("audit records expose reasons and identifiers after deletion", async () => {
+  acceptSession(
+    await api("login", {
+      email: "admin@example.com",
+      password: "HelloWorld2026",
+    }),
+  );
+  const work = (await api("listAdminWorks")).items[0];
+  await api(
+    "deleteAdminWork",
+    { reason: "<script>这是纯文本</script>" },
+    { params: { workId: work.id }, version: work.version },
+  );
+  const logs = await api("listAdminAuditLogs", undefined, {
+    query: { targetId: work.id, action: "WORK_DELETED" },
+  });
+  expect(logs.items).toHaveLength(1);
+  expect(logs.items[0]).toMatchObject({
+    action: "WORK_DELETED",
+    targetId: work.id,
+    actorId: "user_admin",
+    reason: "<script>这是纯文本</script>",
+  });
+  expect(logs.items[0]).not.toHaveProperty("email");
+});

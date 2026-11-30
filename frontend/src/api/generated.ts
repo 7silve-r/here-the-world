@@ -43,6 +43,10 @@ export type AdminUserPage = { "items": Array<AdminUser>; "nextCursor": string | 
 export type AdminReasonInput = { "reason": string };
 export type AdminComment = { "id": string; "workId": string; "author": PublicUser; "body": string; "createdAt": string };
 export type AdminCommentPage = { "items": Array<AdminComment>; "nextCursor": string | null; "hasMore": boolean };
+export type AdminAuditAction = "USER_BANNED" | "USER_UNBANNED" | "WORK_DELETED" | "COMMENT_DELETED";
+export type AdminAuditTarget = "USER" | "WORK" | "COMMENT";
+export type AdminAuditEntry = { "id": string; "actorId": string; "actorName": string; "action": AdminAuditAction; "targetType": AdminAuditTarget; "targetId": string; "reason": string; "requestId": string; "createdAt": string };
+export type AdminAuditPage = { "items": Array<AdminAuditEntry>; "nextCursor": string | null; "hasMore": boolean };
 export interface Operations {
 getCapabilities: { method: "GET"; path: "/system/capabilities"; input: undefined; output: Capabilities };
 getCsrf: { method: "GET"; path: "/auth/csrf"; input: undefined; output: Csrf };
@@ -88,6 +92,7 @@ listAdminWorks: { method: "GET"; path: "/admin/works"; input: undefined; output:
 listAdminComments: { method: "GET"; path: "/admin/comments"; input: undefined; output: AdminCommentPage };
 deleteAdminWork: { method: "POST"; path: "/admin/works/{workId}/delete"; input: AdminReasonInput; output: Ack };
 deleteAdminComment: { method: "POST"; path: "/admin/comments/{commentId}/delete"; input: AdminReasonInput; output: Ack };
+listAdminAuditLogs: { method: "GET"; path: "/admin/audit-logs"; input: undefined; output: AdminAuditPage };
 }
 export const endpoints = {
   "getCapabilities": {
@@ -265,5 +270,9 @@ export const endpoints = {
   "deleteAdminComment": {
     "path": "/admin/comments/{commentId}/delete",
     "method": "POST"
+  },
+  "listAdminAuditLogs": {
+    "path": "/admin/audit-logs",
+    "method": "GET"
   }
 } as const;
