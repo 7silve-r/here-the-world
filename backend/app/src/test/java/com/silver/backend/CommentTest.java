@@ -55,7 +55,8 @@ class CommentTest extends BackendTestSupport {
     private static final String WORKS = "/api/v1/works/";
     private static final String SOURCE = "192.0.2.21";
     private static final long CREATED = 1_700_000_000_000L;
-    private static final Set<String> FIELDS = Set.of("id", "workId", "author", "body", "canDelete", "createdAt");
+    private static final Set<String> FIELDS = Set.of("id", "workId", "author", "body", "canDelete", "createdAt",
+            "rootId", "replyToId", "replyTo", "replyCount");
 
     @Autowired private MockMvc mvc;
     @Autowired private AuthMapper users;

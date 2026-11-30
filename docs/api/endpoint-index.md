@@ -1,8 +1,8 @@
 # v1 接口索引
 
-版本：`1.1.0`。基础路径 `/api/v1`。以下描述当前实现的接口。字段定义以 [OpenAPI](./openapi.json) 为准，业务语义见 [接口约定](./api-contract.md)。
+版本：`1.2.0`。基础路径 `/api/v1`。以下描述当前实现的接口。字段定义以 [OpenAPI](./openapi.json) 为准，业务语义见 [接口约定](./api-contract.md)。
 
-45 个 JSON 业务接口的成功响应统一包裹 `{ data, requestId }`，下表返回类型指 `data`。2 个媒体读取入口直接返回文件或响应头。可匿名业务接口支持 Bearer，以返回当前用户互动状态。
+47 个 JSON 业务接口的成功响应统一包裹 `{ data, requestId }`，下表返回类型指 `data`。2 个媒体读取入口直接返回文件或响应头。可匿名业务接口支持 Bearer，以返回当前用户互动状态。
 
 ## System
 
@@ -67,9 +67,11 @@
 
 | 方法 | 路径 | 用途 | 身份 | 请求体 | 返回 | 额外要求 |
 | --- | --- | --- | --- | --- | --- | --- |
-| GET | `/works/{workId}/comments` | 按时间正序读取平层评论 | 可匿名 | — | CommentPage (200) | — |
+| GET | `/works/{workId}/comments` | 按时间正序读取一级评论 | 可匿名 | — | CommentPage (200) | — |
 | POST | `/works/{workId}/comments` | 发布评论 | Bearer | CommentInput | Comment (201) | Idempotency-Key |
-| DELETE | `/comments/{commentId}` | 评论作者或作品作者删除评论 | Bearer | — | Ack (200) | — |
+| DELETE | `/comments/{commentId}` | 评论作者或作品作者删除评论/回复 | Bearer | — | Ack (200) | 一级评论连同其回复删除 |
+| GET | `/comments/{commentId}/replies` | 读取一级评论下的回复 | 可匿名 | — | CommentPage (200) | 独立游标；commentId 必须是一级评论 |
+| POST | `/comments/{commentId}/replies` | 回复一级或二级评论 | Bearer | CommentInput | Comment (201) | Idempotency-Key；始终归入一级评论 |
 
 ## Media
 

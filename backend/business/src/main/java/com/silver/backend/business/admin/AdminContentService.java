@@ -6,6 +6,7 @@ import com.silver.backend.business.dto.AdminComment;
 import com.silver.backend.business.dto.AdminCommentPage;
 import com.silver.backend.business.dto.WorkPage;
 import com.silver.backend.business.feed.Pages;
+import com.silver.backend.business.interaction.CommentDeletion;
 import com.silver.backend.business.persistence.CommentRow;
 import com.silver.backend.business.persistence.WorkRow;
 import com.silver.backend.business.persistence.mapper.AdminMapper;
@@ -30,6 +31,7 @@ public class AdminContentService {
     @Autowired private WorkMapper works;
     @Autowired private SocialMapper social;
     @Autowired private WorkDeletion deletion;
+    @Autowired private CommentDeletion commentDeletion;
     @Autowired private AdminAudit audit;
     @Autowired private Views views;
     @Autowired private Pages pages;
@@ -70,7 +72,8 @@ public class AdminContentService {
             next = pages.cursor("/admin/comments", filter, last.getCreatedAt(), last.getId());
         }
         return new AdminCommentPage(rows.stream().map(row -> new AdminComment(row.getId(), row.getWorkId(),
-                views.user(row.getUserId()), row.getBody(), Values.time(row.getCreatedAt()))).toList(), next, more);
+                views.user(row.getUserId()), row.getBody(), Values.time(row.getCreatedAt()), row.getRootId(),
+                row.getRootId() == null ? social.replies(row.getId()) : 0)).toList(), next, more);
     }
 
     public Ack deleteWork(Viewer viewer, String id, String ifMatch, String input, String requestId) {
@@ -95,7 +98,7 @@ public class AdminContentService {
             CommentRow row = social.comment(id);
             if (row == null) throw new ApiException(404, "COMMENT_NOT_FOUND", "评论不存在");
             published(row.getWorkId());
-            social.deleteComment(id);
+            commentDeletion.remove(row);
             audit.record(actor, "COMMENT_DELETED", "COMMENT", id, reason, requestId);
             return new Ack(true);
         });

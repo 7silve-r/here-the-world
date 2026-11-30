@@ -63,6 +63,7 @@ public class SecurityConfig {
                                                 "/api/v1/users/**",
                                                 "/api/v1/works/*",
                                                 "/api/v1/works/*/comments",
+                                                "/api/v1/comments/*/replies",
                                                 "/api/v1/assets/*")
                                         .permitAll()
                                         .anyRequest()

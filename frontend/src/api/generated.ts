@@ -1,4 +1,4 @@
-// Generated from docs/api/openapi.json (1.1.0). DO NOT EDIT.
+// Generated from docs/api/openapi.json (1.2.0). DO NOT EDIT.
 export type Error = { "code": string; "message": string; "requestId": string; "details": Array<{ "field": string | null; "reason": string; "message": string }> };
 export type Ack = { "success": true };
 export type MessageAccepted = { "accepted": true; "resendAfterSeconds": number };
@@ -29,7 +29,7 @@ export type WorkCard = { "id": string; "kind": "TEXT" | "IMAGE" | "VIDEO" | "AUD
 export type WorkDetail = { "id": string; "kind": "TEXT" | "IMAGE" | "VIDEO" | "AUDIO" | "MUSIC_LINK"; "status": "DRAFT" | "PROCESSING" | "PUBLISHED" | "FAILED"; "version": number; "title": string; "excerpt": string; "author": PublicUser; "cover": Cover | null; "stats": WorkStats; "viewer": ViewerState; "createdAt": string; "publishedAt": string | null; "body": string; "assets": Array<Asset>; "coverAsset": Asset | null; "musicLink": MusicLink | null; "updatedAt": string; "failureCode": string | null };
 export type InteractionState = { "workId": string; "liked": boolean; "bookmarked": boolean; "likeCount": number; "bookmarkCount": number };
 export type CommentInput = { "body": string };
-export type Comment = { "id": string; "workId": string; "author": PublicUser; "body": string; "canDelete": boolean; "createdAt": string };
+export type Comment = { "id": string; "workId": string; "author": PublicUser; "body": string; "canDelete": boolean; "createdAt": string; "rootId": string | null; "replyToId": string | null; "replyTo": PublicUser | null; "replyCount": number };
 export type WorkPage = { "items": Array<WorkCard>; "nextCursor": string | null; "hasMore": boolean };
 export type CommentPage = { "items": Array<Comment>; "nextCursor": string | null; "hasMore": boolean };
 export type FeedPage = { "items": Array<WorkCard>; "nextCursor": string | null; "hasMore": boolean; "feedSession": { "id": string; "expiresAt": string } };
@@ -41,7 +41,7 @@ export type AdminUser = { "id": string; "username": string; "displayName": strin
 export type AdminUserStatusInput = { "status": AccountStatus; "reason": string };
 export type AdminUserPage = { "items": Array<AdminUser>; "nextCursor": string | null; "hasMore": boolean };
 export type AdminReasonInput = { "reason": string };
-export type AdminComment = { "id": string; "workId": string; "author": PublicUser; "body": string; "createdAt": string };
+export type AdminComment = { "id": string; "workId": string; "author": PublicUser; "body": string; "createdAt": string; "rootId": string | null; "replyCount": number };
 export type AdminCommentPage = { "items": Array<AdminComment>; "nextCursor": string | null; "hasMore": boolean };
 export type AdminAuditAction = "USER_BANNED" | "USER_UNBANNED" | "WORK_DELETED" | "COMMENT_DELETED";
 export type AdminAuditTarget = "USER" | "WORK" | "COMMENT";
@@ -93,6 +93,8 @@ listAdminComments: { method: "GET"; path: "/admin/comments"; input: undefined; o
 deleteAdminWork: { method: "POST"; path: "/admin/works/{workId}/delete"; input: AdminReasonInput; output: Ack };
 deleteAdminComment: { method: "POST"; path: "/admin/comments/{commentId}/delete"; input: AdminReasonInput; output: Ack };
 listAdminAuditLogs: { method: "GET"; path: "/admin/audit-logs"; input: undefined; output: AdminAuditPage };
+listCommentReplies: { method: "GET"; path: "/comments/{commentId}/replies"; input: undefined; output: CommentPage };
+createCommentReply: { method: "POST"; path: "/comments/{commentId}/replies"; input: CommentInput; output: Comment };
 }
 export const endpoints = {
   "getCapabilities": {
@@ -274,5 +276,13 @@ export const endpoints = {
   "listAdminAuditLogs": {
     "path": "/admin/audit-logs",
     "method": "GET"
+  },
+  "listCommentReplies": {
+    "path": "/comments/{commentId}/replies",
+    "method": "GET"
+  },
+  "createCommentReply": {
+    "path": "/comments/{commentId}/replies",
+    "method": "POST"
   }
 } as const;

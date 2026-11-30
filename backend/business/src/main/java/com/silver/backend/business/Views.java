@@ -250,6 +250,7 @@ public class Views {
 
     public Comment comment(CommentRow c,  Viewer v) {
         WorkRow w = workMapper.get(c.getWorkId());
+        CommentRow target = c.getReplyToId() == null ? null : socialMapper.comment(c.getReplyToId());
         return new Comment(
                 c.getId(),
                 c.getWorkId(),
@@ -257,6 +258,10 @@ public class Views {
                 c.getBody(),
                 Objects.equals(c.getUserId(), v.userId())
                 || (w != null && Objects.equals(w.getOwnerId(), v.userId())),
-                Values.time(c.getCreatedAt()));
+                Values.time(c.getCreatedAt()),
+                c.getRootId(),
+                target == null ? null : target.getId(),
+                target == null ? null : user(target.getUserId()),
+                c.getRootId() == null ? socialMapper.replies(c.getId()) : 0);
     }
 }

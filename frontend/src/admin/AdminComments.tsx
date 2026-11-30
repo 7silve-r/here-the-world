@@ -51,6 +51,11 @@ export default function AdminComments() {
                   <UserName user={comment.author} />
                 </Link>
                 <p className="admin-comment-body">{comment.body}</p>
+                <small>
+                  {comment.rootId
+                    ? "二级回复"
+                    : `一级评论 · ${comment.replyCount} 条回复`}
+                </small>
                 <Link to={`/works/${encodeURIComponent(comment.workId)}`}>
                   查看所属作品
                 </Link>
@@ -76,7 +81,7 @@ export default function AdminComments() {
         <AdminActionDialog
           title="删除公开评论"
           confirm="确认删除评论"
-          description={`即将删除 ${selected.author.displayName} 的这条评论。此操作无法恢复。`}
+          description={`即将删除 ${selected.author.displayName} 的这条${selected.rootId ? "回复" : "评论及其下全部回复"}。此操作无法恢复。`}
           onClose={() => setSelected(undefined)}
           onConfirm={async (reason) => {
             try {

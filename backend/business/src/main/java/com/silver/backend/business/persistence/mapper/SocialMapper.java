@@ -64,7 +64,7 @@ public interface SocialMapper {
 
     @Select("""
         SELECT * FROM comments 
-                 WHERE work_id=#{work} 
+                 WHERE work_id=#{work} AND root_id IS NULL
                    AND (created_at>#{at} OR(created_at=#{at} AND id>#{after}))
                  ORDER BY created_at,id 
                  LIMIT #{limit}
@@ -76,10 +76,24 @@ public interface SocialMapper {
             @Param("limit") int limit);
 
     @Insert("""
-        INSERT INTO comments(id,work_id,user_id,body,created_at)
-        VALUES(#{row.id},#{row.workId},#{row.userId},#{row.body},#{row.createdAt})
+        INSERT INTO comments(id,work_id,user_id,body,created_at,root_id,reply_to_id)
+        VALUES(#{row.id},#{row.workId},#{row.userId},#{row.body},#{row.createdAt},#{row.rootId},#{row.replyToId})
     """)
     void insertComment(@Param("row") CommentRow row);
+
+    @Select("SELECT COUNT(*) FROM comments WHERE root_id=#{root}")
+    long replies(@Param("root") String root);
+
+    @Select("""
+        SELECT * FROM comments WHERE work_id=#{work} AND root_id=#{root}
+          AND (created_at>#{at} OR (created_at=#{at} AND id>#{after}))
+        ORDER BY created_at,id LIMIT #{limit}
+        """)
+    List<CommentRow> replyPage(@Param("work") String work, @Param("root") String root,
+            @Param("at") long at, @Param("after") String after, @Param("limit") int limit);
+
+    @Delete("DELETE FROM comments WHERE root_id=#{root}")
+    void deleteReplies(@Param("root") String root);
 
     @Delete("DELETE FROM comments WHERE id=#{id}")
     void deleteComment(@Param("id") String id);

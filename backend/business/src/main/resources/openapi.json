@@ -2,7 +2,7 @@
   "openapi": "3.1.1",
   "info": {
     "title": "Here the World — Shared API Contract",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "description": "Shared contract for the implemented API. Business rules: api-contract.md. Responses use envelopes; IDs are opaque strings. Unknown request fields are rejected. Public reads with an invalid bearer token return 401. Administrative endpoints require a current ADMIN account."
   },
   "servers": [
@@ -2658,8 +2658,8 @@
         "tags": [
           "Comments"
         ],
-        "summary": "按时间正序读取平层评论",
-        "description": "Ascending createdAt then ID; only published works. No threaded replies in v1.",
+        "summary": "按时间顺序读取一级评论",
+        "description": "Ascending createdAt then ID; published works only. Replies have a separate cursor per root comment.",
         "security": [
           {},
           {
@@ -2750,7 +2750,7 @@
         "tags": [
           "Comments"
         ],
-        "summary": "发布评论",
+        "summary": "创建一级评论",
         "description": "",
         "security": [
           {
@@ -2851,7 +2851,7 @@
           "Comments"
         ],
         "summary": "评论作者或作品作者删除评论",
-        "description": "Physically delete the comment without retaining a tombstone. A missing or already deleted comment returns 404 COMMENT_NOT_FOUND. Counts are derived from remaining comments.",
+        "description": "Authors or the work owner may delete. Deleting a root removes all replies; deleting a reply clears other replies referencing it.",
         "security": [
           {
             "bearerAuth": []
@@ -4554,6 +4554,198 @@
           }
         ]
       }
+    },
+    "/comments/{commentId}/replies": {
+      "get": {
+        "operationId": "listCommentReplies",
+        "tags": [
+          "Comments"
+        ],
+        "summary": "分页读取一级评论下的回复",
+        "description": "GET accepts a root comment ID. POST accepts any comment ID and always attaches the new reply to its root. Deleted reply targets become null; deleting a root removes all its replies. Shares comment rate limits and idempotency rules.",
+        "security": [
+          {},
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "commentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 64,
+              "minLength": 1,
+              "description": "Opaque string ID; never parse as a JavaScript number."
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "maxLength": 100
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/CommentPage"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "maxLength": 100
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "requestId"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Non-2xx error; see shared status/code mapping. No data envelope.",
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "maxLength": 100
+                }
+              },
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "description": "Seconds; supplied on rate limiting or retryable service unavailability."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createCommentReply",
+        "tags": [
+          "Comments"
+        ],
+        "summary": "回复评论或二级回复",
+        "description": "GET accepts a root comment ID. POST accepts any comment ID and always attaches the new reply to its root. Deleted reply targets become null; deleting a root removes all its replies. Shares comment rate limits and idempotency rules.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "commentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 64,
+              "minLength": 1,
+              "description": "Opaque string ID; never parse as a JavaScript number."
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Idempotency"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommentInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "maxLength": 100
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Comment"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "maxLength": 100
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "requestId"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Non-2xx error; see shared status/code mapping. No data envelope.",
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "maxLength": 100
+                }
+              },
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "description": "Seconds; supplied on rate limiting or retryable service unavailability."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -5913,6 +6105,46 @@
           "createdAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "rootId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1,
+                "description": "Opaque string ID; never parse as a JavaScript number."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "replyToId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1,
+                "description": "Opaque string ID; never parse as a JavaScript number."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "replyTo": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PublicUser"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "replyCount": {
+            "type": "integer",
+            "minimum": 0
           }
         },
         "required": [
@@ -5921,7 +6153,11 @@
           "author",
           "body",
           "canDelete",
-          "createdAt"
+          "createdAt",
+          "rootId",
+          "replyToId",
+          "replyTo",
+          "replyCount"
         ]
       },
       "WorkPage": {
@@ -6292,6 +6528,23 @@
           "createdAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "rootId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1,
+                "description": "Opaque string ID; never parse as a JavaScript number."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "replyCount": {
+            "type": "integer",
+            "minimum": 0
           }
         },
         "required": [
@@ -6299,7 +6552,9 @@
           "workId",
           "author",
           "body",
-          "createdAt"
+          "createdAt",
+          "rootId",
+          "replyCount"
         ]
       },
       "AdminCommentPage": {

@@ -118,3 +118,13 @@ AdminContentService 仅管理公开资源。删除按 10:user（操作者）→2
 AdminAudit.record 强制要求已有事务，插入 admin_audit_logs；afterCommit 才写 INFO 元数据日志，避免回滚后误报成功。数据库记录保留操作原因，应用日志只记录操作者/动作/目标/requestId，不写原因、邮箱、密码或令牌。目标无外键，已删除资源的记录仍可查询；操作者保留用户外键。AdminAuditService 使用独立 DTO 与绑定过滤条件的游标，不暴露整行用户数据或被删正文。
 
 本阶段记录没有自动过期策略，也不是防篡改账本；有数据库写权限的维护者仍能修改。普通接口不提供记录修改/删除能力。封禁不自动删除用户的既有公开作品，是否删除由管理员逐项确认并记录原因。
+
+## 二级评论
+
+V4__comment_replies.sql 给 comments 增加可空 root_id/reply_to_id 和分页索引。旧记录两列为 null，继续作为一级评论。root_id 外键级联删除，reply_to_id 外键 ON DELETE SET NULL；业务层校验 root 必须是同一作品的一级评论，因此 API 最多产生两层，不将数据库外键误认为层级校验。
+
+InteractionService.createReply 先查目标定位作品锁，锁内重读目标和一级评论并校验公开状态。回复目标可以是二级评论，但新行 root_id 仍指向其一级评论。一级列表过滤 root_id IS NULL，回复列表按 root_id 分页，两者沿用 Pages 的升序 createdAt/id 游标。Views.comment 根据当前目标组装 replyTo；总评论数继续统计真实关系行，replyCount 单独统计根评论下回复。
+
+CommentDeletion 由作者入口和 AdminContentService 共用，要求已有事务并由调用方持有作品锁。删除一级评论先清理其回复，再删主体；删除二级评论时数据库清空其他回复的 reply_to_id。作品整组删除同样受外键和事务保护。管理删除与审计记录同事务，审计失败时整组删除与引用置空都会回滚。根评论删除后不保留回复正文。
+
+前端将评论功能独立到 works/Comments.tsx。CommentThread 只渲染一层回复列表，不递归组件；展开时才请求，先取 12 条，继续读取时使用独立游标。发送成功后刷新一级列表、当前作品和已展开回复；幂等意图包含回复目标，避免切换目标时复用上一条提交意图。一级删除始终确认，管理删除也说明会处理全部回复。

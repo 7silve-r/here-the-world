@@ -1,6 +1,6 @@
 # Here the World：前后端共同接口约定
 
-版本：`1.1.0`；整理日期：2026-11-30。此文档是前后端共同开发基线，包含 45 个 JSON 业务接口及 2 个媒体读取入口。媒体读取入口同时支持 GET 和 HEAD。具体实现进度以对应后端代码为准。
+版本：`1.2.0`；整理日期：2026-11-30。此文档是前后端共同开发基线，包含 47 个 JSON 业务接口及 2 个媒体读取入口。媒体读取入口同时支持 GET 和 HEAD。具体实现进度以对应后端代码为准。
 
 - [接口索引](./endpoint-index.md)：按模块列出方法、路径、身份、请求体、响应类型。
 - [OpenAPI 3.1.1](./openapi.json)：字段、必填项、枚举、路径和状态码的机器可读契约。
@@ -15,7 +15,7 @@
 
 `docs/api/openapi.json` 是共享契约源文件。前端据此生成接口类型并校验 Mock；后端打包使用 `backend/business/src/main/resources/openapi.json` 副本，两份 JSON 内容必须保持一致。可在 `frontend/` 执行 `npm run check:api` 检查生成类型是否同步。
 
-v1 暂不包含关注、私信、通知、推荐算法、评论回复树、已发布作品内容编辑、邮箱更换及用户注销。这些属于后续扩展，不应自行加入当前接口依赖。账号设置包含资料、展示偏好和修改密码；邮箱在设置中只读。
+v1 暂不包含关注、私信、通知、推荐算法、无限层级评论、已发布作品内容编辑、邮箱更换及用户注销。这些属于后续扩展，不应自行加入当前接口依赖。账号设置包含资料、展示偏好和修改密码；邮箱在设置中只读。
 
 新账号默认设置为 `theme=SYSTEM`、`motion=SYSTEM`、`autoPlayMedia=true`。motion=SYSTEM 跟随系统减少动态效果偏好，REDUCED 强制降低；autoPlayMedia=true 也不保证浏览器允许有声自动播放。
 
@@ -303,11 +303,11 @@ playback.mode=EXTERNAL 时 embedUrl=null，前端展示原平台打开按钮；E
 
 前端允许乐观更新，但同一作品同一动作应串行化或合并到最后意图，防止先点赞后取消的响应乱序覆盖；失败要回滚。列表与详情共享同一作品缓存，成功后同步状态。响应计数是该次操作时的快照，后续其他用户操作导致变化属于正常情况。
 
-评论最多 2000 字，平层展示。创建评论使用 Idempotency-Key；只有评论作者或作品作者可删除，后端校验权限并给前端 canDelete。评论采用物理删除，不保留正文或软删除行；重复删除返回 404 COMMENT_NOT_FOUND，计数从剩余关系计算。作品不可见时相关互动统一 404 或 WORK_NOT_PUBLISHED（作者操作未发布作品时）。
+一级评论和回复各最多 2000 个 Unicode code point，固定两层展示。创建评论或回复使用 Idempotency-Key；只有评论作者或作品作者可删除，后端校验权限并给前端 canDelete。评论采用物理删除，不保留正文或软删除行；重复删除返回 404 COMMENT_NOT_FOUND，计数从剩余关系计算。作品不可见时相关互动统一 404 或 WORK_NOT_PUBLISHED（作者操作未发布作品时）。
 
 ## 10. 幂等、限流与错误码
 
-创建草稿、申请上传、创建评论要求 `Idempotency-Key: <UUID>`。同一用户、方法、资源路径、key 的记录保留 24 小时；同请求体重试返回原业务结果，不重复创建；请求体不同返回 IDEMPOTENCY_CONFLICT。处理中返回 409 REQUEST_IN_PROGRESS，带 Retry-After。校验失败不消耗幂等 key；其他失败是否重试按具体 code。
+创建草稿、申请上传、创建评论及回复要求 `Idempotency-Key: <UUID>`。同一用户、方法、资源路径、key 的记录保留 24 小时；同请求体重试返回原业务结果，不重复创建；请求体不同返回 IDEMPOTENCY_CONFLICT。处理中返回 409 REQUEST_IN_PROGRESS，带 Retry-After。校验失败不消耗幂等 key；其他失败是否重试按具体 code。
 
 创建上传返回的旧凭证若已过期，需要新 key 申请新上传，不用旧 key 期待获得另一套凭证。修改后重新提交是一项新意图，使用新 key。后端超时前是否成功未知时保留原 key 重试。
 
@@ -360,3 +360,15 @@ playback.mode=EXTERNAL 时 embedUrl=null，前端展示原平台打开按钮；E
 - 每次实际封禁、解封、管理删除，都在同一事务写入 `admin_audit_logs`；记录写入失败时业务修改回滚。记录包含操作者 ID、动作、目标类型及 ID、原因、requestId 和时间，不保存完整被删内容或秘密数据。目标 ID 无外键，删除后记录仍保留。
 - `GET /admin/audit-logs` 支持 action、targetType、actorId、targetId。action 为 USER_BANNED/USER_UNBANNED/WORK_DELETED/COMMENT_DELETED，targetType 为 USER/WORK/COMMENT。actorName 是操作者当前昵称，actorId 为稳定标识。没有通过接口编辑或删除记录的能力；本阶段不自动清理这些记录。
 - 日活统计、举报审批、分级权限、角色管理页面和自动审核不在本阶段范围内。
+
+## 14. 二级评论与回复
+
+- `GET /works/{workId}/comments` 只返回一级评论，按 createdAt、id 升序分页；既有评论迁移后继续作为一级评论。`POST /works/{workId}/comments` 的输入仍为 `{body}`，不允许客户端自行指定 rootId/workId/userId。
+- `GET /comments/{commentId}/replies` 接受一级评论 ID，独立按时间升序分页；传二级评论 ID 返回 400 BAD_REQUEST。默认 limit=24、最大 50，前端按需展开并每页读取 12 条。游标绑定该一级评论的路径，不能挪到另一评论下使用。
+- `POST /comments/{commentId}/replies` 接受一级或二级评论 ID，输入复用 CommentInput（只有 body），返回 201 Comment；必须携带 Idempotency-Key。rootId 由后端根据目标推导，回复二级评论仍归入同一个一级评论，不形成第三层。
+- Comment 新增 rootId、replyToId、replyTo、replyCount。一级评论 rootId/replyToId/replyTo 为 null，replyCount 是其下实际回复总数；二级回复 rootId 指向一级评论，replyToId 指向实际目标，replyTo 是目标作者的当前 PublicUser，replyCount 为 0。目标已删除时 replyToId/replyTo 都为 null，前端显示“回复的评论已删除”。
+- 作品的 commentCount 包含一级评论和全部回复，来自 comments 真实行数。一级列表项数只包含一级评论，不等同于作品评论总数。
+- 原 DELETE /comments/{commentId} 同时支持两层。评论作者或作品作者可删除该条；一级评论作者没有单独删除其他作者回复的权限，但删除自己的一级评论会一并删除整组回复。二级回复被单独删除后，其他回复正文保留，对被删目标的引用置空；不保留软删除占位行、原文或恢复入口。
+- 前端删除一级评论始终要求确认，提示会删除其下全部回复，避免依赖可能过期的 replyCount。管理员的公开评论列表包含两层，并显示层级和回复数量；管理删除共用相同清理逻辑，一次整组删除记录一条 COMMENT_DELETED 操作记录。
+- 创建回复、删除评论和删除作品都使用所属作品的 20:work 资源锁，锁内重新读取目标，避免对已删除的评论继续写入。只有公开作品允许读取评论和互动，私有作品仍按原可见性规则返回 404 或 WORK_NOT_PUBLISHED。
+- 评论与回复共享 comment-source、comment-account 限流窗口，不能通过更换评论/回复接口绕过额度。幂等重试规则与创建一级评论一致。

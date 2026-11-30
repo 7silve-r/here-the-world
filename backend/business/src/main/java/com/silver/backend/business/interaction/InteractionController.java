@@ -100,4 +100,24 @@ public class InteractionController {
                 req,
                 service.deleteComment(RequestContext.viewer(req), commentId));
     }
+
+    @GetMapping("/comments/{commentId}/replies")
+    public ResponseEntity<?> replies(@PathVariable("commentId") String commentId,
+            @RequestParam(required = false) String cursor, @RequestParam(required = false) Integer limit,
+            HttpServletRequest req) {
+        return HttpReplies.ok(req, service.replies(RequestContext.viewer(req), commentId, cursor, limit));
+    }
+
+    @PostMapping("/comments/{commentId}/replies")
+    public ResponseEntity<?> createReply(@PathVariable("commentId") String commentId,
+            @RequestBody Map<String, Object> body,
+            @RequestHeader(value = "Idempotency-Key", required = false) String key, HttpServletRequest req) {
+        CommentInput input = requests.decode("CommentInput", body, CommentInput.class);
+        Viewer viewer = RequestContext.viewer(req);
+        String user = viewer.requiredUser();
+        control.limit("comment-source", req.getRemoteAddr(), 60, 60);
+        control.limit("comment-account", user, 20, 60);
+        return HttpReplies.reply(req, control.idempotency(user, "/comments/" + commentId + "/replies", key, body,
+                () -> Reply.of(201, service.createReply(viewer, commentId, input))));
+    }
 }

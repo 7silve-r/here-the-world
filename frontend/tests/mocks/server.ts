@@ -325,6 +325,47 @@ function removeWork(db: Database, id: string) {
     if (index >= 0) ids.splice(index, 1);
   }
 }
+function commentView(
+  db: Database,
+  row: T.Comment,
+  account?: Account,
+): T.Comment {
+  const target = db.comments.find((comment) => comment.id === row.replyToId);
+  return {
+    ...row,
+    author: publicUser(db, row.author.id),
+    rootId: row.rootId || null,
+    replyToId: target?.id || null,
+    replyTo: target ? publicUser(db, target.author.id) : null,
+    replyCount: row.rootId
+      ? 0
+      : db.comments.filter((comment) => comment.rootId === row.id).length,
+    canDelete:
+      account?.user.id === row.author.id ||
+      db.works.some(
+        (work) => work.id === row.workId && work.author.id === account?.user.id,
+      ),
+  };
+}
+function removeComment(db: Database, target: T.Comment) {
+  const removed = new Set(
+    db.comments
+      .filter((row) => row.id === target.id || row.rootId === target.id)
+      .map((row) => row.id),
+  );
+  db.comments = db.comments
+    .filter((row) => !removed.has(row.id))
+    .map((row) =>
+      row.replyToId && removed.has(row.replyToId)
+        ? { ...row, replyToId: null, replyTo: null }
+        : row,
+    );
+  const work = db.works.find((work) => work.id === target.workId);
+  if (work)
+    work.stats.commentCount = db.comments.filter(
+      (row) => row.workId === work.id,
+    ).length;
+}
 function work(db: Database, id: string, account?: Account) {
   const w = db.works.find((w) => w.id === id);
   if (!w || (w.status !== "PUBLISHED" && w.author.id !== account?.user.id))
@@ -616,9 +657,12 @@ async function dispatchMock(
       fail(403, "CSRF_INVALID", "安全上下文已过期");
     if (request.method !== "GET" && consume("rate-limit"))
       throw new Failure(429, "RATE_LIMITED", "操作频繁，请稍后再试", [], 5);
-    const idempotent = ["createWork", "createUpload", "createComment"].includes(
-      op.operationId,
-    );
+    const idempotent = [
+      "createWork",
+      "createUpload",
+      "createComment",
+      "createCommentReply",
+    ].includes(op.operationId);
     const account = authenticate(
       db,
       request,
@@ -898,9 +942,16 @@ async function dispatchMock(
               (!userId || c.author.id === userId) &&
               (!q || c.id === q || c.body.toLowerCase().includes(q)),
           )
-          .map(({ canDelete: _, ...comment }) => ({
-            ...comment,
+          .map((comment) => ({
+            id: comment.id,
+            workId: comment.workId,
             author: publicUser(db, comment.author.id),
+            body: comment.body,
+            createdAt: comment.createdAt,
+            rootId: comment.rootId || null,
+            replyCount: comment.rootId
+              ? 0
+              : db.comments.filter((row) => row.rootId === comment.id).length,
           }))
           .sort(
             (a, b) =>
@@ -942,7 +993,7 @@ async function dispatchMock(
           fail(404, "WORK_NOT_FOUND", "公开作品不存在");
         if (!b.reason.trim())
           fail(422, "VALIDATION_FAILED", "请填写操作原因", "reason");
-        db.comments = db.comments.filter((c) => c.id !== target.id);
+        removeComment(db, target);
         audit(
           db,
           requiredAccount(db, request),
@@ -1234,6 +1285,10 @@ async function dispatchMock(
             body: b.body.trim(),
             canDelete: true,
             createdAt: iso(),
+            rootId: null,
+            replyToId: null,
+            replyTo: null,
+            replyCount: 0,
           };
           db.comments.push(c);
           w.stats.commentCount++;
@@ -1244,15 +1299,58 @@ async function dispatchMock(
             db,
             url,
             db.comments
-              .filter((c) => c.workId === w.id)
-              .map((c) => ({
-                ...c,
-                author: publicUser(db, c.author.id),
-                canDelete:
-                  account?.user.id === c.author.id ||
-                  account?.user.id === w.author.id,
-              })),
+              .filter((c) => c.workId === w.id && !c.rootId)
+              .sort(
+                (a, b) =>
+                  a.createdAt.localeCompare(b.createdAt) ||
+                  a.id.localeCompare(b.id),
+              )
+              .map((c) => commentView(db, c, account)),
           );
+        break;
+      }
+      case "listCommentReplies":
+      case "createCommentReply": {
+        const target = db.comments.find((row) => row.id === params.commentId);
+        if (!target) fail(404, "COMMENT_NOT_FOUND", "评论不存在");
+        const w = work(db, target.workId, account);
+        if (w.status !== "PUBLISHED")
+          fail(409, "WORK_NOT_PUBLISHED", "作品尚未发布");
+        if (op.operationId === "listCommentReplies") {
+          if (target.rootId) fail(400, "BAD_REQUEST", "请使用一级评论读取回复");
+          data = paginate(
+            db,
+            url,
+            db.comments
+              .filter((row) => row.rootId === target.id)
+              .sort(
+                (a, b) =>
+                  a.createdAt.localeCompare(b.createdAt) ||
+                  a.id.localeCompare(b.id),
+              )
+              .map((row) => commentView(db, row, account)),
+          );
+        } else {
+          const actor = requiredAccount(db, request);
+          if (!b.body.trim())
+            fail(422, "VALIDATION_FAILED", "回复不能为空", "body");
+          const row: T.Comment = {
+            id: `comment_${crypto.randomUUID()}`,
+            workId: w.id,
+            author: publicUser(db, actor.user.id),
+            body: b.body.trim(),
+            canDelete: true,
+            createdAt: iso(),
+            rootId: target.rootId || target.id,
+            replyToId: target.id,
+            replyTo: publicUser(db, target.author.id),
+            replyCount: 0,
+          };
+          db.comments.push(row);
+          w.stats.commentCount++;
+          data = row;
+          status = 201;
+        }
         break;
       }
       case "deleteComment": {
@@ -1262,8 +1360,9 @@ async function dispatchMock(
         const w = work(db, c.workId, a);
         if (a.user.id !== c.author.id && a.user.id !== w.author.id)
           fail(403, "FORBIDDEN", "无法删除此评论");
-        db.comments = db.comments.filter((x) => x.id !== c.id);
-        w.stats.commentCount = Math.max(0, w.stats.commentCount - 1);
+        if (w.status !== "PUBLISHED")
+          fail(409, "WORK_NOT_PUBLISHED", "作品尚未发布");
+        removeComment(db, c);
         data = ack;
         break;
       }

@@ -91,6 +91,8 @@ class ApiContractTest extends BackendTestSupport {
         call("DELETE", "/works/" + work + "/bookmark", null, 200, null);
         String comment = (String) call("POST", "/works/" + work + "/comments", Map.of("body", "评论"), 201, null).get("id");
         call("GET", "/works/" + work + "/comments", null, 200, null);
+        call("POST", "/comments/" + comment + "/replies", Map.of("body", "回复"), 201, null);
+        call("GET", "/comments/" + comment + "/replies", null, 200, null);
         call("DELETE", "/comments/" + comment, null, 200, null);
 
         var image = new ByteArrayOutputStream();
