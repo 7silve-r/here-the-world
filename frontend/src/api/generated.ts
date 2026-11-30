@@ -36,6 +36,10 @@ export type FeedPage = { "items": Array<WorkCard>; "nextCursor": string | null; 
 export type UploadRule = { "purpose": "WORK_MEDIA" | "WORK_COVER" | "AVATAR"; "mediaType": "IMAGE" | "VIDEO" | "AUDIO"; "allowedMimeTypes": Array<string>; "maxBytes": number };
 export type Capabilities = { "uploadRules": Array<UploadRule>; "maxImagesPerWork": number; "maxTitleLength": number; "maxBodyLength": number; "maxCommentLength": number; "verificationCodeTtlSeconds": number; "resendAfterSeconds": number; "musicEmbedProviders": Array<string> };
 export type UserRole = "USER" | "ADMIN";
+export type AccountStatus = "ACTIVE" | "BANNED";
+export type AdminUser = { "id": string; "username": string; "displayName": string; "email": string; "emailVerified": boolean; "role": UserRole; "status": AccountStatus; "createdAt": string };
+export type AdminUserStatusInput = { "status": AccountStatus; "reason": string };
+export type AdminUserPage = { "items": Array<AdminUser>; "nextCursor": string | null; "hasMore": boolean };
 export interface Operations {
 getCapabilities: { method: "GET"; path: "/system/capabilities"; input: undefined; output: Capabilities };
 getCsrf: { method: "GET"; path: "/auth/csrf"; input: undefined; output: Csrf };
@@ -75,6 +79,8 @@ cancelUpload: { method: "DELETE"; path: "/uploads/{uploadId}"; input: undefined;
 getAsset: { method: "GET"; path: "/assets/{assetId}"; input: undefined; output: Asset };
 resolveMusicLink: { method: "POST"; path: "/music-links/resolve"; input: MusicLinkInput; output: MusicLink };
 getAdminMe: { method: "GET"; path: "/admin/me"; input: undefined; output: Me };
+listAdminUsers: { method: "GET"; path: "/admin/users"; input: undefined; output: AdminUserPage };
+setAdminUserStatus: { method: "PATCH"; path: "/admin/users/{userId}/status"; input: AdminUserStatusInput; output: AdminUser };
 }
 export const endpoints = {
   "getCapabilities": {
@@ -228,5 +234,13 @@ export const endpoints = {
   "getAdminMe": {
     "path": "/admin/me",
     "method": "GET"
+  },
+  "listAdminUsers": {
+    "path": "/admin/users",
+    "method": "GET"
+  },
+  "setAdminUserStatus": {
+    "path": "/admin/users/{userId}/status",
+    "method": "PATCH"
   }
 } as const;

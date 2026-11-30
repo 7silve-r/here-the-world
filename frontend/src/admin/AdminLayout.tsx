@@ -51,6 +51,7 @@ export default function AdminLayout() {
       </div>
       <nav className="admin-tabs" aria-label="管理功能">
         <Link to="/admin">管理首页</Link>
+        <Link to="/admin/users">用户管理</Link>
       </nav>
       <Outlet context={identity.data} />
     </Page>

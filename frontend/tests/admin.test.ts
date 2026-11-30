@@ -67,3 +67,39 @@ it("a role change invalidates cached identity data", async () => {
     unsubscribe();
   }
 });
+
+it("administrators can search, ban and unban normal accounts", async () => {
+  acceptSession(
+    await api("login", {
+      email: "admin@example.com",
+      password: "HelloWorld2026",
+    }),
+  );
+  const page = await api("listAdminUsers", undefined, {
+    query: { q: "yu@example.com" },
+  });
+  expect(page.items).toHaveLength(1);
+  const user = page.items[0];
+  const banned = await api(
+    "setAdminUserStatus",
+    { status: "BANNED", reason: "排查异常" },
+    { params: { userId: user.id } },
+  );
+  expect(banned.status).toBe("BANNED");
+  expect(
+    (
+      await api(
+        "setAdminUserStatus",
+        { status: "ACTIVE", reason: "排查完成" },
+        { params: { userId: user.id } },
+      )
+    ).status,
+  ).toBe("ACTIVE");
+  await expect(
+    api(
+      "setAdminUserStatus",
+      { status: "BANNED", reason: "测试保护" },
+      { params: { userId: "user_admin" } },
+    ),
+  ).rejects.toMatchObject({ code: "ADMIN_PROTECTED" });
+});

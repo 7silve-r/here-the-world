@@ -44,6 +44,7 @@ const Lists = lazy(() => import("./profile/Lists"));
 const Publish = lazy(() => import("./publishing/Publish"));
 const Settings = lazy(() => import("./settings/Settings"));
 const AdminLayout = lazy(() => import("./admin/AdminLayout"));
+const AdminUsers = lazy(() => import("./admin/AdminUsers"));
 const AdminHome = lazy(() =>
   import("./admin/AdminLayout").then((m) => ({ default: m.AdminHome })),
 );
@@ -130,6 +131,7 @@ export default function App() {
                       }
                     >
                       <Route index element={<AdminHome />} />
+                      <Route path="users" element={<AdminUsers />} />
                     </Route>
                     {[
                       "login",

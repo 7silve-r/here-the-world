@@ -59,7 +59,6 @@ public class ApiSecurityFilter extends OncePerRequestFilter {
                     throw new ApiException(401, "TOKEN_INVALID", "登录凭证无效");
                 }
                 viewer = crypto.verifyJwt(header.substring(7));
-                service.checkSession(viewer);
             } else if (("GET".equals(request.getMethod()) || "HEAD".equals(request.getMethod()))
                     && request.getRequestURI().startsWith("/api/v1/media/private/")) {
                 String ticket = AuthController.getCookie(request, "htw_media");
@@ -68,10 +67,11 @@ public class ApiSecurityFilter extends OncePerRequestFilter {
                 }
             }
             if (viewer != null) {
+                String role = service.checkSession(viewer).getRole();
                 request.setAttribute("viewer", viewer);
                 SecurityContextHolder.getContext()
                         .setAuthentication(new UsernamePasswordAuthenticationToken(
-                                viewer, null, List.of(new SimpleGrantedAuthority("ROLE_" + service.role(viewer)))));
+                                viewer, null, List.of(new SimpleGrantedAuthority("ROLE_" + role))));
             }
             if ("POST".equals(request.getMethod()) && request.getRequestURI().startsWith("/api/v1/auth/")) {
                 String origin = request.getHeader("Origin");

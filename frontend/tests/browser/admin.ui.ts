@@ -34,3 +34,27 @@ test("普通用户直接进入管理页面会被拒绝", async ({ page }) => {
   await page.goto("/users/user_lin");
   await expect(page.locator("h1 .user-name__badge")).toHaveCount(0);
 });
+
+test("管理员查询用户并填写原因完成封禁解封", async ({ page }) => {
+  await adminLogin(page);
+  await page.getByRole("link", { name: "用户管理", exact: true }).click();
+  await page.getByLabel("搜索用户", { exact: true }).fill("yu@example.com");
+  await page.getByRole("button", { name: "查询", exact: true }).click();
+  await expect(
+    page.getByRole("cell", { name: "yu@example.com 已验证" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "封禁", exact: true }).click();
+  await page.getByLabel("操作原因", { exact: true }).fill("浏览器测试排查异常");
+  await page.getByRole("button", { name: "确认封禁", exact: true }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(
+    page.getByRole("cell", { name: "已封禁", exact: true }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "解封", exact: true }).click();
+  await page.getByLabel("操作原因", { exact: true }).fill("浏览器测试排查完成");
+  await page.getByRole("button", { name: "确认解封", exact: true }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(
+    page.getByRole("cell", { name: "正常", exact: true }),
+  ).toBeVisible();
+});

@@ -505,6 +505,25 @@ describe("OpenAPI validated mutable mock", () => {
     const me = await request("/admin/me");
     expect(me.status).toBe(200);
     expect(me.json.data.role).toBe("ADMIN");
+    const users = await request("/admin/users?q=yu%40example.com");
+    expect(users.status).toBe(200);
+    const id = users.json.data.items[0].id;
+    expect(
+      (
+        await request(`/admin/users/${id}/status`, "PATCH", {
+          status: "BANNED",
+          reason: "契约测试",
+        })
+      ).status,
+    ).toBe(200);
+    expect(
+      (
+        await request(`/admin/users/${id}/status`, "PATCH", {
+          status: "ACTIVE",
+          reason: "测试完成",
+        })
+      ).status,
+    ).toBe(200);
   });
   it("exercises every declared JSON operation", () => {
     expect([...covered].sort()).toEqual(

@@ -14,6 +14,7 @@ import {
 import { blobUrl, storeBlob } from "./blob-store";
 
 type Account = {
+  status?: T.AccountStatus;
   user: T.PublicUser;
   email: string;
   verified: boolean;
@@ -34,6 +35,17 @@ type Upload = {
   fail: boolean;
 };
 type Database = {
+  audits?: Array<{
+    id: string;
+    actorId: string;
+    actorName: string;
+    action: string;
+    targetType: string;
+    targetId: string;
+    reason: string;
+    requestId: string;
+    createdAt: string;
+  }>;
   accounts: Account[];
   works: T.WorkDetail[];
   assets: Record<string, T.Asset>;
@@ -262,10 +274,45 @@ function authenticate(
     fail(401, "SESSION_REVOKED", "会话已结束，请重新登录");
   if (token.expires < Date.now() || consume("token-expired"))
     fail(401, "ACCESS_TOKEN_EXPIRED", "登录凭证已过期");
-  return db.accounts.find((a) => a.user.id === token.user);
+  const account = db.accounts.find((a) => a.user.id === token.user);
+  if (account?.status === "BANNED") fail(403, "ACCOUNT_BANNED", "账号已被封禁");
+  return account;
 }
 function requiredAccount(db: Database, request: Request) {
   return authenticate(db, request, true)!;
+}
+function adminUserView(db: Database, account: Account): T.AdminUser {
+  return {
+    id: account.user.id,
+    username: account.user.username,
+    displayName: account.user.displayName,
+    email: account.email,
+    emailVerified: account.verified,
+    role: account.user.role,
+    status: account.status || "ACTIVE",
+    createdAt: account.user.createdAt,
+  };
+}
+function audit(
+  db: Database,
+  actor: Account,
+  action: string,
+  type: string,
+  target: string,
+  reason: string,
+  requestId: string,
+) {
+  (db.audits ||= []).push({
+    id: crypto.randomUUID(),
+    actorId: actor.user.id,
+    actorName: actor.user.displayName,
+    action,
+    targetType: type,
+    targetId: target,
+    reason: reason.trim(),
+    requestId,
+    createdAt: iso(),
+  });
 }
 function work(db: Database, id: string, account?: Account) {
   const w = db.works.find((w) => w.id === id);
@@ -429,7 +476,11 @@ function workInput(w: T.WorkDetail): T.WorkInput {
 }
 function paginate<T>(db: Database, url: URL, list: T[], sessionId?: string) {
   const path = url.pathname,
-    filter = url.searchParams.get("status") || "",
+    filter = JSON.stringify(
+      [...url.searchParams]
+        .filter(([key]) => !["cursor", "limit"].includes(key))
+        .sort(),
+    ),
     cursor = url.searchParams.get("cursor"),
     limit = Number(url.searchParams.get("limit") || 24);
   if (!Number.isInteger(limit) || limit < 1 || limit > 50)
@@ -564,6 +615,9 @@ async function dispatchMock(
         !op.security.some((s: any) => Object.keys(s).length === 0) &&
         op.security.some((s: any) => s.bearerAuth),
     );
+    if (path.startsWith("/admin/") && account?.user.role !== "ADMIN") {
+      fail(403, "FORBIDDEN", "需要管理员权限");
+    }
     const idemKey = `${account?.user.id}:${request.method}:${path}:${request.headers.get("Idempotency-Key")}`;
     if (idempotent) {
       const key = request.headers.get("Idempotency-Key");
@@ -670,6 +724,7 @@ async function dispatchMock(
         );
         if (!a || passwords.get(a.email) !== b.password)
           fail(401, "INVALID_CREDENTIALS", "邮箱或密码不正确");
+        if (a.status === "BANNED") fail(403, "ACCOUNT_BANNED", "账号已被封禁");
         if (!a.verified) fail(403, "EMAIL_NOT_VERIFIED", "请先验证邮箱");
         localStorage.setItem(sessionKey, `${a.user.id}|${crypto.randomUUID()}`);
         data = session(db, a);
@@ -678,7 +733,8 @@ async function dispatchMock(
       case "refreshSession": {
         const id = localStorage.getItem(sessionKey)?.split("|")[0],
           a = db.accounts.find((a) => a.user.id === id && a.verified);
-        if (!a) fail(401, "REFRESH_INVALID", "没有可恢复的会话");
+        if (!a || a.status === "BANNED")
+          fail(401, "REFRESH_INVALID", "没有可恢复的会话");
         data = session(db, a);
         break;
       }
@@ -725,6 +781,62 @@ async function dispatchMock(
         const a = requiredAccount(db, request);
         if (a.user.role !== "ADMIN") fail(403, "FORBIDDEN", "需要管理员权限");
         data = me(db, a);
+        break;
+      }
+      case "listAdminUsers": {
+        const q = (url.searchParams.get("q") || "").trim().toLowerCase();
+        const state = url.searchParams.get("status") || "";
+        const role = url.searchParams.get("role") || "";
+        if (
+          Array.from(q).length > 100 ||
+          !["", "ACTIVE", "BANNED"].includes(state) ||
+          !["", "USER", "ADMIN"].includes(role)
+        )
+          fail(400, "BAD_REQUEST", "搜索条件无效");
+        const list = db.accounts
+          .filter(
+            (a) =>
+              (!q ||
+                [a.email, a.user.username, a.user.displayName, a.user.id].some(
+                  (text) => text.toLowerCase().includes(q),
+                )) &&
+              (!state || (a.status || "ACTIVE") === state) &&
+              (!role || a.user.role === role),
+          )
+          .map((a) => adminUserView(db, a))
+          .sort(
+            (a, b) =>
+              b.createdAt.localeCompare(a.createdAt) ||
+              b.id.localeCompare(a.id),
+          );
+        data = paginate(db, url, list);
+        break;
+      }
+      case "setAdminUserStatus": {
+        const actor = requiredAccount(db, request);
+        const target = db.accounts.find((a) => a.user.id === params.userId);
+        if (!target) fail(404, "USER_NOT_FOUND", "用户不存在");
+        if (!b.reason.trim())
+          fail(422, "VALIDATION_FAILED", "请填写操作原因", "reason");
+        if (b.status === "BANNED" && target.user.role === "ADMIN")
+          fail(409, "ADMIN_PROTECTED", "不能封禁管理员账号");
+        if ((target.status || "ACTIVE") !== b.status) {
+          target.status = b.status;
+          if (b.status === "BANNED") {
+            for (const [token, entry] of tokens)
+              if (entry.user === target.user.id) tokens.delete(token);
+          }
+          audit(
+            db,
+            actor,
+            b.status === "BANNED" ? "USER_BANNED" : "USER_UNBANNED",
+            "USER",
+            target.user.id,
+            b.reason,
+            requestId,
+          );
+        }
+        data = adminUserView(db, target);
         break;
       }
       case "updateMe": {

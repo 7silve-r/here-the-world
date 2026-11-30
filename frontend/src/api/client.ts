@@ -239,6 +239,7 @@ export async function api<K extends keyof Operations>(
         "TOKEN_INVALID",
         "SESSION_REVOKED",
         "REFRESH_INVALID",
+        "ACCOUNT_BANNED",
       ].includes(body.code)
     )
       clearSession();
