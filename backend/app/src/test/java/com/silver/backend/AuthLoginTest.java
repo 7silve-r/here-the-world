@@ -94,7 +94,7 @@ class AuthLoginTest extends BackendTestSupport {
         assertEquals(Boolean.TRUE, me.get("emailVerified"));
         assertEquals("测试用户", me.get("displayName"));
         assertEquals(Set.of("id", "username", "displayName", "bio", "avatarUrl",
-                "publishedWorkCount", "createdAt", "email", "emailVerified"), me.keySet());
+                "publishedWorkCount", "createdAt", "email", "emailVerified", "role"), me.keySet());
         assertEquals(1, sessionCount(user.getId()));
     }
 

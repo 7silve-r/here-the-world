@@ -46,7 +46,7 @@ class WorkListTest extends BackendTestSupport {
             "id", "kind", "status", "version", "title", "excerpt", "author", "cover", "stats",
             "viewer", "createdAt", "publishedAt");
     private static final Set<String> AUTHOR_FIELDS = Set.of(
-            "id", "username", "displayName", "bio", "avatarUrl", "publishedWorkCount", "createdAt");
+            "id", "username", "displayName", "bio", "avatarUrl", "publishedWorkCount", "createdAt", "role");
 
     @Autowired private MockMvc mvc;
     @Autowired private AuthMapper users;

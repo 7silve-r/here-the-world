@@ -42,7 +42,7 @@ class ProfileReadTest extends BackendTestSupport {
     private static final long CREATED = 1_700_000_000_000L;
     private static final String CREATED_AT = "2023-11-14T22:13:20Z";
     private static final Set<String> PUBLIC_FIELDS = Set.of(
-            "id", "username", "displayName", "bio", "avatarUrl", "publishedWorkCount", "createdAt");
+            "id", "username", "displayName", "bio", "avatarUrl", "publishedWorkCount", "createdAt", "role");
 
     @Autowired private MockMvc mvc;
     @Autowired private ProfileService profiles;

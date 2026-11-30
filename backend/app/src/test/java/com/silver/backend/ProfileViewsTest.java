@@ -74,7 +74,7 @@ class ProfileViewsTest extends BackendTestSupport {
         assertEquals(Values.time(CREATED), result.createdAt());
         Map<String, Object> body = json.readMap(json.write(result));
         assertEquals(Set.of("id", "username", "displayName", "bio", "avatarUrl",
-                "publishedWorkCount", "createdAt"), body.keySet());
+                "publishedWorkCount", "createdAt", "role"), body.keySet());
         assertFalse(body.containsKey("email"));
         assertFalse(body.containsKey("passwordHash"));
     }
@@ -99,7 +99,7 @@ class ProfileViewsTest extends BackendTestSupport {
         assertEquals(Boolean.TRUE, result.emailVerified());
         Map<String, Object> body = json.readMap(json.write(result));
         assertEquals(Set.of("id", "username", "displayName", "bio", "avatarUrl",
-                "publishedWorkCount", "createdAt", "email", "emailVerified"), body.keySet());
+                "publishedWorkCount", "createdAt", "email", "emailVerified", "role"), body.keySet());
     }
 
     @Test

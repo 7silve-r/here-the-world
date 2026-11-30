@@ -831,7 +831,7 @@ class CommentTest extends BackendTestSupport {
         assertEquals(Values.time(row.getCreatedAt()), item.get("createdAt"));
         assertEquals(canDelete, item.get("canDelete"));
         Map<String, Object> user = object(item.get("author"));
-        assertEquals(Set.of("id", "username", "displayName", "bio", "avatarUrl", "publishedWorkCount", "createdAt"),
+        assertEquals(Set.of("id", "username", "displayName", "bio", "avatarUrl", "publishedWorkCount", "createdAt", "role"),
                 user.keySet());
         assertEquals(author.user(), user.get("id"));
     }
