@@ -4,6 +4,6 @@ import lombok.Data;
 
 @Data
 public class CommentRow {
-    private String id, workId, userId, body;
+    private String id, workId, userId, body, rootId, replyToId;
     private long createdAt;
 }

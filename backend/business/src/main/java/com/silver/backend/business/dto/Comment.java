@@ -6,5 +6,9 @@ public record Comment(
         PublicUser author,
         String body,
         Boolean canDelete,
-        String createdAt) {
+        String createdAt,
+        String rootId,
+        String replyToId,
+        PublicUser replyTo,
+        long replyCount) {
 }

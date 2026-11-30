@@ -30,6 +30,8 @@ public class InteractionService {
     private Views views;
     @Autowired
     private Pages pages;
+    @Autowired
+    private CommentDeletion deletion;
 
     //enabled 表示“这次请求希望最终处于什么状态”：
     //- true：确保已经点赞或收藏
@@ -139,6 +141,53 @@ public class InteractionService {
                 });
     }
 
+    public CommentPage replies(Viewer viewer, String rootId, String cursor, Integer requested) {
+        CommentRow root = socialMapper.comment(rootId);
+        if (root == null) throw new ApiException(404, "COMMENT_NOT_FOUND", "评论不存在");
+        views.interactable(root.getWorkId(), viewer);
+        if (root.getRootId() != null) {
+            throw new ApiException(400, "BAD_REQUEST", "请使用一级评论读取回复");
+        }
+        int limit = pages.limit(requested);
+        String route = "/comments/" + rootId + "/replies";
+        Pages.Position pos = pages.position(cursor, route, "", true);
+        List<CommentRow> rows = socialMapper.replyPage(root.getWorkId(), rootId, pos.time(), pos.id(), limit + 1);
+        boolean more = rows.size() > limit;
+        if (more) rows = rows.subList(0, limit);
+        String next = null;
+        if (more) {
+            CommentRow last = rows.get(rows.size() - 1);
+            next = pages.cursor(route, "", last.getCreatedAt(), last.getId());
+        }
+        return new CommentPage(rows.stream().map(row -> views.comment(row, viewer)).toList(), next, more);
+    }
+
+    public Comment createReply(Viewer viewer, String targetId, CommentInput input) {
+        CommentRow hint = socialMapper.comment(targetId);
+        if (hint == null) throw new ApiException(404, "COMMENT_NOT_FOUND", "评论不存在");
+        return tx.write("20:work:" + hint.getWorkId(), () -> {
+            String user = viewer.requiredUser();
+            views.interactable(hint.getWorkId(), viewer);
+            CommentRow target = socialMapper.comment(targetId);
+            if (target == null) throw new ApiException(404, "COMMENT_NOT_FOUND", "回复目标已删除");
+            String rootId = target.getRootId() == null ? target.getId() : target.getRootId();
+            CommentRow root = socialMapper.comment(rootId);
+            if (root == null || root.getRootId() != null || !root.getWorkId().equals(target.getWorkId())) {
+                throw new ApiException(404, "COMMENT_NOT_FOUND", "所属评论不存在");
+            }
+            CommentRow row = new CommentRow();
+            row.setId(Values.id());
+            row.setWorkId(root.getWorkId());
+            row.setUserId(user);
+            row.setRootId(rootId);
+            row.setReplyToId(targetId);
+            row.setBody(Requests.trimmed(input.body(), "body", true));
+            row.setCreatedAt(Values.now());
+            socialMapper.insertComment(row);
+            return views.comment(row, viewer);
+        });
+    }
+
     public Ack deleteComment(Viewer v, String id) {
         CommentRow hint = socialMapper.comment(id);
         if (hint == null) {
@@ -156,7 +205,7 @@ public class InteractionService {
                     if (!user.equals(c.getUserId()) && !user.equals(w.getOwnerId())) {
                         throw new ApiException(403, "FORBIDDEN", "无权删除评论");
                     }
-                    socialMapper.deleteComment(id);
+                    deletion.remove(c);
                     return new Ack(true);
                 });
     }
