@@ -14,7 +14,7 @@ public class AdminAccess {
 
     public UserRow require(Viewer viewer) {
         UserRow user = users.user(viewer.requiredUser());
-        if (user == null || !"ADMIN".equals(user.getRole())) {
+        if (user == null || !"ADMIN".equals(user.getRole()) || !"ACTIVE".equals(user.getStatus())) {
             throw new ApiException(403, "FORBIDDEN", "需要管理员权限");
         }
         return user;

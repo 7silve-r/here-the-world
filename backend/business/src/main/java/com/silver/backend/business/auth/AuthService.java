@@ -101,7 +101,7 @@ public class AuthService {
         }
     }
 
-    public void checkSession(Viewer viewer) {
+    public UserRow checkSession(Viewer viewer) {
         SessionRow row = mapper.session(viewer.sessionId());
         if (row == null
                 || row.isRevoked()
@@ -109,14 +109,18 @@ public class AuthService {
                 || !row.getUserId().equals(viewer.userId())) {
             throw new ApiException(401, "SESSION_REVOKED", "会话已失效");
         }
+        UserRow user = mapper.user(viewer.userId());
+        requireActive(user);
+        return user;
     }
 
-    public String role(Viewer viewer) {
-        UserRow user = mapper.user(viewer.requiredUser());
+    private void requireActive(UserRow user) {
         if (user == null) {
             throw new ApiException(401, "SESSION_REVOKED", "会话已失效");
         }
-        return "ADMIN".equals(user.getRole()) ? "ADMIN" : "USER";
+        if (!"ACTIVE".equals(user.getStatus())) {
+            throw new ApiException(403, "ACCOUNT_BANNED", "账号已被封禁");
+        }
     }
 
     public static String normalizeEmail(String email) {
@@ -197,6 +201,7 @@ public class AuthService {
             UserRow user = mapper.user((String) payload.get("user"));
             CodeRow code = mapper.code((String) payload.get("user"));
             return user != null
+                    && "ACTIVE".equals(user.getStatus())
                     && !user.isEmailVerified()
                     && code != null
                     && code.getExpiresAt() > Values.now()
@@ -204,7 +209,9 @@ public class AuthService {
         }
         if ("RESET".equals(payload.get("purpose"))) {
             ResetRow row = mapper.reset((String) payload.get("proof"));
-            return row != null && !row.isConsumed() && row.getExpiresAt() > Values.now();
+            if (row == null || row.isConsumed() || row.getExpiresAt() <= Values.now()) return false;
+            UserRow user = mapper.user(row.getUserId());
+            return user != null && "ACTIVE".equals(user.getStatus());
         }
         return false;
     }
@@ -258,7 +265,7 @@ public class AuthService {
                 "05:email:" + email,
                 () -> {
                     UserRow user = lockedEmailUser(email);
-                    if (user != null && !user.isEmailVerified()) {
+                    if (user != null && "ACTIVE".equals(user.getStatus()) && !user.isEmailVerified()) {
                         CodeRow code = mapper.code(user.getId());
                         if (code == null || Values.now() - code.getSentAt() >= 60_000) {
                             issueCode(user);
@@ -295,6 +302,7 @@ public class AuthService {
                     if (!matches || user == null) {
                         throw new ApiException(401, "INVALID_CREDENTIALS", "邮箱或密码错误");
                     }
+                    requireActive(user);
                     if (!user.isEmailVerified()) {
                         throw new ApiException(403, "EMAIL_NOT_VERIFIED","请先验证邮箱");
                     }
@@ -321,6 +329,7 @@ public class AuthService {
                     if (row == null || row.isRevoked() || row.getExpiresAt() <= Values.now()) {
                         throw new ApiException(401, "REFRESH_INVALID", "刷新凭证无效");
                     }
+                    requireActive(mapper.user(row.getUserId()));
                     String replacement = crypto.randomToken();
                     row.setRefreshHash(crypto.digest(replacement));
                     mapper.updateSession(row);
@@ -351,7 +360,7 @@ public class AuthService {
                 "05:email:" + normalizeEmail(input.email()),
                 () -> {
                     UserRow user = lockedEmailUser(input.email());
-                    if (user != null && user.isEmailVerified()) {
+                    if (user != null && "ACTIVE".equals(user.getStatus()) && user.isEmailVerified()) {
                         String token = crypto.randomToken();
                         mapper.consumeResets(user.getId());
                         ResetRow row = new ResetRow();
