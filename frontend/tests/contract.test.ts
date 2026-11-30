@@ -564,6 +564,37 @@ describe("OpenAPI validated mutable mock", () => {
       ).status,
     ).toBe(200);
   });
+  it("comment replies remain two levels and deleted targets become null", async () => {
+    await login();
+    const root = await request(
+      "/works/work_01/comments",
+      "POST",
+      { body: "一级评论" },
+      { "Idempotency-Key": crypto.randomUUID() },
+    );
+    const first = await request(
+      `/comments/${root.json.data.id}/replies`,
+      "POST",
+      { body: "回复" },
+      { "Idempotency-Key": crypto.randomUUID() },
+    );
+    const second = await request(
+      `/comments/${first.json.data.id}/replies`,
+      "POST",
+      { body: "回复楼中楼" },
+      { "Idempotency-Key": crypto.randomUUID() },
+    );
+    expect(second.json.data.rootId).toBe(root.json.data.id);
+    expect(
+      (await request(`/comments/${root.json.data.id}/replies`)).json.data.items,
+    ).toHaveLength(2);
+    expect(
+      (await request(`/comments/${first.json.data.id}`, "DELETE")).status,
+    ).toBe(200);
+    const page = await request(`/comments/${root.json.data.id}/replies`);
+    expect(page.json.data.items[0].replyToId).toBeNull();
+    expect(page.json.data.items[0].replyTo).toBeNull();
+  });
   it("exercises every declared JSON operation", () => {
     expect([...covered].sort()).toEqual(
       operations.map((entry) => entry.operation.operationId).sort(),

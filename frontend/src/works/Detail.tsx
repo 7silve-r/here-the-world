@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { ArrowUpRight, Star, Heart, MessageCircle, Trash2 } from "lucide-react";
 import { api, ApiError, refreshSession } from "../api/client";
 import { queryClient, syncInteraction, syncWork } from "../api/cache";
@@ -9,14 +9,13 @@ import {
   Button,
   Empty,
   Loading,
-  More,
   Notice,
   Page,
   kindNames,
 } from "../shared/ui";
 import { useAuth, useLoginGate } from "../shared/hooks";
 import { UserName } from "../shared/UserName";
-import { useIntentKey } from "../shared/forms";
+import Comments from "./Comments";
 import type { WorkDetail } from "../api/generated";
 import { AnimatedNumber, Reveal } from "../shared/animation";
 import { coverName } from "../shared/cover-transition";
@@ -248,30 +247,9 @@ export default function Detail() {
         ? 2500
         : false,
   });
-  const capabilities = useQuery({
-    queryKey: ["capabilities"],
-    queryFn: ({ signal }) => api("getCapabilities", undefined, { signal }),
-  });
-  const commentLimit = capabilities.data?.maxCommentLength || 2000;
-  const comments = useInfiniteQuery({
-    queryKey: ["comments", workId],
-    initialPageParam: undefined as string | undefined,
-    queryFn: ({ pageParam, signal }) =>
-      api("listComments", undefined, {
-        params: { workId },
-        query: { cursor: pageParam, limit: 24 },
-        signal,
-      }),
-    getNextPageParam: (page) => (page.hasMore ? page.nextCursor! : undefined),
-    enabled: query.data?.status === "PUBLISHED",
-  });
   const [error, setError] = useState<unknown>(),
     [busy, setBusy] = useState(false),
-    [comment, setComment] = useState(
-      () => sessionStorage.getItem(`htw.comment.${workId}`) || "",
-    ),
     [confirm, setConfirm] = useState(false),
-    intent = useIntentKey(),
     actionLock = useRef(false),
     resumed = useRef(false);
   const work = query.data;
@@ -378,100 +356,7 @@ export default function Detail() {
             </span>
           </div>
           <Notice error={error} />
-          <section className="comments">
-            <h2>
-              评论 <span>{work.stats.commentCount}</span>
-            </h2>
-            <form
-              onSubmit={async (e) => {
-                e.preventDefault();
-                sessionStorage.setItem(`htw.comment.${workId}`, comment);
-                if (!gate()) return;
-                setBusy(true);
-                setError(undefined);
-                const body = { body: comment };
-                try {
-                  if (Array.from(comment).length > commentLimit)
-                    throw new Error(`评论最多 ${commentLimit} 个字符`);
-                  await api("createComment", body, {
-                    params: { workId },
-                    key: intent.key(body),
-                  });
-                  intent.reset();
-                  setComment("");
-                  sessionStorage.removeItem(`htw.comment.${workId}`);
-                  await Promise.all([comments.refetch(), query.refetch()]);
-                } catch (e) {
-                  setError(e);
-                } finally {
-                  setBusy(false);
-                }
-              }}
-            >
-              <label className="field">
-                <span>评论内容</span>
-                <textarea
-                  aria-label="评论内容"
-                  value={comment}
-                  onChange={(e) => setComment(e.target.value)}
-                  placeholder="输入评论"
-                  required
-                  rows={3}
-                />
-                <small>
-                  {Array.from(comment).length} / {commentLimit}
-                </small>
-              </label>
-              <Button character="aru" busy={busy} type="submit">
-                {session ? "发布评论" : "登录后评论"} <ArrowUpRight size={14} />
-              </Button>
-            </form>
-            <Notice error={comments.error} />
-            {comments.data?.pages
-              .flatMap((p) => p.items)
-              .map((c) => (
-                <article className="comment" key={c.id}>
-                  <Link
-                    to={`/users/${encodeURIComponent(c.author.id)}`}
-                    className="comment-author"
-                  >
-                    <UserName user={c.author} />
-                  </Link>
-                  <time>{new Date(c.createdAt).toLocaleString("zh-CN")}</time>
-                  <p>{c.body}</p>
-                  {c.canDelete && (
-                    <button
-                      className="text-button"
-                      disabled={busy}
-                      onClick={async () => {
-                        setBusy(true);
-                        try {
-                          await api("deleteComment", undefined, {
-                            params: { commentId: c.id },
-                          });
-                          await comments.refetch();
-                          await query.refetch();
-                        } catch (e) {
-                          setError(e);
-                        } finally {
-                          setBusy(false);
-                        }
-                      }}
-                    >
-                      删除
-                    </button>
-                  )}
-                </article>
-              ))}
-            {comments.data?.pages[0].items.length === 0 && (
-              <p className="muted">暂无评论</p>
-            )}
-            <More
-              hasMore={comments.hasNextPage}
-              load={() => comments.fetchNextPage()}
-              busy={comments.isFetchingNextPage}
-            />
-          </section>
+          <Comments key={work.id} work={work} />
         </div>
         <aside className="detail-aside">
           <Link

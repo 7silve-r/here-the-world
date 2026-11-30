@@ -44,6 +44,7 @@ for (const [kind, file] of [["文字", null], ["图片", "cover.jpg"], ["视频"
     await page.getByRole("button", { name: "发布评论" }).click();
     await expect(page.getByText("真实浏览器评论", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "删除", exact: true }).click();
+    await page.getByRole("button", { name: "确认删除评论", exact: true }).click();
     await expect(page.getByText("真实浏览器评论", { exact: true })).not.toBeVisible();
     if (kind === "视频" || kind === "音频") {
       if (kind === "视频") await expect.poll(() => page.locator("video")

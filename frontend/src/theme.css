@@ -993,6 +993,49 @@ html[data-motion="REDUCED"] .auth-visual::after {
 .comment time {
   display: inline-block;
 }
+.comment-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+.comment-replies {
+  margin-top: 18px;
+  padding-left: 16px;
+  border-left: 2px solid var(--line);
+}
+.comment-reply {
+  padding: 14px 0;
+  border-bottom: 1px dashed var(--line);
+  overflow-wrap: anywhere;
+}
+.comment-reply:last-of-type {
+  border-bottom: 0;
+}
+.reply-target {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.comments .reply-form {
+  margin-top: 18px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+}
+.reply-form .button {
+  margin-right: 10px;
+  margin-top: 6px;
+}
+@media (max-width: 600px) {
+  .comment-replies {
+    padding-left: 10px;
+  }
+  .comments .reply-form {
+    padding: 12px;
+  }
+}
 .profile-intro {
   position: relative;
   padding: 30px 90px 28px 24px;
