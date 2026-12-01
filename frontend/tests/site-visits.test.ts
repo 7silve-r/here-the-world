@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 vi.mock("../src/api/client", () => ({ api: vi.fn() }));
 vi.mock("../src/api/cache", () => ({
-  queryClient: { invalidateQueries: vi.fn() },
+  queryClient: { cancelQueries: vi.fn(), invalidateQueries: vi.fn() },
 }));
 
 beforeEach(() => {

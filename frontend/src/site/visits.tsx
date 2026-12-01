@@ -11,9 +11,11 @@ let flight: Promise<void> | undefined;
 export function recordDailyVisit() {
   if (reportedDate === calendar.format(new Date())) return Promise.resolve();
   return (flight ||= api("recordVisit")
-    .then((result) => {
+    .then(async (result) => {
       reportedDate = result.date;
-      void queryClient.invalidateQueries({ queryKey: ["site-activity"] });
+      // An initial read may predate this write. Replace it with a post-registration read.
+      await queryClient.cancelQueries({ queryKey: ["site-activity"] });
+      await queryClient.invalidateQueries({ queryKey: ["site-activity"] });
     })
     .catch(() => {
       // Analytics is optional. A later visible visit can retry without interrupting the page.

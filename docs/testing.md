@@ -173,4 +173,6 @@ Mockito 的测试 Java agent 已在 app 的 Surefire 配置中使用受 Spring B
 
 前端 `tests/site-visits.test.ts` 覆盖并发共享请求、跨日重新上报、失败不阻塞且允许重试；client.test.ts 检查统计只携带访客 Cookie、不发送登录 Bearer。模拟接口随契约补齐两项统计操作；`tests/browser/site.ui.ts` 覆盖桌面/手机布局、刷新不重复计数、失败重试、源码入口、路由标签标题以及 SVG/PNG 图标加载和实际尺寸。
 
+`tests/site-activity-refresh.test.ts` 使用真实查询缓存和可控的首个读取响应，复现“登记前发起的读取在登记后返回旧计数”；登记成功后先取消旧读取再刷新，测试确认旧响应不会覆盖新的统计。
+
 `e2e/site.e2e.ts` 在真实后端验证 HttpOnly Cookie、刷新去重和 30 天展示，保存桌面/手机截图供布局检查。统计用独立测试数据，不写开发者的真实每日访问记录。PNG 兼容图标可由 `npm run generate:icons` 从 SVG 重新导出；生成工具不是普通构建的前置步骤。
