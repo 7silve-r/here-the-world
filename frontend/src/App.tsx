@@ -21,6 +21,7 @@ import { PreferencesSync } from "./settings/preferences";
 import { MotionSystem, RouteScene } from "./shared/animation";
 import { loadWorkPage, preparedWorkPage } from "./shared/cover-transition";
 import { AmbientDust } from "./shared/atmosphere";
+import { VisitTracker } from "./site/visits";
 function PageLight() {
   return useLocation().pathname === "/" ? null : <AmbientDust backdrop />;
 }
@@ -43,6 +44,7 @@ function WorkRoute() {
 const Lists = lazy(() => import("./profile/Lists"));
 const Publish = lazy(() => import("./publishing/Publish"));
 const Settings = lazy(() => import("./settings/Settings"));
+const About = lazy(() => import("./site/About"));
 const AdminLayout = lazy(() => import("./admin/AdminLayout"));
 const AdminUsers = lazy(() => import("./admin/AdminUsers"));
 const AdminWorks = lazy(() => import("./admin/AdminWorks"));
@@ -78,6 +80,7 @@ export default function App() {
         <NavigationProvider>
           <MotionSystem>
             <Scroll />
+            <VisitTracker />
             <PreferencesSync />
             <PageLight />
             <NavigationChrome />
@@ -125,6 +128,7 @@ export default function App() {
                       }
                     />
                     <Route path="/settings" element={<Settings />} />
+                    <Route path="/about" element={<About />} />
                     <Route
                       path="/admin"
                       element={

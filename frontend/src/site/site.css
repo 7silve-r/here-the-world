@@ -1,0 +1,118 @@
+.site-card {
+  padding: 28px;
+  margin-bottom: 22px;
+  border: 1px solid #d6dfd0;
+  border-radius: 20px 8px 20px 8px;
+  background: linear-gradient(135deg, #fffaf0e8, #f2f7f2e8);
+  box-shadow: 0 5px 18px #7a725908;
+}
+.site-card h2 {
+  margin: 8px 0 12px;
+  font-size: 1.35rem;
+}
+.site-intro > p {
+  line-height: 1.8;
+}
+.site-source {
+  margin: 12px 0 2px;
+}
+.site-note {
+  color: var(--muted);
+  font-size: 0.85rem;
+  line-height: 1.8;
+}
+.activity-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.activity-today {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #436d56;
+}
+.activity-today strong {
+  font-size: 1.6rem;
+  font-variant-numeric: tabular-nums;
+}
+.activity-days {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 8px;
+  padding: 0;
+  margin: 20px 0 12px;
+  list-style: none;
+}
+.activity-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 58px;
+  padding: 6px 2px;
+  border: 1px solid #799c7f24;
+  border-radius: 7px;
+  font-variant-numeric: tabular-nums;
+}
+.activity-day span {
+  font-size: 0.68rem;
+}
+.activity-day strong {
+  font-size: 0.9rem;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.activity-days [data-level="0"],
+.activity-legend [data-level="0"] {
+  background: #f0f0e7;
+  color: #727567;
+}
+.activity-days [data-level="1"],
+.activity-legend [data-level="1"] {
+  background: #e0edda;
+  color: #456044;
+}
+.activity-days [data-level="2"],
+.activity-legend [data-level="2"] {
+  background: #bedcba;
+  color: #345336;
+}
+.activity-days [data-level="3"],
+.activity-legend [data-level="3"] {
+  background: #8cbe9b;
+  color: #25452f;
+}
+.activity-days [data-level="4"],
+.activity-legend [data-level="4"] {
+  background: #518c72;
+  color: #fff;
+}
+.activity-legend {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+.activity-legend i {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+.activity-explanation {
+  margin-bottom: 0;
+}
+@media (max-width: 600px) {
+  .site-card {
+    padding: 20px 16px;
+  }
+  .activity-days {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 6px;
+  }
+}

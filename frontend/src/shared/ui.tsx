@@ -28,6 +28,7 @@ import {
   User,
   Video,
   Shield,
+  Github,
 } from "lucide-react";
 import type { WorkCard } from "../api/generated";
 import { api, ApiError, clearSession, refreshSession } from "../api/client";
@@ -458,6 +459,16 @@ export function Navigation() {
               </Link>
             )}
             <Notice error={error} />
+            <div className="nav-site-links">
+              <Link to="/about">关于本站</Link>
+              <a
+                href="https://github.com/7silve-r/here-the-world"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <Github size={14} aria-hidden="true" /> 项目源码
+              </a>
+            </div>
           </div>
           {location.pathname === "/" && (
             <div className="navigation-wall-controls">

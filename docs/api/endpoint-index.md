@@ -101,3 +101,10 @@
 | GET | `/admin/comments` | 查询公开评论 | — | AdminCommentPage (200) | q、workId、userId、cursor、limit |
 | POST | `/admin/comments/{commentId}/delete` | 管理删除公开评论 | AdminReasonInput | Ack (200) | 必填 reason |
 | GET | `/admin/audit-logs` | 查询管理操作记录 | — | AdminAuditPage (200) | action、targetType、actorId、targetId、cursor、limit |
+
+## Site activity
+
+| 方法 | 路径 | 用途 | 请求体 | 返回 | 额外要求 |
+| --- | --- | --- | --- | --- | --- |
+| POST | `/system/visits` | 登记今日浏览器访客 | — | VisitAccepted (200) | 允许的 Origin；credentials: include；访客 Cookie；120 次/来源/分钟 |
+| GET | `/system/activity` | 读取最近 30 天访问活跃度 | — | SiteActivity (200) | 公开聚合；北京时间；无访问日期补 0 |

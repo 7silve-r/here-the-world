@@ -56,9 +56,12 @@ public class SecurityConfig {
                                         .authenticated()
                                         .requestMatchers("/api/v1/auth/**", "/api/v1/media/**")
                                         .permitAll()
+                                        .requestMatchers(HttpMethod.POST, "/api/v1/system/visits")
+                                        .permitAll()
                                         .requestMatchers(
                                                 HttpMethod.GET,
                                                 "/api/v1/system/capabilities",
+                                                "/api/v1/system/activity",
                                                 "/api/v1/feed",
                                                 "/api/v1/users/**",
                                                 "/api/v1/works/*",

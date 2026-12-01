@@ -2,7 +2,7 @@
   "openapi": "3.1.1",
   "info": {
     "title": "Here the World — Shared API Contract",
-    "version": "1.2.0",
+    "version": "1.3.0",
     "description": "Shared contract for the implemented API. Business rules: api-contract.md. Responses use envelopes; IDs are opaque strings. Unknown request fields are rejected. Public reads with an invalid bearer token return 401. Administrative endpoints require a current ADMIN account."
   },
   "servers": [
@@ -254,6 +254,16 @@
               }
             }
           },
+          "409": {
+            "description": "Email is already registered (EMAIL_TAKEN) or username is already taken (USERNAME_TAKEN).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "default": {
             "description": "Non-2xx error; see shared status/code mapping. No data envelope.",
             "headers": {
@@ -271,16 +281,6 @@
                 "description": "Seconds; supplied on rate limiting or retryable service unavailability."
               }
             },
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Email is already registered (EMAIL_TAKEN) or username is already taken (USERNAME_TAKEN).",
             "content": {
               "application/json": {
                 "schema": {
@@ -3506,16 +3506,6 @@
           "304": {
             "description": "Not modified after authorization and visibility checks."
           },
-          "default": {
-            "description": "Authentication, visibility, missing file or range error.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
           "416": {
             "description": "The requested byte range is outside the file.",
             "headers": {
@@ -3524,6 +3514,16 @@
                   "type": "string"
                 },
                 "description": "Current resource size, for example bytes */1024."
+              }
+            }
+          },
+          "default": {
+            "description": "Authentication, visibility, missing file or range error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
               }
             }
           }
@@ -3667,16 +3667,6 @@
           "304": {
             "description": "Not modified after authorization and visibility checks."
           },
-          "default": {
-            "description": "Authentication, visibility, missing file or range error.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
           "416": {
             "description": "The requested byte range is outside the file.",
             "headers": {
@@ -3685,6 +3675,16 @@
                   "type": "string"
                 },
                 "description": "Current resource size, for example bytes */1024."
+              }
+            }
+          },
+          "default": {
+            "description": "Authentication, visibility, missing file or range error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
               }
             }
           }
@@ -4705,6 +4705,162 @@
                   "properties": {
                     "data": {
                       "$ref": "#/components/schemas/Comment"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "maxLength": 100
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "requestId"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Non-2xx error; see shared status/code mapping. No data envelope.",
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "maxLength": 100
+                }
+              },
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "description": "Seconds; supplied on rate limiting or retryable service unavailability."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/system/visits": {
+      "post": {
+        "operationId": "recordVisit",
+        "tags": [
+          "System"
+        ],
+        "summary": "登记今日匿名访客",
+        "description": "Browser-only anonymous analytics. Requires an allowed Origin and credentials: include; no bearer token or request body. A signed HttpOnly htw_visitor cookie lasts 30 days, is scoped to /api/v1/system/visits, and follows SECURE_COOKIES. Retries count once per browser per Asia/Shanghai date; raw identifiers and IPs are not stored. 120 requests/source/minute. Modified or expired visitor cookies are replaced. This measures browsers, not distinct people or logged-in DAU.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "maxLength": 100
+                }
+              },
+              "Set-Cookie": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Signed HttpOnly visitor cookie; JavaScript never reads its value."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/VisitAccepted"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "maxLength": 100
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "requestId"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Non-2xx error; see shared status/code mapping. No data envelope.",
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "maxLength": 100
+                }
+              },
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "description": "Seconds; supplied on rate limiting or retryable service unavailability."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/system/activity": {
+      "get": {
+        "operationId": "getSiteActivity",
+        "tags": [
+          "System"
+        ],
+        "summary": "读取最近30天访问活跃度",
+        "description": "Public aggregate only. Returns exactly 30 ascending Asia/Shanghai dates including today; zero-visit days are filled with zero. No visitor identifiers or account information are returned.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "maxLength": 100
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/SiteActivity"
                     },
                     "requestId": {
                       "type": "string",
@@ -6685,6 +6841,73 @@
           "items",
           "nextCursor",
           "hasMore"
+        ]
+      },
+      "VisitAccepted": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "description": "Calendar date in Asia/Shanghai, YYYY-MM-DD."
+          }
+        },
+        "required": [
+          "date"
+        ]
+      },
+      "SiteActivity": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "timezone": {
+            "type": "string",
+            "enum": [
+              "Asia/Shanghai"
+            ]
+          },
+          "today": {
+            "type": "string",
+            "format": "date",
+            "description": "Calendar date in Asia/Shanghai, YYYY-MM-DD."
+          },
+          "todayVisitors": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "days": {
+            "type": "array",
+            "minItems": 30,
+            "maxItems": 30,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "date": {
+                  "type": "string",
+                  "format": "date",
+                  "description": "Calendar date in Asia/Shanghai, YYYY-MM-DD."
+                },
+                "visitors": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "date",
+                "visitors"
+              ]
+            }
+          }
+        },
+        "required": [
+          "timezone",
+          "today",
+          "todayVisitors",
+          "days"
         ]
       }
     },

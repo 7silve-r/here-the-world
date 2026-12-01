@@ -372,3 +372,11 @@ playback.mode=EXTERNAL 时 embedUrl=null，前端展示原平台打开按钮；E
 - 前端删除一级评论始终要求确认，提示会删除其下全部回复，避免依赖可能过期的 replyCount。管理员的公开评论列表包含两层，并显示层级和回复数量；管理删除共用相同清理逻辑，一次整组删除记录一条 COMMENT_DELETED 操作记录。
 - 创建回复、删除评论和删除作品都使用所属作品的 20:work 资源锁，锁内重新读取目标，避免对已删除的评论继续写入。只有公开作品允许读取评论和互动，私有作品仍按原可见性规则返回 404 或 WORK_NOT_PUBLISHED。
 - 评论与回复共享 comment-source、comment-account 限流窗口，不能通过更换评论/回复接口绕过额度。幂等重试规则与创建一级评论一致。
+
+## 15. 网站访问活跃度
+
+- `POST /system/visits` 无请求体、无登录要求，浏览器使用 credentials: include，必须来自 ALLOWED_ORIGINS。签名 HttpOnly Cookie `htw_visitor` 有效期 30 天，Path=/api/v1/system/visits，SameSite=Lax，Secure 沿用 SECURE_COOKIES。过期或被修改的 Cookie 自动换新，不影响账号会话。
+- 返回 VisitAccepted 的 date，日期以 Asia/Shanghai 为准。daily_visits 的日期、访客摘要联合主键让刷新、重试及跨实例并发只登记一次；摘要包含日期和服务端密钥，不保存原始标识、IP、账号关联或访问路径。
+- `GET /system/activity` 公开返回 timezone、today、todayVisitors、days；days 恰好 30 项，包含今天并按日期升序，零访问日期补 0，不暴露访客标识。
+- 每个来源最多 120 次登记/分钟。统计独立浏览器的近似每日访问人数，不是 PV 或登录用户 DAU；不同设备、清除 Cookie 或同时首次打开多个无 Cookie 页面可能重复计数，也不声称过滤所有机器人。
+- 前端首次可见时上报，成功后当天不重复请求；重新聚焦或跨日时检查是否需要登记。网络失败时后续重试，不阻止浏览、登录或创作。关于本站展示近 30 天活跃度及源码链接。

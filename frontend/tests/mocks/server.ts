@@ -35,6 +35,7 @@ type Upload = {
   fail: boolean;
 };
 type Database = {
+  visits?: Record<string, string[]>;
   audits?: Array<{
     id: string;
     actorId: string;
@@ -690,6 +691,41 @@ async function dispatchMock(
     }
     let data: unknown;
     switch (op.operationId) {
+      case "recordVisit": {
+        if (request.credentials !== "include")
+          fail(403, "CSRF_INVALID", "访客登记需要 Cookie");
+        const date = new Date(Date.now() + 8 * 3600000)
+          .toISOString()
+          .slice(0, 10);
+        let visitor = localStorage.getItem("htw.mock.visitor");
+        if (!visitor) {
+          visitor = crypto.randomUUID();
+          localStorage.setItem("htw.mock.visitor", visitor);
+        }
+        const visits = (db.visits ||= {});
+        const visitors = (visits[date] ||= []);
+        if (!visitors.includes(visitor)) visitors.push(visitor);
+        data = { date };
+        break;
+      }
+      case "getSiteActivity": {
+        const today = new Date(Date.now() + 8 * 3600000)
+          .toISOString()
+          .slice(0, 10);
+        const end = Date.parse(today + "T00:00:00Z");
+        data = {
+          timezone: "Asia/Shanghai",
+          today,
+          todayVisitors: db.visits?.[today]?.length || 0,
+          days: Array.from({ length: 30 }, (_, i) => {
+            const date = new Date(end - (29 - i) * 86400000)
+              .toISOString()
+              .slice(0, 10);
+            return { date, visitors: db.visits?.[date]?.length || 0 };
+          }),
+        };
+        break;
+      }
       case "getCapabilities":
         data = capabilities;
         break;

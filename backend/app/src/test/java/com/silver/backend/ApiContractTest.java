@@ -73,6 +73,8 @@ class ApiContractTest extends BackendTestSupport {
         call("PATCH", "/me/settings", Map.of("theme", "SYSTEM", "motion", "SYSTEM", "autoPlayMedia", false), 200, null);
         call("GET", "/users/" + user, null, 200, null);
         call("GET", "/system/capabilities", null, 200, null);
+        call("POST", "/system/visits", null, 200, null);
+        call("GET", "/system/activity", null, 200, null);
         call("POST", "/music-links/resolve", Map.of("input", "https://example.test/song?id=123"), 200, null);
 
         Map<String, Object> input = Values.map("kind", "TEXT", "title", "契约作品", "body", "正文",

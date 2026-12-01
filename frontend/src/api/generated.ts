@@ -1,4 +1,4 @@
-// Generated from docs/api/openapi.json (1.2.0). DO NOT EDIT.
+// Generated from docs/api/openapi.json (1.3.0). DO NOT EDIT.
 export type Error = { "code": string; "message": string; "requestId": string; "details": Array<{ "field": string | null; "reason": string; "message": string }> };
 export type Ack = { "success": true };
 export type MessageAccepted = { "accepted": true; "resendAfterSeconds": number };
@@ -47,6 +47,8 @@ export type AdminAuditAction = "USER_BANNED" | "USER_UNBANNED" | "WORK_DELETED" 
 export type AdminAuditTarget = "USER" | "WORK" | "COMMENT";
 export type AdminAuditEntry = { "id": string; "actorId": string; "actorName": string; "action": AdminAuditAction; "targetType": AdminAuditTarget; "targetId": string; "reason": string; "requestId": string; "createdAt": string };
 export type AdminAuditPage = { "items": Array<AdminAuditEntry>; "nextCursor": string | null; "hasMore": boolean };
+export type VisitAccepted = { "date": string };
+export type SiteActivity = { "timezone": "Asia/Shanghai"; "today": string; "todayVisitors": number; "days": Array<{ "date": string; "visitors": number }> };
 export interface Operations {
 getCapabilities: { method: "GET"; path: "/system/capabilities"; input: undefined; output: Capabilities };
 getCsrf: { method: "GET"; path: "/auth/csrf"; input: undefined; output: Csrf };
@@ -95,6 +97,8 @@ deleteAdminComment: { method: "POST"; path: "/admin/comments/{commentId}/delete"
 listAdminAuditLogs: { method: "GET"; path: "/admin/audit-logs"; input: undefined; output: AdminAuditPage };
 listCommentReplies: { method: "GET"; path: "/comments/{commentId}/replies"; input: undefined; output: CommentPage };
 createCommentReply: { method: "POST"; path: "/comments/{commentId}/replies"; input: CommentInput; output: Comment };
+recordVisit: { method: "POST"; path: "/system/visits"; input: undefined; output: VisitAccepted };
+getSiteActivity: { method: "GET"; path: "/system/activity"; input: undefined; output: SiteActivity };
 }
 export const endpoints = {
   "getCapabilities": {
@@ -284,5 +288,13 @@ export const endpoints = {
   "createCommentReply": {
     "path": "/comments/{commentId}/replies",
     "method": "POST"
+  },
+  "recordVisit": {
+    "path": "/system/visits",
+    "method": "POST"
+  },
+  "getSiteActivity": {
+    "path": "/system/activity",
+    "method": "GET"
   }
 } as const;
