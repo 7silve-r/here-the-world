@@ -176,6 +176,8 @@ export async function api<K extends keyof Operations>(
   });
   if (query.size) path += `?${query}`;
   const isAuth = path.startsWith("/auth/");
+  const activity =
+    operation === "recordVisit" || operation === "getSiteActivity";
   if (isAuth && endpoint.method === "POST") await ensureCsrf();
   const execute = async (
     retryAuth: boolean,
@@ -183,7 +185,11 @@ export async function api<K extends keyof Operations>(
   ): Promise<Operations[K]["output"]> => {
     const headers = new Headers();
     if (input !== undefined) headers.set("Content-Type", "application/json");
-    if (auth.session && (!isAuth || operation === "changePassword"))
+    if (
+      auth.session &&
+      !activity &&
+      (!isAuth || operation === "changePassword")
+    )
       headers.set("Authorization", `Bearer ${auth.session.accessToken}`);
     if (isAuth && endpoint.method === "POST")
       headers.set("X-CSRF-Token", csrf!.csrfToken);
@@ -197,7 +203,7 @@ export async function api<K extends keyof Operations>(
         method: endpoint.method,
         headers,
         body: input === undefined ? undefined : JSON.stringify(input),
-        credentials: isAuth ? "include" : "omit",
+        credentials: isAuth || operation === "recordVisit" ? "include" : "omit",
         signal,
       });
     } catch (e) {

@@ -28,7 +28,10 @@ async function request(
     covered.add((matched.operation as { operationId: string }).operationId);
   const response = await mockFetch(`/api/v1${path}`, {
     method,
-    credentials: path.startsWith("/auth/") ? "include" : "omit",
+    credentials:
+      path.startsWith("/auth/") || path === "/system/visits"
+        ? "include"
+        : "omit",
     headers: {
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...(csrf ? { "X-CSRF-Token": csrf } : {}),
@@ -594,6 +597,19 @@ describe("OpenAPI validated mutable mock", () => {
     const page = await request(`/comments/${root.json.data.id}/replies`);
     expect(page.json.data.items[0].replyToId).toBeNull();
     expect(page.json.data.items[0].replyTo).toBeNull();
+  });
+  it("records a browser once per day and returns thirty aggregate days", async () => {
+    const first = await request("/system/visits", "POST");
+    expect(first.status).toBe(200);
+    await request("/system/visits", "POST");
+    const activity = await request("/system/activity");
+    expect(activity.status).toBe(200);
+    expect(activity.json.data.todayVisitors).toBe(1);
+    expect(activity.json.data.days).toHaveLength(30);
+    expect(activity.json.data.days.at(-1)).toEqual({
+      date: first.json.data.date,
+      visitors: 1,
+    });
   });
   it("exercises every declared JSON operation", () => {
     expect([...covered].sort()).toEqual(

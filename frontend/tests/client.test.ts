@@ -24,6 +24,27 @@ async function login() {
   return session;
 }
 describe("API client session boundaries", () => {
+  it("sends only the visitor cookie for anonymous analytics after login", async () => {
+    await login();
+    const requests: Array<{
+      credentials?: RequestCredentials;
+      authorization: string | null;
+    }> = [];
+    setTransport(async (input, init) => {
+      requests.push({
+        credentials: init?.credentials,
+        authorization: new Headers(init?.headers).get("Authorization"),
+      });
+      return mockFetch(input, init);
+    });
+    await api("recordVisit");
+    await api("getSiteActivity");
+    expect(requests).toEqual([
+      { credentials: "include", authorization: null },
+      { credentials: "omit", authorization: null },
+    ]);
+    expect(getAuth().session).not.toBeNull();
+  });
   it("initial CSRF is included and only credentials include on auth POST", async () => {
     let authCredentials: RequestCredentials | undefined,
       businessCredentials: RequestCredentials | undefined,
