@@ -141,3 +141,11 @@ SELECT id,username,role,status FROM users WHERE id='已核对的实际用户ID';
 新增 V4__comment_replies.sql，已有 V1/V2/V3 均保持原样。先备份数据库，再同步部署后端与前端；Flyway 会增加可空引用字段、外键和索引，已有评论无需手动搬迁，仍是一级评论。升级会执行 ALTER TABLE，数据量较大时应在维护窗口操作。
 
 V4 不删除既有评论数据。上线后删除一级评论会一并物理删除其回复，前端提供确认；管理员管理删除遵循同一规则。当前文档与仓库更新不会自动替换服务器上的程序。
+
+## 访问活跃度升级
+
+V5__site_activity.sql 新增 daily_visits，不改既有表或 V1–V4。同步部署新版后端与前端后，启动时自动迁移；无需新增配置、统计服务或任务队列。原有数据库账号需要具备当前库的建表权限。
+
+访客 Cookie 沿用 SECURE_COOKIES：本地 HTTP 使用 false，正式 HTTPS 使用 true。ALLOWED_ORIGINS 与浏览器实际来源保持一致，否则登记返回 403。浏览器通过同源 /api/v1/system/visits 上报，不要在反向代理中丢弃 Origin 或 Set-Cookie，也不要为该 POST 配置共享缓存。
+
+升级前的访问不会回溯补算；没有访问数据的日期显示 0。指标是每日独立浏览器的近似人数，不能当作严格自然人数或登录用户日活。统计 Cookie、密钥和数据库配套保存；本地测试及推送不会自动更新线上服务。
