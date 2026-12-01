@@ -3,6 +3,7 @@ import { ArrowUpRight, Github, Users } from "lucide-react";
 import { api } from "../api/client";
 import { Button, Loading, Notice, Page } from "../shared/ui";
 import "./site.css";
+import { site } from "./identity";
 
 export default function About() {
   const activity = useQuery({
@@ -26,7 +27,7 @@ export default function About() {
         <p>一张可以自由探索的作品墙，放下文字、影像与声音，也留下你的回应。</p>
         <a
           className="button site-source"
-          href="https://github.com/7silve-r/here-the-world"
+          href={site.sourceUrl}
           target="_blank"
           rel="noopener noreferrer"
         >
