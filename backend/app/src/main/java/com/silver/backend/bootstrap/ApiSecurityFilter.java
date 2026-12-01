@@ -73,15 +73,24 @@ public class ApiSecurityFilter extends OncePerRequestFilter {
                         .setAuthentication(new UsernamePasswordAuthenticationToken(
                                 viewer, null, List.of(new SimpleGrantedAuthority("ROLE_" + role))));
             }
-            if ("POST".equals(request.getMethod()) && request.getRequestURI().startsWith("/api/v1/auth/")) {
+            boolean authPost = "POST".equals(request.getMethod())
+                    && request.getRequestURI().startsWith("/api/v1/auth/");
+            boolean visitPost = "POST".equals(request.getMethod())
+                    && "/api/v1/system/visits".equals(request.getRequestURI());
+            if (authPost || visitPost) {
                 String origin = request.getHeader("Origin");
                 if (origin == null || !origins.contains(origin)) {
                     throw new ApiException(403, "CSRF_INVALID", "请求来源不在允许范围内");
                 }
+            }
+            if (authPost) {
                 service.verifyCsrf(
                         AuthController.getCookie(request, "htw_csrf_context"),
                         request.getHeader("X-CSRF-TOKEN"));
                 control.limit("auth-source", request.getRemoteAddr(), 180, 60);
+            }
+            if (visitPost) {
+                control.limit("site-visit-source", request.getRemoteAddr(), 120, 60);
             }
             boolean binaryUpload = "/api/v1/media/upload".equals(request.getRequestURI());
             if (!binaryUpload && request.getContentLength() > 1_048_576) {
