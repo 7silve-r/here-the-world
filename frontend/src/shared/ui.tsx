@@ -41,6 +41,7 @@ import { requestWallAction } from "../wall/interaction";
 import { feedSnapshot, subscribeFeed, wallMemory } from "../feed/provider";
 import { workReturn, returnLabel } from "./navigation";
 import { CharacterCard, CharacterBadge } from "./CharacterCard";
+import { site } from "../site/identity";
 import {
   characterForPath,
   orangeJuiceCharacters,
@@ -462,7 +463,7 @@ export function Navigation() {
             <div className="nav-site-links">
               <Link to="/about">关于本站</Link>
               <a
-                href="https://github.com/7silve-r/here-the-world"
+                href={site.sourceUrl}
                 target="_blank"
                 rel="noopener noreferrer"
               >

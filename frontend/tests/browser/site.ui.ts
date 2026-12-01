@@ -1,5 +1,41 @@
 import { test, expect } from "@playwright/test";
 
+test("页面切换更新标签标题并加载网站图标", async ({ page }) => {
+  await page.goto("/about");
+  await expect(page).toHaveTitle("关于本站 · 世界在此");
+  await expect(
+    page.locator('link[rel="icon"][type="image/svg+xml"]'),
+  ).toHaveAttribute("href", "/favicon.svg");
+  const svg = await page.request.get("/favicon.svg");
+  expect(svg.ok()).toBe(true);
+  expect(await svg.text()).toContain("世界在此 · 星星卡片");
+  for (const [src, size] of [
+    ["/favicon-32.png", 32],
+    ["/apple-touch-icon.png", 180],
+  ] as const) {
+    const dimensions = await page.evaluate(
+      (src) =>
+        new Promise<number[]>((resolve, reject) => {
+          const image = new Image();
+          image.onload = () =>
+            resolve([image.naturalWidth, image.naturalHeight]);
+          image.onerror = () => reject(new Error("图标加载失败"));
+          image.src = src;
+        }),
+      src,
+    );
+    expect(dimensions).toEqual([size, size]);
+  }
+  await page.goto("/login");
+  await expect(page).toHaveTitle("登录 · 世界在此");
+  await page.getByRole("link", { name: "注册", exact: true }).click();
+  await expect(page).toHaveTitle("注册 · 世界在此");
+  await page.goto("/works/work_01");
+  await expect(page).toHaveTitle("作品详情 · 世界在此");
+  await page.goto("/missing-page");
+  await expect(page).toHaveTitle("页面不存在 · 世界在此");
+});
+
 test("访客可查看活跃度与源码，刷新不会重复计数", async ({ page }) => {
   await page.goto("/about");
   await expect(

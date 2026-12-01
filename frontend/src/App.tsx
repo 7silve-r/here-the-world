@@ -22,6 +22,7 @@ import { MotionSystem, RouteScene } from "./shared/animation";
 import { loadWorkPage, preparedWorkPage } from "./shared/cover-transition";
 import { AmbientDust } from "./shared/atmosphere";
 import { VisitTracker } from "./site/visits";
+import { pageTitle } from "./site/identity";
 function PageLight() {
   return useLocation().pathname === "/" ? null : <AmbientDust backdrop />;
 }
@@ -61,7 +62,7 @@ function Scroll() {
       typeof location.state?.restoreScrollY !== "number"
     )
       window.scrollTo(0, 0);
-    document.title = "Here the World · 世界在此";
+    document.title = pageTitle(location.pathname);
   }, [location.pathname]);
   return null;
 }
