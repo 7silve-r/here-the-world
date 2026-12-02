@@ -13,6 +13,7 @@ const titles: Record<string, string> = {
   "/reset-password": "重置密码",
   "/me/works": "我的作品",
   "/me/bookmarks": "我的收藏",
+  "/me/reports": "我的举报",
   "/publish": "发布作品",
   "/settings": "设置",
   "/about": "关于本站",
@@ -21,6 +22,7 @@ const titles: Record<string, string> = {
   "/admin/users": "用户管理",
   "/admin/works": "作品管理",
   "/admin/comments": "评论管理",
+  "/admin/reports": "举报处理",
   "/admin/audit-logs": "操作记录",
 };
 
@@ -31,6 +33,7 @@ export function pageTitle(pathname: string) {
     (/^\/works\/[^/]+$/.test(path) ? "作品详情" : undefined) ||
     (/^\/users\/[^/]+$/.test(path) ? "个人主页" : undefined) ||
     (/^\/publish\/[^/]+$/.test(path) ? "编辑作品" : undefined) ||
+    (/^\/me\/reports\/[^/]+$/.test(path) ? "举报进度" : undefined) ||
     "页面不存在";
   return `${title} · ${site.name}`;
 }

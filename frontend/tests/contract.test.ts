@@ -628,6 +628,30 @@ describe("OpenAPI validated mutable mock", () => {
       ),
     ).toBe(true);
   });
+  it("submits and reviews reports with recipient-scoped history", async () => {
+    await login();
+    const report = await request(
+      "/reports",
+      "POST",
+      { targetType: "WORK", targetId: "work_01", reason: "契约举报" },
+      { "Idempotency-Key": crypto.randomUUID() },
+    );
+    expect(report.status).toBe(201);
+    expect((await request("/me/reports")).status).toBe(200);
+    expect((await request(`/me/reports/${report.json.data.id}`)).status).toBe(
+      200,
+    );
+    await login("admin@example.com");
+    expect((await request("/admin/reports")).status).toBe(200);
+    expect(
+      (
+        await request(`/admin/reports/${report.json.data.id}`, "PATCH", {
+          decision: "DISMISS",
+          reason: "核查完成",
+        })
+      ).status,
+    ).toBe(200);
+  });
   it("exercises every declared JSON operation", () => {
     expect([...covered].sort()).toEqual(
       operations.map((entry) => entry.operation.operationId).sort(),

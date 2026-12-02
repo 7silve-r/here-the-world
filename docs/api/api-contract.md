@@ -387,3 +387,12 @@ playback.mode=EXTERNAL 时 embedUrl=null，前端展示原平台打开按钮；E
 - 标题和正文采用不区分大小写的字面包含匹配，SQL 使用绑定参数和 LOCATE，不把 `%`、`_` 当作通配符；第一版没有相关性排序、分词或全文索引。
 - 按 publishedAt、id 降序，默认 24、最多 50 条，游标绑定 q、kind。切换条件重新开始分页；响应复用 WorkPage/WorkCard，互动状态按当前访客组装，草稿和失败/处理中的作品不公开。
 - `/search` 保留地址栏条件，导航提供搜索入口；索引 V6 优化公开作品的类型与时间排序，包含匹配仍可能扫描候选行，不承诺全文索引性能。
+
+## 17. 举报与处理
+
+- `POST /reports` 接收 targetType=WORK/COMMENT、targetId、reason，要求登录和 UUID Idempotency-Key。原因 strip 后为 1–500 个 code point；只允许举报当前公开目标。来源 30 次/小时、账号 10 次/小时；重试也消耗限流额度。
+- 同一举报人/类型/目标仅允许一条 PENDING，重复逻辑提交返回 409 REPORT_ALREADY_PENDING；相同幂等键重放初始响应。处理后释放 pendingKey，可再次提交，不能修改既有举报。
+- `GET /me/reports`、`GET /me/reports/{reportId}` 仅本人可读；其他用户访问返回 404。管理员通过 `GET /admin/reports` 查询全部，支持 status、targetType、cursor、limit；游标绑定身份和筛选。
+- `PATCH /admin/reports/{reportId}` 接收 decision、reason，仅处理 PENDING。DELETE 删除当前公开目标并 RESOLVED，作品删除要求 If-Match；DISMISS 设为 DISMISSED；CLOSE 仅用于已经删除或不可用的目标。重复处理返回 409 REPORT_ALREADY_HANDLED。
+- 删除、举报状态和审计在同一事务提交。DELETE 同时产生内容删除记录及 REPORT_RESOLVED；驳回产生 REPORT_DISMISSED；CLOSE 只产生 REPORT_RESOLVED。处理原因会展示给举报人，目标类型 REPORT 可用于审计筛选。
+- 报告只存目标标识与举报原因，列表中的 target 为按当前公开状态组装的预览；内容删除后 target=null，不建立目标外键，也不归档被删正文。一级评论删除会清理整组回复，管理员确认时明确提示。

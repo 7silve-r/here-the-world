@@ -47,6 +47,9 @@ const Publish = lazy(() => import("./publishing/Publish"));
 const Settings = lazy(() => import("./settings/Settings"));
 const About = lazy(() => import("./site/About"));
 const Search = lazy(() => import("./search/Search"));
+const Reports = lazy(() => import("./reports/Reports"));
+const ReportDetail = lazy(() => import("./reports/ReportDetail"));
+const AdminReports = lazy(() => import("./admin/AdminReports"));
 const AdminLayout = lazy(() => import("./admin/AdminLayout"));
 const AdminUsers = lazy(() => import("./admin/AdminUsers"));
 const AdminWorks = lazy(() => import("./admin/AdminWorks"));
@@ -133,6 +136,22 @@ export default function App() {
                     <Route path="/about" element={<About />} />
                     <Route path="/search" element={<Search />} />
                     <Route
+                      path="/me/reports"
+                      element={
+                        <Protected>
+                          <Reports />
+                        </Protected>
+                      }
+                    />
+                    <Route
+                      path="/me/reports/:reportId"
+                      element={
+                        <Protected>
+                          <ReportDetail />
+                        </Protected>
+                      }
+                    />
+                    <Route
                       path="/admin"
                       element={
                         <Protected>
@@ -144,6 +163,7 @@ export default function App() {
                       <Route path="users" element={<AdminUsers />} />
                       <Route path="works" element={<AdminWorks />} />
                       <Route path="comments" element={<AdminComments />} />
+                      <Route path="reports" element={<AdminReports />} />
                       <Route path="audit-logs" element={<AdminAudit />} />
                     </Route>
                     {[

@@ -10,11 +10,14 @@ const actions: Record<AdminAuditAction, string> = {
   USER_UNBANNED: "解封用户",
   WORK_DELETED: "删除作品",
   COMMENT_DELETED: "删除评论",
+  REPORT_RESOLVED: "处理举报",
+  REPORT_DISMISSED: "驳回举报",
 };
 const targets: Record<AdminAuditTarget, string> = {
   USER: "用户",
   WORK: "作品",
   COMMENT: "评论",
+  REPORT: "举报",
 };
 
 export default function AdminAudit() {

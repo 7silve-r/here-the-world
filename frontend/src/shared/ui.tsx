@@ -462,6 +462,7 @@ export function Navigation() {
               </Link>
             )}
             <Notice error={error} />
+            {session && <Link to="/me/reports">我的举报</Link>}
             <div className="nav-site-links">
               <Link to="/about">关于本站</Link>
               <a
