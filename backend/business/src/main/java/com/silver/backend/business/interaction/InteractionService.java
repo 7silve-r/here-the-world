@@ -1,6 +1,7 @@
 package com.silver.backend.business.interaction;
 
 import com.silver.backend.business.Views;
+import com.silver.backend.business.notification.NotificationService;
 import com.silver.backend.business.dto.*;
 import com.silver.backend.business.feed.Pages;
 import com.silver.backend.business.persistence.BookmarkRow;
@@ -32,6 +33,8 @@ public class InteractionService {
     private Pages pages;
     @Autowired
     private CommentDeletion deletion;
+    @Autowired
+    private NotificationService notifications;
 
     //enabled 表示“这次请求希望最终处于什么状态”：
     //- true：确保已经点赞或收藏
@@ -41,10 +44,11 @@ public class InteractionService {
                 "20:work:" + work,
                 () -> {
                     String user = v.requiredUser();
-                    views.interactable(work, v);
+                    WorkRow target = views.interactable(work, v);
                     boolean exist = socialMapper.liked(work, user) > 0;
                     if (enabled && !exist) {
                         socialMapper.like(work, user, Values.now());
+                        notifications.interaction(target.getOwnerId(), user, "LIKE", work, null);
                     }
                     if (!enabled && exist) {
                         socialMapper.unlike(work, user);
@@ -64,10 +68,11 @@ public class InteractionService {
                 "20:work:" + work,
                 () -> {
                     String user = v.requiredUser();
-                    views.interactable(work, v);
+                    WorkRow target = views.interactable(work, v);
                     boolean exist = socialMapper.bookmarked(work, user) > 0;
                     if (enabled && !exist) {
                         socialMapper.bookmark(Values.id(), work, user, Values.now());
+                        notifications.interaction(target.getOwnerId(), user, "BOOKMARK", work, null);
                     }
                     if (!enabled && exist) {
                         socialMapper.unbookmark(work, user);
@@ -129,7 +134,7 @@ public class InteractionService {
         return tx.write(
                 "20:work:" + work,
                 () -> {
-                    views.interactable(work, v);
+                    WorkRow target = views.interactable(work, v);
                     CommentRow c = new CommentRow();
                     c.setId(Values.id());
                     c.setWorkId(work);
@@ -137,6 +142,7 @@ public class InteractionService {
                     c.setBody(Requests.trimmed(input.body(), "body", true));
                     c.setCreatedAt(Values.now());
                     socialMapper.insertComment(c);
+                    notifications.interaction(target.getOwnerId(), c.getUserId(), "COMMENT", work, c.getId());
                     return views.comment(c, v);
                 });
     }
@@ -184,6 +190,7 @@ public class InteractionService {
             row.setBody(Requests.trimmed(input.body(), "body", true));
             row.setCreatedAt(Values.now());
             socialMapper.insertComment(row);
+            notifications.interaction(target.getUserId(), user, "REPLY", row.getWorkId(), row.getId());
             return views.comment(row, viewer);
         });
     }
