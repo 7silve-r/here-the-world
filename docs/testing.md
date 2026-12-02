@@ -155,7 +155,7 @@ Mockito 的测试 Java agent 已在 app 的 Surefire 配置中使用受 Spring B
 
 `AdminAccessTest` 覆盖角色实时核验、普通注册不能提权、管理员照常创作互动；`AdminUserTest` 覆盖查询分页、封禁与解封、撤销访问/刷新/媒体会话、管理员保护、原因校验及审计失败回滚。`AdminContentTest` 覆盖公开内容查询、作者入口与管理入口权限区分、If-Match、关联物理删除、私有草稿隔离及删除事务回滚。`AdminAuditTest` 覆盖记录权限、过滤、同时间分页和删除后记录保留。
 
-`AdminMigrationTest` 从 V1 数据库升级至 V5，检查旧用户/会话和 V1 checksum 保持不变。`ApiContractTest` 调用全部 49 个 JSON 接口并导出真实响应，包含管理页面依赖的列表和变更结果。前端的 `tests/admin.test.ts` 与 `tests/browser/admin.ui.ts` 使用隔离夹具验证管理入口、身份徽标、确认弹窗、封禁解封、删除、记录筛选、移动布局和原因文本转义。
+`AdminMigrationTest` 从 V1 数据库升级至 V8，检查旧用户/会话和 V1 checksum 保持不变。`ApiContractTest` 调用全部 59 个 JSON 接口并导出真实响应，包含管理页面依赖的列表和变更结果。前端的 `tests/admin.test.ts` 与 `tests/browser/admin.ui.ts` 使用隔离夹具验证管理入口、身份徽标、确认弹窗、封禁解封、删除、记录筛选、移动布局和原因文本转义。
 
 测试中的管理员通过夹具显式设置 role，不开放生产提权接口。测试凭据仅用于临时数据库；不连接开发者或服务器上的实际数据。
 
