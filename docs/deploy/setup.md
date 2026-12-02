@@ -149,3 +149,7 @@ V5__site_activity.sql 新增 daily_visits，不改既有表或 V1–V4。同步�
 访客 Cookie 沿用 SECURE_COOKIES：本地 HTTP 使用 false，正式 HTTPS 使用 true。ALLOWED_ORIGINS 与浏览器实际来源保持一致，否则登记返回 403。浏览器通过同源 /api/v1/system/visits 上报，不要在反向代理中丢弃 Origin 或 Set-Cookie，也不要为该 POST 配置共享缓存。
 
 升级前的访问不会回溯补算；没有访问数据的日期显示 0。指标是每日独立浏览器的近似人数，不能当作严格自然人数或登录用户日活。统计 Cookie、密钥和数据库配套保存；本地测试及推送不会自动更新线上服务。
+
+## 作品搜索升级
+
+V6__work_search.sql 只新增作品类型分页索引，不修改既有迁移或作品数据。后端启动自动执行，前端同步部署后提供 /search。无需新增服务和配置；关键词为数据库字面包含查询，规模增大后应通过压测评估扫描成本。

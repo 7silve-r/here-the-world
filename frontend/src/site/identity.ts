@@ -16,6 +16,7 @@ const titles: Record<string, string> = {
   "/publish": "发布作品",
   "/settings": "设置",
   "/about": "关于本站",
+  "/search": "搜索作品",
   "/admin": "管理后台",
   "/admin/users": "用户管理",
   "/admin/works": "作品管理",

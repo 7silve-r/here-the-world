@@ -63,6 +63,7 @@ public class SecurityConfig {
                                                 "/api/v1/system/capabilities",
                                                 "/api/v1/system/activity",
                                                 "/api/v1/feed",
+                                                "/api/v1/works",
                                                 "/api/v1/users/**",
                                                 "/api/v1/works/*",
                                                 "/api/v1/works/*/comments",

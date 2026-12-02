@@ -46,6 +46,7 @@ const Lists = lazy(() => import("./profile/Lists"));
 const Publish = lazy(() => import("./publishing/Publish"));
 const Settings = lazy(() => import("./settings/Settings"));
 const About = lazy(() => import("./site/About"));
+const Search = lazy(() => import("./search/Search"));
 const AdminLayout = lazy(() => import("./admin/AdminLayout"));
 const AdminUsers = lazy(() => import("./admin/AdminUsers"));
 const AdminWorks = lazy(() => import("./admin/AdminWorks"));
@@ -130,6 +131,7 @@ export default function App() {
                     />
                     <Route path="/settings" element={<Settings />} />
                     <Route path="/about" element={<About />} />
+                    <Route path="/search" element={<Search />} />
                     <Route
                       path="/admin"
                       element={

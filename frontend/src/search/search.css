@@ -1,0 +1,39 @@
+.work-search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 14px;
+  padding: 22px;
+  margin-bottom: 16px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+}
+.work-search .field {
+  margin: 0;
+  flex: 1;
+  min-width: 140px;
+}
+.work-search .field:first-child {
+  flex: 3;
+  min-width: min(240px, 100%);
+}
+.work-search select {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--ink);
+}
+.search-note {
+  color: var(--muted);
+  font-size: 0.85rem;
+  margin-bottom: 24px;
+}
+@media (max-width: 600px) {
+  .work-search {
+    padding: 18px 14px;
+  }
+}

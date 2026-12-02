@@ -29,6 +29,7 @@ import {
   Video,
   Shield,
   Github,
+  Search,
 } from "lucide-react";
 import type { WorkCard } from "../api/generated";
 import { api, ApiError, clearSession, refreshSession } from "../api/client";
@@ -335,6 +336,7 @@ export function Navigation() {
   useSyncExternalStore(subscribeFeed, feedSnapshot);
   const links = [
     ["/", "作品墙", Compass, "qp"],
+    ["/search", "搜索作品", Search, "peat"],
     ["/me/works", "我的作品", Image, "marc"],
     [
       session ? `/users/${encodeURIComponent(session.user.id)}` : "/login",

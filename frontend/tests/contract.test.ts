@@ -611,6 +611,23 @@ describe("OpenAPI validated mutable mock", () => {
       visitors: 1,
     });
   });
+  it("searches only public works and binds the selected type", async () => {
+    const result = await request("/works?q=QP");
+    expect(result.status).toBe(200);
+    expect(result.json.data.items.length).toBeGreaterThan(0);
+    expect(
+      result.json.data.items.every(
+        (work: WorkDetail) => work.status === "PUBLISHED",
+      ),
+    ).toBe(true);
+    const filtered = await request("/works?kind=TEXT&limit=2");
+    expect(filtered.status).toBe(200);
+    expect(
+      filtered.json.data.items.every(
+        (work: WorkDetail) => work.kind === "TEXT",
+      ),
+    ).toBe(true);
+  });
   it("exercises every declared JSON operation", () => {
     expect([...covered].sort()).toEqual(
       operations.map((entry) => entry.operation.operationId).sort(),

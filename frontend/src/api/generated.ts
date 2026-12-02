@@ -1,4 +1,4 @@
-// Generated from docs/api/openapi.json (1.3.0). DO NOT EDIT.
+// Generated from docs/api/openapi.json (1.4.0). DO NOT EDIT.
 export type Error = { "code": string; "message": string; "requestId": string; "details": Array<{ "field": string | null; "reason": string; "message": string }> };
 export type Ack = { "success": true };
 export type MessageAccepted = { "accepted": true; "resendAfterSeconds": number };
@@ -71,6 +71,7 @@ listMyWorks: { method: "GET"; path: "/me/works"; input: undefined; output: WorkP
 listMyBookmarks: { method: "GET"; path: "/me/bookmarks"; input: undefined; output: WorkPage };
 getFeed: { method: "GET"; path: "/feed"; input: undefined; output: FeedPage };
 createWork: { method: "POST"; path: "/works"; input: WorkInput; output: WorkDetail };
+searchWorks: { method: "GET"; path: "/works"; input: undefined; output: WorkPage };
 getWork: { method: "GET"; path: "/works/{workId}"; input: undefined; output: WorkDetail };
 updateWork: { method: "PUT"; path: "/works/{workId}"; input: WorkInput; output: WorkDetail };
 deleteWork: { method: "DELETE"; path: "/works/{workId}"; input: undefined; output: Ack };
@@ -184,6 +185,10 @@ export const endpoints = {
   "createWork": {
     "path": "/works",
     "method": "POST"
+  },
+  "searchWorks": {
+    "path": "/works",
+    "method": "GET"
   },
   "getWork": {
     "path": "/works/{workId}",

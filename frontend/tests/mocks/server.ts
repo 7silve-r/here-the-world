@@ -691,6 +691,42 @@ async function dispatchMock(
     }
     let data: unknown;
     switch (op.operationId) {
+      case "searchWorks": {
+        const q = (url.searchParams.get("q") || "").trim();
+        const kind = url.searchParams.get("kind") || "";
+        if (
+          Array.from(q).length > 100 ||
+          (kind &&
+            !["TEXT", "IMAGE", "VIDEO", "AUDIO", "MUSIC_LINK"].includes(kind))
+        )
+          fail(400, "BAD_REQUEST", "搜索条件无效");
+        const normalized = new URL(url);
+        if (q) normalized.searchParams.set("q", q);
+        else normalized.searchParams.delete("q");
+        if (!kind) normalized.searchParams.delete("kind");
+        const rows = db.works
+          .filter(
+            (w) =>
+              w.status === "PUBLISHED" &&
+              (!kind || w.kind === kind) &&
+              (!q ||
+                w.title.toLowerCase().includes(q.toLowerCase()) ||
+                w.body.toLowerCase().includes(q.toLowerCase())),
+          )
+          .sort(
+            (a, b) =>
+              (b.publishedAt || "").localeCompare(a.publishedAt || "") ||
+              b.id.localeCompare(a.id),
+          );
+        data = paginate(
+          db,
+          normalized,
+          await Promise.all(
+            rows.map(async (w) => card(await detail(db, w, account))),
+          ),
+        );
+        break;
+      }
       case "recordVisit": {
         if (request.credentials !== "include")
           fail(403, "CSRF_INVALID", "访客登记需要 Cookie");

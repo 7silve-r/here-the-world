@@ -102,6 +102,12 @@
 | POST | `/admin/comments/{commentId}/delete` | 管理删除公开评论 | AdminReasonInput | Ack (200) | 必填 reason |
 | GET | `/admin/audit-logs` | 查询管理操作记录 | — | AdminAuditPage (200) | action、targetType、actorId、targetId、cursor、limit |
 
+## Public search
+
+| 方法 | 路径 | 用途 | 请求体 | 返回 | 额外要求 |
+| --- | --- | --- | --- | --- | --- |
+| GET | `/works` | 搜索公开作品 | — | WorkPage (200) | q、kind、cursor、limit；仅 PUBLISHED；最新优先 |
+
 ## Site activity
 
 | 方法 | 路径 | 用途 | 请求体 | 返回 | 额外要求 |
