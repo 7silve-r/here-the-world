@@ -83,6 +83,7 @@ class CommentTest extends BackendTestSupport {
             jdbc.update("DELETE FROM works WHERE owner_id = ?", user);
         }
         for (String user : userIds) {
+            jdbc.update("DELETE FROM notifications WHERE recipient_id=? OR actor_id=?", user, user);
             jdbc.update("DELETE FROM sessions WHERE user_id = ?", user);
             jdbc.update("DELETE FROM users WHERE id = ?", user);
         }

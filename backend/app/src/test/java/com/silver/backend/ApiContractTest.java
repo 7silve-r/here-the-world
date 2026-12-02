@@ -145,6 +145,11 @@ class ApiContractTest extends BackendTestSupport {
         call("GET", "/me/reports/" + report, null, 200, null);
         call("GET", "/admin/reports", null, 200, null);
         call("PATCH", "/admin/reports/" + report, Map.of("decision", "DISMISS", "reason", "核查无问题"), 200, null);
+        var notifications = call("GET", "/notifications", null, 200, null);
+        String notification = (String) ((Map<?, ?>) ((List<?>) notifications.get("items")).get(0)).get("id");
+        call("GET", "/notifications/unread-count", null, 200, null);
+        call("PUT", "/notifications/" + notification + "/read", null, 200, null);
+        call("PUT", "/notifications/read-all", null, 200, null);
         call("GET", "/admin/works", null, 200, null);
         call("GET", "/admin/comments", null, 200, null);
         call("POST", "/admin/comments/" + managedComment + "/delete", Map.of("reason", "清理评论"), 200, null);
