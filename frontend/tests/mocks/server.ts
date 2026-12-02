@@ -35,6 +35,10 @@ type Upload = {
   fail: boolean;
 };
 type Database = {
+  reports?: Array<
+    Omit<T.Report, "reporter" | "target"> & { reporterId: string }
+  >;
+  reportLimits?: Record<string, { hits: number; until: number }>;
   visits?: Record<string, string[]>;
   audits?: Array<{
     id: string;
@@ -325,6 +329,42 @@ function removeWork(db: Database, id: string) {
     const index = ids.indexOf(id);
     if (index >= 0) ids.splice(index, 1);
   }
+}
+function reportView(
+  db: Database,
+  row: NonNullable<Database["reports"]>[number],
+): T.Report {
+  const { reporterId, ...value } = row;
+  const w = db.works.find(
+    (work) => work.id === row.workId && work.status === "PUBLISHED",
+  );
+  const c =
+    row.targetType === "COMMENT"
+      ? db.comments.find(
+          (comment) =>
+            comment.id === row.targetId && comment.workId === row.workId,
+        )
+      : undefined;
+  const available = w && (row.targetType === "WORK" || c);
+  return {
+    ...value,
+    reporter: publicUser(db, reporterId),
+    target: available
+      ? {
+          workId: w.id,
+          title: w.title,
+          excerpt: Array.from(c ? c.body : w.body)
+            .slice(0, 200)
+            .join(""),
+          version: w.version,
+          rootComment: !!c && !c.rootId,
+          replyCount:
+            c && !c.rootId
+              ? db.comments.filter((reply) => reply.rootId === c.id).length
+              : 0,
+        }
+      : null,
+  };
 }
 function commentView(
   db: Database,
@@ -663,6 +703,7 @@ async function dispatchMock(
       "createUpload",
       "createComment",
       "createCommentReply",
+      "createReport",
     ].includes(op.operationId);
     const account = authenticate(
       db,
@@ -691,6 +732,138 @@ async function dispatchMock(
     }
     let data: unknown;
     switch (op.operationId) {
+      case "createReport": {
+        const a = requiredAccount(db, request);
+        const reason = b.reason.trim();
+        if (!reason) fail(422, "VALIDATION_FAILED", "请填写举报原因", "reason");
+        const limits = (db.reportLimits ||= {});
+        let limit = limits[a.user.id];
+        if (!limit || limit.until <= Date.now())
+          limit = limits[a.user.id] = { hits: 0, until: Date.now() + 3600000 };
+        if (++limit.hits > 10)
+          throw new Failure(429, "RATE_LIMITED", "请求过于频繁", [], 3600);
+        const c =
+          b.targetType === "COMMENT"
+            ? db.comments.find((row) => row.id === b.targetId)
+            : undefined;
+        const w = db.works.find(
+          (row) =>
+            row.id === (b.targetType === "WORK" ? b.targetId : c?.workId) &&
+            row.status === "PUBLISHED",
+        );
+        if (!w || (b.targetType === "COMMENT" && !c))
+          fail(404, "REPORT_TARGET_NOT_FOUND", "可举报的公开内容不存在");
+        const reports = (db.reports ||= []);
+        if (
+          reports.some(
+            (row) =>
+              row.reporterId === a.user.id &&
+              row.targetType === b.targetType &&
+              row.targetId === b.targetId &&
+              row.status === "PENDING",
+          )
+        )
+          fail(409, "REPORT_ALREADY_PENDING", "已有待处理举报");
+        const row: NonNullable<Database["reports"]>[number] = {
+          id: `report_${crypto.randomUUID()}`,
+          reporterId: a.user.id,
+          targetType: b.targetType,
+          targetId: b.targetId,
+          workId: w.id,
+          reason,
+          status: "PENDING",
+          decision: null,
+          resolution: null,
+          createdAt: iso(),
+          handledAt: null,
+        };
+        reports.push(row);
+        data = reportView(db, row);
+        status = 201;
+        break;
+      }
+      case "getMyReport": {
+        const a = requiredAccount(db, request),
+          row = db.reports?.find(
+            (row) => row.id === params.reportId && row.reporterId === a.user.id,
+          );
+        if (!row) fail(404, "REPORT_NOT_FOUND", "举报不存在");
+        data = reportView(db, row);
+        break;
+      }
+      case "listMyReports":
+      case "listAdminReports": {
+        const a = requiredAccount(db, request),
+          selected = url.searchParams.get("status") || "",
+          type = url.searchParams.get("targetType") || "";
+        if (
+          (selected &&
+            !["PENDING", "RESOLVED", "DISMISSED"].includes(selected)) ||
+          (type && !["WORK", "COMMENT"].includes(type))
+        )
+          fail(400, "BAD_REQUEST", "过滤值无效");
+        const normalized = new URL(url);
+        normalized.searchParams.set("identity", a.user.id);
+        data = paginate(
+          db,
+          normalized,
+          (db.reports || [])
+            .filter(
+              (row) =>
+                (op.operationId === "listAdminReports" ||
+                  row.reporterId === a.user.id) &&
+                (!selected || row.status === selected) &&
+                (!type || row.targetType === type),
+            )
+            .sort(
+              (a, b) =>
+                b.createdAt.localeCompare(a.createdAt) ||
+                b.id.localeCompare(a.id),
+            )
+            .map((row) => reportView(db, row)),
+        );
+        break;
+      }
+      case "reviewReport": {
+        const a = requiredAccount(db, request),
+          row = db.reports?.find((row) => row.id === params.reportId);
+        if (!row) fail(404, "REPORT_NOT_FOUND", "举报不存在");
+        if (row.status !== "PENDING")
+          fail(409, "REPORT_ALREADY_HANDLED", "该举报已经处理");
+        const reason = b.reason.trim();
+        if (!reason) fail(422, "VALIDATION_FAILED", "请填写操作原因", "reason");
+        const target = reportView(db, row).target;
+        if (b.decision === "DELETE") {
+          if (!target) fail(409, "REPORT_TARGET_UNAVAILABLE", "内容已不可用");
+          if (row.targetType === "WORK") {
+            const w = db.works.find((w) => w.id === row.workId)!;
+            version(request, w);
+            removeWork(db, w.id);
+            audit(db, a, "WORK_DELETED", "WORK", w.id, reason, requestId);
+          } else {
+            const c = db.comments.find((c) => c.id === row.targetId)!;
+            removeComment(db, c);
+            audit(db, a, "COMMENT_DELETED", "COMMENT", c.id, reason, requestId);
+          }
+        }
+        if (b.decision === "CLOSE" && target)
+          fail(409, "REPORT_TARGET_AVAILABLE", "内容仍然存在");
+        row.status = b.decision === "DISMISS" ? "DISMISSED" : "RESOLVED";
+        row.decision = b.decision;
+        row.resolution = reason;
+        row.handledAt = iso();
+        audit(
+          db,
+          a,
+          row.status === "DISMISSED" ? "REPORT_DISMISSED" : "REPORT_RESOLVED",
+          "REPORT",
+          row.id,
+          reason,
+          requestId,
+        );
+        data = reportView(db, row);
+        break;
+      }
       case "searchWorks": {
         const q = (url.searchParams.get("q") || "").trim();
         const kind = url.searchParams.get("kind") || "";

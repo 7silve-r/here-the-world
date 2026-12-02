@@ -61,6 +61,7 @@ export default function AdminLayout() {
         <Link to="/admin/users">用户管理</Link>
         <Link to="/admin/works">作品管理</Link>
         <Link to="/admin/comments">评论管理</Link>
+        <Link to="/admin/reports">举报处理</Link>
         <Link to="/admin/audit-logs">操作记录</Link>
       </nav>
       <Outlet context={identity.data} />
@@ -86,6 +87,9 @@ export function AdminHome() {
         </Link>
         <Link className="button" to="/admin/comments">
           处理公开评论
+        </Link>
+        <Link className="button" to="/admin/reports">
+          核查举报
         </Link>
         <Link className="button" to="/admin/audit-logs">
           查看管理记录

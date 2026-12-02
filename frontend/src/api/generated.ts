@@ -1,4 +1,4 @@
-// Generated from docs/api/openapi.json (1.4.0). DO NOT EDIT.
+// Generated from docs/api/openapi.json (1.5.0). DO NOT EDIT.
 export type Error = { "code": string; "message": string; "requestId": string; "details": Array<{ "field": string | null; "reason": string; "message": string }> };
 export type Ack = { "success": true };
 export type MessageAccepted = { "accepted": true; "resendAfterSeconds": number };
@@ -43,12 +43,20 @@ export type AdminUserPage = { "items": Array<AdminUser>; "nextCursor": string | 
 export type AdminReasonInput = { "reason": string };
 export type AdminComment = { "id": string; "workId": string; "author": PublicUser; "body": string; "createdAt": string; "rootId": string | null; "replyCount": number };
 export type AdminCommentPage = { "items": Array<AdminComment>; "nextCursor": string | null; "hasMore": boolean };
-export type AdminAuditAction = "USER_BANNED" | "USER_UNBANNED" | "WORK_DELETED" | "COMMENT_DELETED";
-export type AdminAuditTarget = "USER" | "WORK" | "COMMENT";
+export type AdminAuditAction = "USER_BANNED" | "USER_UNBANNED" | "WORK_DELETED" | "COMMENT_DELETED" | "REPORT_RESOLVED" | "REPORT_DISMISSED";
+export type AdminAuditTarget = "USER" | "WORK" | "COMMENT" | "REPORT";
 export type AdminAuditEntry = { "id": string; "actorId": string; "actorName": string; "action": AdminAuditAction; "targetType": AdminAuditTarget; "targetId": string; "reason": string; "requestId": string; "createdAt": string };
 export type AdminAuditPage = { "items": Array<AdminAuditEntry>; "nextCursor": string | null; "hasMore": boolean };
 export type VisitAccepted = { "date": string };
 export type SiteActivity = { "timezone": "Asia/Shanghai"; "today": string; "todayVisitors": number; "days": Array<{ "date": string; "visitors": number }> };
+export type ReportStatus = "PENDING" | "RESOLVED" | "DISMISSED";
+export type ReportTargetType = "WORK" | "COMMENT";
+export type ReportDecision = "DELETE" | "DISMISS" | "CLOSE";
+export type ReportInput = { "targetType": ReportTargetType; "targetId": string; "reason": string };
+export type ReportReviewInput = { "decision": ReportDecision; "reason": string };
+export type ReportTarget = { "workId": string; "title": string; "excerpt": string; "version": number; "rootComment": boolean; "replyCount": number };
+export type Report = { "id": string; "targetType": ReportTargetType; "targetId": string; "workId": string; "reason": string; "status": ReportStatus; "decision": ReportDecision | null; "resolution": string | null; "createdAt": string; "handledAt": string | null; "reporter": PublicUser; "target": ReportTarget | null };
+export type ReportPage = { "items": Array<Report>; "nextCursor": string | null; "hasMore": boolean };
 export interface Operations {
 getCapabilities: { method: "GET"; path: "/system/capabilities"; input: undefined; output: Capabilities };
 getCsrf: { method: "GET"; path: "/auth/csrf"; input: undefined; output: Csrf };
@@ -100,6 +108,11 @@ listCommentReplies: { method: "GET"; path: "/comments/{commentId}/replies"; inpu
 createCommentReply: { method: "POST"; path: "/comments/{commentId}/replies"; input: CommentInput; output: Comment };
 recordVisit: { method: "POST"; path: "/system/visits"; input: undefined; output: VisitAccepted };
 getSiteActivity: { method: "GET"; path: "/system/activity"; input: undefined; output: SiteActivity };
+createReport: { method: "POST"; path: "/reports"; input: ReportInput; output: Report };
+listMyReports: { method: "GET"; path: "/me/reports"; input: undefined; output: ReportPage };
+getMyReport: { method: "GET"; path: "/me/reports/{reportId}"; input: undefined; output: Report };
+listAdminReports: { method: "GET"; path: "/admin/reports"; input: undefined; output: ReportPage };
+reviewReport: { method: "PATCH"; path: "/admin/reports/{reportId}"; input: ReportReviewInput; output: Report };
 }
 export const endpoints = {
   "getCapabilities": {
@@ -301,5 +314,25 @@ export const endpoints = {
   "getSiteActivity": {
     "path": "/system/activity",
     "method": "GET"
+  },
+  "createReport": {
+    "path": "/reports",
+    "method": "POST"
+  },
+  "listMyReports": {
+    "path": "/me/reports",
+    "method": "GET"
+  },
+  "getMyReport": {
+    "path": "/me/reports/{reportId}",
+    "method": "GET"
+  },
+  "listAdminReports": {
+    "path": "/admin/reports",
+    "method": "GET"
+  },
+  "reviewReport": {
+    "path": "/admin/reports/{reportId}",
+    "method": "PATCH"
   }
 } as const;

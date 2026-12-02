@@ -15,6 +15,7 @@ import {
 } from "../shared/ui";
 import { useAuth, useLoginGate } from "../shared/hooks";
 import { UserName } from "../shared/UserName";
+import { ReportButton } from "../reports/ReportButton";
 import Comments from "./Comments";
 import type { WorkDetail } from "../api/generated";
 import { AnimatedNumber, Reveal } from "../shared/animation";
@@ -356,6 +357,9 @@ export default function Detail() {
             </span>
           </div>
           <Notice error={error} />
+          {work.status === "PUBLISHED" && (
+            <ReportButton targetType="WORK" targetId={work.id} />
+          )}
           <Comments key={work.id} work={work} />
         </div>
         <aside className="detail-aside">

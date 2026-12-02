@@ -9,6 +9,7 @@ import { Button, Loading, More, Notice } from "../shared/ui";
 import { UserName } from "../shared/UserName";
 import { useAuth, useLoginGate } from "../shared/hooks";
 import { useIntentKey } from "../shared/forms";
+import { ReportButton } from "../reports/ReportButton";
 
 async function refreshComments(workId: string) {
   await Promise.all([
@@ -101,6 +102,7 @@ function CommentThread({ root, limit }: { root: Comment; limit: number }) {
     <article className="comment comment-thread" id={`comment-${root.id}`}>
       <CommentBody comment={root} />
       <div className="comment-actions">
+        <ReportButton targetType="COMMENT" targetId={root.id} />
         <button
           type="button"
           className="text-button"
@@ -162,6 +164,7 @@ function CommentThread({ root, limit }: { root: Comment; limit: number }) {
               >
                 <CommentBody comment={reply} />
                 <div className="comment-actions">
+                  <ReportButton targetType="COMMENT" targetId={reply.id} />
                   <button
                     type="button"
                     className="text-button"
