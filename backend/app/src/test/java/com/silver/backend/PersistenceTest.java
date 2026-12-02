@@ -19,7 +19,7 @@ class PersistenceTest extends BackendTestSupport {
 
     @Test
     void migratesSchema() {
-        assertEquals("6", flyway.info().current().getVersion().getVersion());
+        assertEquals("7", flyway.info().current().getVersion().getVersion());
         var tables = jdbc.queryForList("""
                 SELECT table_name FROM information_schema.tables
                 WHERE table_schema = 'public' AND table_name <> 'flyway_schema_history'
@@ -27,7 +27,7 @@ class PersistenceTest extends BackendTestSupport {
         assertEquals(Set.of("resource_locks", "users", "sessions", "verification_codes",
                 "password_resets", "assets", "uploads", "music_links", "works", "work_assets",
                 "work_likes", "bookmarks", "comments", "feed_sessions", "feed_items",
-                "idempotency", "rate_limits", "background_tasks", "admin_audit_logs", "daily_visits"), Set.copyOf(tables));
+                "idempotency", "rate_limits", "background_tasks", "admin_audit_logs", "daily_visits", "reports"), Set.copyOf(tables));
     }
 
     @Test

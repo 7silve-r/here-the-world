@@ -140,6 +140,11 @@ class ApiContractTest extends BackendTestSupport {
         String managed = (String) call("POST", "/works", input, 201, null).get("id");
         call("POST", "/works/" + managed + "/publish", null, 200, "\"v1\"");
         String managedComment = (String) call("POST", "/works/" + managed + "/comments", Map.of("body", "管理测试评论"), 201, null).get("id");
+        String report = (String) call("POST", "/reports", Map.of("targetType", "WORK", "targetId", managed, "reason", "契约举报"), 201, null).get("id");
+        call("GET", "/me/reports", null, 200, null);
+        call("GET", "/me/reports/" + report, null, 200, null);
+        call("GET", "/admin/reports", null, 200, null);
+        call("PATCH", "/admin/reports/" + report, Map.of("decision", "DISMISS", "reason", "核查无问题"), 200, null);
         call("GET", "/admin/works", null, 200, null);
         call("GET", "/admin/comments", null, 200, null);
         call("POST", "/admin/comments/" + managedComment + "/delete", Map.of("reason", "清理评论"), 200, null);
