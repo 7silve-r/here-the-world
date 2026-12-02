@@ -94,6 +94,7 @@ export const characterRoster = Object.keys(
 
 /** Only decorative selection: never an account preference or an API field. */
 export function characterForPath(path: string): OrangeJuiceCharacter {
+  if (path === "/search") return "peat";
   if (path.startsWith("/settings")) return "suguri";
   if (path.startsWith("/publish")) return "aru";
   if (path.startsWith("/me/bookmarks")) return "hime";
