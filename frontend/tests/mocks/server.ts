@@ -35,6 +35,13 @@ type Upload = {
   fail: boolean;
 };
 type Database = {
+  notifications?: Array<
+    Omit<T.Notification, "actor" | "workTitle" | "targetAvailable"> & {
+      recipientId: string;
+      actorId: string | null;
+      eventKey: string;
+    }
+  >;
   reports?: Array<
     Omit<T.Report, "reporter" | "target"> & { reporterId: string }
   >;
@@ -329,6 +336,71 @@ function removeWork(db: Database, id: string) {
     const index = ids.indexOf(id);
     if (index >= 0) ids.splice(index, 1);
   }
+}
+function notify(
+  db: Database,
+  recipientId: string,
+  actorId: string | null,
+  type: T.Notification["type"],
+  workId: string | null,
+  commentId: string | null,
+  reportId: string | null,
+) {
+  if (recipientId === actorId) return;
+  const rows = (db.notifications ||= []);
+  const eventKey = JSON.stringify([
+    type,
+    recipientId,
+    actorId,
+    reportId || commentId || workId,
+  ]);
+  const old = rows.find((row) => row.eventKey === eventKey);
+  if (old) {
+    if (
+      (type === "LIKE" || type === "BOOKMARK") &&
+      Date.parse(old.createdAt) <= Date.now() - 600000
+    ) {
+      old.createdAt = iso();
+      old.readAt = null;
+    }
+    return;
+  }
+  rows.push({
+    id: `notice_${crypto.randomUUID()}`,
+    recipientId,
+    actorId,
+    eventKey,
+    type,
+    workId,
+    commentId,
+    reportId,
+    createdAt: iso(),
+    readAt: null,
+  });
+}
+function notificationView(
+  db: Database,
+  row: NonNullable<Database["notifications"]>[number],
+): T.Notification {
+  const { recipientId, actorId, eventKey: _, ...value } = row;
+  const w = db.works.find(
+    (w) => w.id === row.workId && w.status === "PUBLISHED",
+  );
+  const available = row.reportId
+    ? !!db.reports?.some(
+        (r) => r.id === row.reportId && r.reporterId === recipientId,
+      )
+    : !!w &&
+      (!row.commentId ||
+        db.comments.some(
+          (c) => c.id === row.commentId && c.workId === row.workId,
+        ));
+  return {
+    ...value,
+    actor: actorId && row.type !== "BOOKMARK" ? publicUser(db, actorId) : null,
+    targetAvailable: available,
+    workTitle: available && w ? w.title : null,
+  };
 }
 function reportView(
   db: Database,
@@ -782,6 +854,59 @@ async function dispatchMock(
         status = 201;
         break;
       }
+      case "listNotifications": {
+        const a = requiredAccount(db, request),
+          selected = url.searchParams.get("status") || "ALL";
+        if (!["ALL", "UNREAD"].includes(selected))
+          fail(400, "BAD_REQUEST", "通知状态无效");
+        const normalized = new URL(url);
+        normalized.searchParams.set("identity", a.user.id);
+        normalized.searchParams.set("status", selected);
+        data = paginate(
+          db,
+          normalized,
+          (db.notifications || [])
+            .filter(
+              (row) =>
+                row.recipientId === a.user.id &&
+                (selected !== "UNREAD" || !row.readAt),
+            )
+            .sort(
+              (a, b) =>
+                b.createdAt.localeCompare(a.createdAt) ||
+                b.id.localeCompare(a.id),
+            )
+            .map((row) => notificationView(db, row)),
+        );
+        break;
+      }
+      case "getUnreadCount": {
+        const a = requiredAccount(db, request);
+        data = {
+          count: (db.notifications || []).filter(
+            (row) => row.recipientId === a.user.id && !row.readAt,
+          ).length,
+        };
+        break;
+      }
+      case "readNotification": {
+        const a = requiredAccount(db, request),
+          row = db.notifications?.find(
+            (row) =>
+              row.id === params.notificationId && row.recipientId === a.user.id,
+          );
+        if (!row) fail(404, "NOTIFICATION_NOT_FOUND", "通知不存在");
+        row.readAt ||= iso();
+        data = ack;
+        break;
+      }
+      case "readAllNotifications": {
+        const a = requiredAccount(db, request);
+        for (const row of db.notifications || [])
+          if (row.recipientId === a.user.id && !row.readAt) row.readAt = iso();
+        data = ack;
+        break;
+      }
       case "getMyReport": {
         const a = requiredAccount(db, request),
           row = db.reports?.find(
@@ -852,6 +977,15 @@ async function dispatchMock(
         row.decision = b.decision;
         row.resolution = reason;
         row.handledAt = iso();
+        notify(
+          db,
+          row.reporterId,
+          null,
+          row.status === "DISMISSED" ? "REPORT_DISMISSED" : "REPORT_RESOLVED",
+          null,
+          null,
+          row.id,
+        );
         audit(
           db,
           a,
@@ -1493,6 +1627,15 @@ async function dispatchMock(
             store[w.id] = values;
           }
           w.stats[like ? "likeCount" : "bookmarkCount"]++;
+          notify(
+            db,
+            w.author.id,
+            a.user.id,
+            like ? "LIKE" : "BOOKMARK",
+            w.id,
+            null,
+            null,
+          );
         }
         if (request.method === "DELETE" && index >= 0) {
           if (!like && db.bookmarkOrder?.[a.user.id])
@@ -1536,6 +1679,7 @@ async function dispatchMock(
             replyCount: 0,
           };
           db.comments.push(c);
+          notify(db, w.author.id, a.user.id, "COMMENT", w.id, c.id, null);
           w.stats.commentCount++;
           data = c;
           status = 201;
@@ -1592,6 +1736,15 @@ async function dispatchMock(
             replyCount: 0,
           };
           db.comments.push(row);
+          notify(
+            db,
+            target.author.id,
+            actor.user.id,
+            "REPLY",
+            w.id,
+            row.id,
+            null,
+          );
           w.stats.commentCount++;
           data = row;
           status = 201;

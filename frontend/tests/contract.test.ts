@@ -652,6 +652,31 @@ describe("OpenAPI validated mutable mock", () => {
       ).status,
     ).toBe(200);
   });
+  it("lists and reads notifications only for their recipient", async () => {
+    await login();
+    const report = await request(
+      "/reports",
+      "POST",
+      { targetType: "WORK", targetId: "work_01", reason: "通知契约" },
+      { "Idempotency-Key": crypto.randomUUID() },
+    );
+    await login("admin@example.com");
+    await request(`/admin/reports/${report.json.data.id}`, "PATCH", {
+      decision: "DISMISS",
+      reason: "已核查",
+    });
+    await login();
+    const list = await request("/notifications");
+    expect(list.status).toBe(200);
+    expect((await request("/notifications/unread-count")).json.data.count).toBe(
+      1,
+    );
+    const id = list.json.data.items[0].id;
+    expect((await request(`/notifications/${id}/read`, "PUT")).status).toBe(
+      200,
+    );
+    expect((await request("/notifications/read-all", "PUT")).status).toBe(200);
+  });
   it("exercises every declared JSON operation", () => {
     expect([...covered].sort()).toEqual(
       operations.map((entry) => entry.operation.operationId).sort(),

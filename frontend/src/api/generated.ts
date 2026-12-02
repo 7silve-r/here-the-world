@@ -1,4 +1,4 @@
-// Generated from docs/api/openapi.json (1.5.0). DO NOT EDIT.
+// Generated from docs/api/openapi.json (1.6.0). DO NOT EDIT.
 export type Error = { "code": string; "message": string; "requestId": string; "details": Array<{ "field": string | null; "reason": string; "message": string }> };
 export type Ack = { "success": true };
 export type MessageAccepted = { "accepted": true; "resendAfterSeconds": number };
@@ -57,6 +57,10 @@ export type ReportReviewInput = { "decision": ReportDecision; "reason": string }
 export type ReportTarget = { "workId": string; "title": string; "excerpt": string; "version": number; "rootComment": boolean; "replyCount": number };
 export type Report = { "id": string; "targetType": ReportTargetType; "targetId": string; "workId": string; "reason": string; "status": ReportStatus; "decision": ReportDecision | null; "resolution": string | null; "createdAt": string; "handledAt": string | null; "reporter": PublicUser; "target": ReportTarget | null };
 export type ReportPage = { "items": Array<Report>; "nextCursor": string | null; "hasMore": boolean };
+export type NotificationType = "LIKE" | "BOOKMARK" | "COMMENT" | "REPLY" | "REPORT_RESOLVED" | "REPORT_DISMISSED";
+export type Notification = { "id": string; "type": NotificationType; "actor": PublicUser | null; "workId": string | null; "commentId": string | null; "reportId": string | null; "workTitle": string | null; "targetAvailable": boolean; "createdAt": string; "readAt": string | null };
+export type NotificationPage = { "items": Array<Notification>; "nextCursor": string | null; "hasMore": boolean };
+export type NotificationCount = { "count": number };
 export interface Operations {
 getCapabilities: { method: "GET"; path: "/system/capabilities"; input: undefined; output: Capabilities };
 getCsrf: { method: "GET"; path: "/auth/csrf"; input: undefined; output: Csrf };
@@ -113,6 +117,10 @@ listMyReports: { method: "GET"; path: "/me/reports"; input: undefined; output: R
 getMyReport: { method: "GET"; path: "/me/reports/{reportId}"; input: undefined; output: Report };
 listAdminReports: { method: "GET"; path: "/admin/reports"; input: undefined; output: ReportPage };
 reviewReport: { method: "PATCH"; path: "/admin/reports/{reportId}"; input: ReportReviewInput; output: Report };
+listNotifications: { method: "GET"; path: "/notifications"; input: undefined; output: NotificationPage };
+getUnreadCount: { method: "GET"; path: "/notifications/unread-count"; input: undefined; output: NotificationCount };
+readNotification: { method: "PUT"; path: "/notifications/{notificationId}/read"; input: undefined; output: Ack };
+readAllNotifications: { method: "PUT"; path: "/notifications/read-all"; input: undefined; output: Ack };
 }
 export const endpoints = {
   "getCapabilities": {
@@ -334,5 +342,21 @@ export const endpoints = {
   "reviewReport": {
     "path": "/admin/reports/{reportId}",
     "method": "PATCH"
+  },
+  "listNotifications": {
+    "path": "/notifications",
+    "method": "GET"
+  },
+  "getUnreadCount": {
+    "path": "/notifications/unread-count",
+    "method": "GET"
+  },
+  "readNotification": {
+    "path": "/notifications/{notificationId}/read",
+    "method": "PUT"
+  },
+  "readAllNotifications": {
+    "path": "/notifications/read-all",
+    "method": "PUT"
   }
 } as const;
