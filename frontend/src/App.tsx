@@ -23,6 +23,7 @@ import { loadWorkPage, preparedWorkPage } from "./shared/cover-transition";
 import { AmbientDust } from "./shared/atmosphere";
 import { VisitTracker } from "./site/visits";
 import { pageTitle } from "./site/identity";
+import { NotificationBell } from "./notifications/NotificationBell";
 function PageLight() {
   return useLocation().pathname === "/" ? null : <AmbientDust backdrop />;
 }
@@ -32,6 +33,7 @@ function NavigationChrome() {
       <SkipLink />
       <NavigationToggle />
       <Navigation />
+      <NotificationBell />
     </>
   );
 }
@@ -48,6 +50,7 @@ const Settings = lazy(() => import("./settings/Settings"));
 const About = lazy(() => import("./site/About"));
 const Search = lazy(() => import("./search/Search"));
 const Reports = lazy(() => import("./reports/Reports"));
+const Notifications = lazy(() => import("./notifications/Notifications"));
 const ReportDetail = lazy(() => import("./reports/ReportDetail"));
 const AdminReports = lazy(() => import("./admin/AdminReports"));
 const AdminLayout = lazy(() => import("./admin/AdminLayout"));
@@ -135,6 +138,14 @@ export default function App() {
                     <Route path="/settings" element={<Settings />} />
                     <Route path="/about" element={<About />} />
                     <Route path="/search" element={<Search />} />
+                    <Route
+                      path="/notifications"
+                      element={
+                        <Protected>
+                          <Notifications />
+                        </Protected>
+                      }
+                    />
                     <Route
                       path="/me/reports"
                       element={

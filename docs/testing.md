@@ -51,7 +51,7 @@ npm run check:api
 npm run check:backend
 ```
 
-`ApiContractTest` 比较共享与后端 OpenAPI，真实调用 Controller，导出 `backend/app/target/contract-responses.json`。Node 脚本用 Ajv 2020 验证响应，并要求 47 个 JSON operationId 都有成功样本；错误响应按契约的具体状态或 `default` 校验。ETag 同时与响应版本核对。
+`ApiContractTest` 比较共享与后端 OpenAPI，真实调用 Controller，导出 `backend/app/target/contract-responses.json`。Node 脚本用 Ajv 2020 验证响应，并要求 59 个 JSON operationId 都有成功样本；错误响应按契约的具体状态或 `default` 校验。ETag 同时与响应版本核对。
 
 媒体 GET/HEAD、206/416、304、Cookie 和二进制 PUT 由 `MediaReadTest`、`UploadTest` 验证，文件字节不套 JSON data 包裹。OpenAPI 修改后同时更新后端资源副本，再运行 `npm run generate:api`；生成类型不能作为契约源修改。
 
@@ -176,3 +176,9 @@ Mockito 的测试 Java agent 已在 app 的 Surefire 配置中使用受 Spring B
 `tests/site-activity-refresh.test.ts` 使用真实查询缓存和可控的首个读取响应，复现“登记前发起的读取在登记后返回旧计数”；登记成功后先取消旧读取再刷新，测试确认旧响应不会覆盖新的统计。
 
 `e2e/site.e2e.ts` 在真实后端验证 HttpOnly Cookie、刷新去重和 30 天展示，保存桌面/手机截图供布局检查。统计用独立测试数据，不写开发者的真实每日访问记录。PNG 兼容图标可由 `npm run generate:icons` 从 SVG 重新导出；生成工具不是普通构建的前置步骤。
+
+## 搜索、举报与通知验收
+
+SearchTest 校验公开可见性、字面包含匹配和过滤游标；ReportTest 校验本人权限、重复提交、删除/驳回/结案及审计失败回滚；NotificationTest 校验定向收件、匿名收藏、十分钟合并、已读权限及通知失败时来源业务回滚。原有迁移测试同时验证旧数据和旧版本校验和保留。
+
+ReportConcurrencyIT 在两套后端上下文竞争提交和审核；NotificationConcurrencyIT 验证重复点赞只生成一次通知，以及全部已读与新评论并发后的结果。浏览器隔离夹具覆盖搜索筛选、举报处理、通知已读与手机布局；business.e2e.ts 通过真实账号、数据库和邮件串联搜索、举报及跨账号评论回复通知。

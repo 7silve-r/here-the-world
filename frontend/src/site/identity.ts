@@ -14,6 +14,7 @@ const titles: Record<string, string> = {
   "/me/works": "我的作品",
   "/me/bookmarks": "我的收藏",
   "/me/reports": "我的举报",
+  "/notifications": "站内通知",
   "/publish": "发布作品",
   "/settings": "设置",
   "/about": "关于本站",

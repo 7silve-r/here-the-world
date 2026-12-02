@@ -358,8 +358,8 @@ playback.mode=EXTERNAL 时 embedUrl=null，前端展示原平台打开按钮；E
 - 管理删除使用 `POST /admin/works/{workId}/delete` 和 `POST /admin/comments/{commentId}/delete`，请求体为 `{reason}`。采用 POST 是为了可靠携带原因；作品删除还必须携带当前 `If-Match`。版本缺失 428、格式错误 400、旧版本 412；前端先刷新再由管理员重新确认。
 - 作品物理删除同时清理点赞、收藏、评论和媒体关联；不保留正文或恢复入口。文件由已有未引用资产清理机制回收。私有作品或其评论不能通过管理接口删除，返回 404。普通删除入口仍只允许原有的作者权限。
 - 每次实际封禁、解封、管理删除，都在同一事务写入 `admin_audit_logs`；记录写入失败时业务修改回滚。记录包含操作者 ID、动作、目标类型及 ID、原因、requestId 和时间，不保存完整被删内容或秘密数据。目标 ID 无外键，删除后记录仍保留。
-- `GET /admin/audit-logs` 支持 action、targetType、actorId、targetId。action 为 USER_BANNED/USER_UNBANNED/WORK_DELETED/COMMENT_DELETED，targetType 为 USER/WORK/COMMENT。actorName 是操作者当前昵称，actorId 为稳定标识。没有通过接口编辑或删除记录的能力；本阶段不自动清理这些记录。
-- 日活统计、举报审批、分级权限、角色管理页面和自动审核不在本阶段范围内。
+- `GET /admin/audit-logs` 支持 action、targetType、actorId、targetId。action 为 USER_BANNED/USER_UNBANNED/WORK_DELETED/COMMENT_DELETED/REPORT_RESOLVED/REPORT_DISMISSED，targetType 为 USER/WORK/COMMENT/REPORT。actorName 是操作者当前昵称，actorId 为稳定标识。没有通过接口编辑或删除记录的能力；本阶段不自动清理这些记录。
+- 分级权限、角色管理页面和自动审核不在当前范围内。
 
 ## 14. 二级评论与回复
 
@@ -396,3 +396,12 @@ playback.mode=EXTERNAL 时 embedUrl=null，前端展示原平台打开按钮；E
 - `PATCH /admin/reports/{reportId}` 接收 decision、reason，仅处理 PENDING。DELETE 删除当前公开目标并 RESOLVED，作品删除要求 If-Match；DISMISS 设为 DISMISSED；CLOSE 仅用于已经删除或不可用的目标。重复处理返回 409 REPORT_ALREADY_HANDLED。
 - 删除、举报状态和审计在同一事务提交。DELETE 同时产生内容删除记录及 REPORT_RESOLVED；驳回产生 REPORT_DISMISSED；CLOSE 只产生 REPORT_RESOLVED。处理原因会展示给举报人，目标类型 REPORT 可用于审计筛选。
 - 报告只存目标标识与举报原因，列表中的 target 为按当前公开状态组装的预览；内容删除后 target=null，不建立目标外键，也不归档被删正文。一级评论删除会清理整组回复，管理员确认时明确提示。
+
+## 18. 站内通知
+
+- 类型为 LIKE、BOOKMARK、COMMENT、REPLY、REPORT_RESOLVED、REPORT_DISMISSED。点赞／收藏／一级评论通知作品作者；回复只通知实际被回复的评论作者，不另外通知作品作者。自己对自己的互动不发通知；举报处理结果发给举报人。
+- 通知与来源业务在同一数据库事务提交，写通知失败时来源操作回滚；幂等重放不会再生成通知。重复 PUT 已存在的点赞／收藏不产生事件，取消操作不删除历史通知。相同操作者／作品／类型在十分钟内取消后再次添加不提醒；超过十分钟后实际重新添加会更新原通知时间并设为未读，不另外累积一条历史。
+- `GET /notifications` 仅返回当前收件人的通知，status=ALL（默认）或 UNREAD，支持 cursor、limit。默认 24、最多 50，按 createdAt/id 降序，游标绑定收件人和筛选。`GET /notifications/unread-count` 返回 `{count}`，普通页面可见时每三十秒查询并在重新聚焦时刷新。
+- Notification 的 actor 为当前公开用户资料；BOOKMARK 必须为 null，响应不携带收藏者 ID 或姓名。举报结果也以 actor=null 的系统通知展示。workId、commentId、reportId 用于定位业务，workTitle 只在目标当前公开且可用时返回。
+- `targetAvailable` 依据当前公开作品、评论或本人举报重新判断；删除目标后仍可显示历史事件，但标题清空、跳转禁用。不存正文快照，不恢复已删除内容。
+- `PUT /notifications/{notificationId}/read` 只允许收件人，其他人统一 404 NOTIFICATION_NOT_FOUND；重复调用不改变首次 readAt。`PUT /notifications/read-all` 只更新当前收件人，之后新到的通知继续未读；与新事件并发时以数据库实际执行先后为准。两者均返回 Ack，不要求额外的幂等键。

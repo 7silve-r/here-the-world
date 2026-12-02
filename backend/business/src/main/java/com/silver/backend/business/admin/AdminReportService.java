@@ -4,6 +4,7 @@ import com.silver.backend.business.dto.Report;
 import com.silver.backend.business.dto.ReportReviewInput;
 import com.silver.backend.business.persistence.mapper.ReportMapper;
 import com.silver.backend.business.report.ReportViews;
+import com.silver.backend.business.notification.NotificationService;
 import com.silver.backend.common.ApiException;
 import com.silver.backend.common.Values;
 import com.silver.backend.common.Viewer;
@@ -20,6 +21,7 @@ public class AdminReportService {
     @Autowired private AdminContentService contents;
     @Autowired private AdminAudit audit;
     @Autowired private TransactionHelper tx;
+    @Autowired private NotificationService notifications;
 
     public Report review(Viewer viewer, String id, String ifMatch, ReportReviewInput input, String requestId) {
         access.require(viewer);
@@ -51,6 +53,7 @@ public class AdminReportService {
             if (mapper.finish(row) != 1) throw new ApiException(409, "REPORT_ALREADY_HANDLED", "该举报已经处理");
             audit.record(actor, "DISMISSED".equals(row.getStatus()) ? "REPORT_DISMISSED" : "REPORT_RESOLVED",
                     "REPORT", row.getId(), reason, requestId);
+            notifications.reportResult(row);
             return views.report(row);
         });
     }
