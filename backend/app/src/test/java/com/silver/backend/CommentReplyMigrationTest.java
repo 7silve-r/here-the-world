@@ -30,7 +30,7 @@ class CommentReplyMigrationTest {
             var checksums = jdbc.queryForList("SELECT version,checksum FROM flyway_schema_history WHERE success=TRUE AND version IS NOT NULL ORDER BY installed_rank");
             var flyway = Flyway.configure().dataSource(source).load();
             flyway.migrate();
-            assertEquals("5", flyway.info().current().getVersion().getVersion());
+            assertEquals("6", flyway.info().current().getVersion().getVersion());
             var old = jdbc.queryForMap("SELECT * FROM comments WHERE id='old'");
             assertEquals("旧评论", old.get("body"));
             assertNull(old.get("root_id"));

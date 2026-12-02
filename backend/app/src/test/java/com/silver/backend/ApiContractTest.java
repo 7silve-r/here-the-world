@@ -83,6 +83,7 @@ class ApiContractTest extends BackendTestSupport {
         call("PUT", "/works/" + work, input, 200, "\"v1\"");
         call("POST", "/works/" + work + "/publish", null, 200, "\"v2\"");
         call("GET", "/works/" + work, null, 200, null);
+        call("GET", "/works?q=契约&kind=TEXT", null, 200, null);
         call("GET", "/me/works", null, 200, null);
         call("GET", "/users/" + user + "/works", null, 200, null);
         call("GET", "/feed", null, 200, null);
@@ -175,7 +176,7 @@ class ApiContractTest extends BackendTestSupport {
         }
         var response = json.readMap(last.getContentAsString());
         assertEquals(last.getHeader("X-Request-Id"), response.get("requestId"));
-        responses.add(Values.map("method", method, "path", "/api/v1" + path, "status", status,
+        responses.add(Values.map("method", method, "path", "/api/v1" + path.split("\\?", 2)[0], "status", status,
                 "body", response, "etag", last.getHeader("ETag")));
         return response.get("data") instanceof Map<?, ?> data ? (Map<String, Object>) data : Map.of();
     }
