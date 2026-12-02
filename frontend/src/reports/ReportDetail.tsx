@@ -17,8 +17,10 @@ export default function ReportDetail() {
       query.state.data?.status === "PENDING" ? 30000 : false,
   });
   return (
-    <Page title="举报进度">
-      <Link to="/me/reports">返回我的举报</Link>
+    <Page title="举报进度" eyebrow="REPORT DETAILS">
+      <Link className="report-back" to="/me/reports">
+        ← 返回我的举报
+      </Link>
       <Notice error={report.error} />
       {report.isPending ? (
         <Loading />

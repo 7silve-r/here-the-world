@@ -6,6 +6,7 @@ import {
   Bookmark,
   Heart,
   MessageCircle,
+  Mail,
   ShieldCheck,
 } from "lucide-react";
 import { api } from "../api/client";
@@ -14,6 +15,7 @@ import { useAuth } from "../shared/hooks";
 import { Button, Empty, Loading, More, Notice, Page } from "../shared/ui";
 import { UserName } from "../shared/UserName";
 import "./notifications.css";
+import { useNotificationCount } from "./useNotificationCount";
 
 const descriptions: Record<Notification["type"], string> = {
   LIKE: "赞了你的作品",
@@ -37,6 +39,7 @@ export default function Notifications() {
   const [search, setSearch] = useSearchParams();
   const status = search.get("status") || "ALL";
   const cache = useQueryClient();
+  const count = useNotificationCount();
   const [busy, setBusy] = useState<string>();
   const [error, setError] = useState<unknown>();
   const list = useInfiniteQuery({
@@ -81,7 +84,29 @@ export default function Notifications() {
     }
   }
   return (
-    <Page eyebrow="来自这张牌桌的消息" title="站内通知">
+    <Page eyebrow="NOTIFICATIONS" title="站内通知">
+      <section className="notification-intro" aria-label="收件箱">
+        <div className="notification-intro-copy">
+          <span className="notification-kicker">
+            <Mail size={15} aria-hidden="true" /> 收件箱
+          </span>
+          <h2>互动与处理结果</h2>
+          <p>点赞、收藏、评论与回复，以及举报处理结果。</p>
+          <span className="notification-privacy">
+            <Bookmark size={13} aria-hidden="true" /> 收藏通知不显示收藏者身份
+          </span>
+        </div>
+        <div className="notification-unread-summary">
+          <span className="notification-envelope" aria-hidden="true">
+            <Mail size={60} strokeWidth={1} />
+            <span>✦</span>
+          </span>
+          <div>
+            <span>未读消息</span>
+            <strong>{count.data ? count.data.count : "—"}</strong>
+          </div>
+        </div>
+      </section>
       <div className="notification-toolbar">
         <div className="notification-tabs" aria-label="通知状态">
           <button

@@ -28,11 +28,13 @@ import {
   User,
   Video,
   Shield,
-  Github,
+  Bell,
+  Flag,
+  Info,
   Search,
 } from "lucide-react";
 import type { WorkCard } from "../api/generated";
-import { api, ApiError, clearSession, refreshSession } from "../api/client";
+import { api, ApiError, refreshSession } from "../api/client";
 import { useAuth, useReducedMotion } from "./hooks";
 import { UserName } from "./UserName";
 import { Reveal, softEase } from "./animation";
@@ -42,7 +44,7 @@ import { requestWallAction } from "../wall/interaction";
 import { feedSnapshot, subscribeFeed, wallMemory } from "../feed/provider";
 import { workReturn, returnLabel } from "./navigation";
 import { CharacterCard, CharacterBadge } from "./CharacterCard";
-import { site } from "../site/identity";
+import { useNotificationCount } from "../notifications/useNotificationCount";
 import {
   characterForPath,
   orangeJuiceCharacters,
@@ -324,7 +326,7 @@ export function Navigation() {
     { session } = useAuth(),
     location = useLocation();
   const navigate = useNavigate();
-  const [error, setError] = useState<unknown>();
+  const unread = useNotificationCount();
   const [atmosphere] = useAtmosphere();
   const reduced = useReducedMotion();
   const [previewCharacter, setPreviewCharacter] =
@@ -346,7 +348,10 @@ export function Navigation() {
     ],
     ["/publish", "发布作品", Plus, "aru"],
     ["/me/bookmarks", "我的收藏", Star, "hime"],
+    ["/notifications", "站内通知", Bell, "fernet"],
+    ["/me/reports", "我的举报", Flag, "yuki"],
     ["/settings", "设置", Settings, "suguri"],
+    ["/about", "关于本站", Info, "sora"],
   ] as const;
   return (
     <AnimatePresence>
@@ -420,6 +425,14 @@ export function Navigation() {
               >
                 <CharacterBadge character={character} />
                 <span className="nav-label">{label}</span>
+                {to === "/notifications" && session && !!unread.data?.count && (
+                  <span
+                    className="nav-unread"
+                    aria-label={`${unread.data.count} 条未读`}
+                  >
+                    {unread.data.count > 99 ? "99+" : unread.data.count}
+                  </span>
+                )}
                 <Icon
                   className="nav-function-icon"
                   size={17}
@@ -439,41 +452,6 @@ export function Navigation() {
                 <span className="nav-label">管理后台</span>
               </Link>
             )}
-          </div>
-          <div className="nav-foot">
-            {session ? (
-              <button
-                onClick={async () => {
-                  setError(undefined);
-                  try {
-                    await api("logout");
-                    clearSession();
-                    setOpen(false);
-                  } catch (e) {
-                    setError(e);
-                  }
-                }}
-              >
-                退出登录 <ArrowUpRight size={14} />
-              </button>
-            ) : (
-              <Link to="/login">
-                登录 / 注册 <ArrowUpRight size={14} />
-              </Link>
-            )}
-            <Notice error={error} />
-            {session && <Link to="/me/reports">我的举报</Link>}
-            {session && <Link to="/notifications">站内通知</Link>}
-            <div className="nav-site-links">
-              <Link to="/about">关于本站</Link>
-              <a
-                href={site.sourceUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <Github size={14} aria-hidden="true" /> 项目源码
-              </a>
-            </div>
           </div>
           {location.pathname === "/" && (
             <div className="navigation-wall-controls">

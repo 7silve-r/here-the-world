@@ -2,6 +2,13 @@ import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import type { Report } from "../api/generated";
 import { UserName } from "../shared/UserName";
+import {
+  FileText,
+  MessageSquare,
+  Clock3,
+  CheckCheck,
+  CircleMinus,
+} from "lucide-react";
 import "./reports.css";
 
 export const reportStatuses = {
@@ -19,11 +26,22 @@ export function ReportCard({
   showReporter?: boolean;
   children?: ReactNode;
 }) {
+  const Icon = report.targetType === "WORK" ? FileText : MessageSquare;
+  const StatusIcon =
+    report.status === "PENDING"
+      ? Clock3
+      : report.status === "RESOLVED"
+        ? CheckCheck
+        : CircleMinus;
   return (
     <article className="report-card">
       <div className="report-card-heading">
-        <span>{report.targetType === "WORK" ? "作品举报" : "评论举报"}</span>
+        <span className="report-type">
+          <Icon size={16} aria-hidden="true" />{" "}
+          {report.targetType === "WORK" ? "作品举报" : "评论举报"}
+        </span>
         <strong data-status={report.status}>
+          <StatusIcon size={13} aria-hidden="true" />
           {reportStatuses[report.status]}
         </strong>
       </div>
@@ -35,7 +53,10 @@ export function ReportCard({
       )}
       {report.target ? (
         <>
-          <Link to={`/works/${encodeURIComponent(report.workId)}`}>
+          <Link
+            className="report-target-title"
+            to={`/works/${encodeURIComponent(report.workId)}`}
+          >
             {report.target.title || "未命名作品"}
           </Link>
           <p className="report-excerpt">{report.target.excerpt}</p>

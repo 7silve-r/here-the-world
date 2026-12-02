@@ -1,17 +1,128 @@
 .site-card {
   padding: 28px;
-  margin-bottom: 22px;
   border: 1px solid #d6dfd0;
-  border-radius: 20px 8px 20px 8px;
-  background: linear-gradient(135deg, #fffaf0e8, #f2f7f2e8);
+  border-radius: 18px;
+  background: #fffdf7;
   box-shadow: 0 5px 18px #7a725908;
 }
 .site-card h2 {
   margin: 8px 0 12px;
   font-size: 1.35rem;
 }
-.site-intro > p {
-  line-height: 1.8;
+.site-intro {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 32px;
+  padding: 36px 44px;
+  margin-bottom: 26px;
+  border-color: #d8be87;
+  border-radius: 8px 28px 8px 28px;
+  background: linear-gradient(115deg, #fff7de, #f6efd9);
+  box-shadow: 0 5px 0 #e4d2ac;
+}
+.site-wordmark {
+  font-size: 0.7rem;
+  letter-spacing: 0.23em;
+  color: #9e7a3e;
+}
+.site-intro h2 {
+  font-size: clamp(1.8rem, 4vw, 2.5rem);
+  margin: 18px 0 14px;
+  font-weight: 600;
+  color: #71582d;
+}
+.site-intro p {
+  color: #8c7750;
+  font-size: 0.9rem;
+  margin-bottom: 24px;
+}
+.site-formats {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.site-formats > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid #dbcaa1;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: #fffaf0;
+  color: #8b7244;
+  font-size: 0.76rem;
+}
+.site-emblem {
+  display: grid;
+  place-items: center;
+  gap: 10px;
+  width: 168px;
+  height: 184px;
+  flex-shrink: 0;
+  border: 1px solid #d5c69e;
+  border-radius: 12px;
+  background: #fffdf5;
+  box-shadow: 7px 7px 0 #e0d1aa;
+  rotate: 7deg;
+}
+.site-emblem img {
+  width: 108px;
+  height: 108px;
+}
+.site-emblem span {
+  font-size: 0.55rem;
+  letter-spacing: 0.16em;
+  color: #9b854c;
+}
+.site-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  gap: 22px;
+  align-items: start;
+}
+.site-section-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  letter-spacing: 0.08em;
+  font-size: 0.68rem;
+  color: #78917b;
+}
+.site-repository {
+  position: relative;
+  border-color: #cfbfdc;
+  background: #fbf7fd;
+  padding-top: 30px;
+}
+.site-repository .site-section-label {
+  display: block;
+  color: #9682a2;
+  margin-top: 24px;
+}
+.site-repository-icon {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  color: #8c719c;
+  border: 1px solid #d7c7e1;
+  background: #f0e7f5;
+  border-radius: 15px;
+}
+.site-repository-name {
+  font:
+    0.72rem/1.6 ui-monospace,
+    monospace;
+  color: #8f7f96;
+  overflow-wrap: anywhere;
+  margin-bottom: 18px;
+}
+.site-repository .site-source {
+  background: #fffaf1;
+  font-size: 0.8rem;
+  width: 100%;
 }
 .site-source {
   margin: 12px 0 2px;
@@ -28,11 +139,19 @@
   gap: 16px;
   flex-wrap: wrap;
 }
+.site-activity {
+  border-top: 3px solid #99b69a;
+}
 .activity-today {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   color: #436d56;
+  padding: 10px 12px;
+  background: #eaf1e6;
+  border: 1px solid #d1dfca;
+  border-radius: 12px;
+  font-size: 0.74rem;
 }
 .activity-today strong {
   font-size: 1.6rem;
@@ -104,12 +223,62 @@
   height: 12px;
   border-radius: 3px;
 }
-.activity-explanation {
-  margin-bottom: 0;
+.activity-method {
+  margin-top: 24px;
+  border-top: 1px dashed #d7dfcf;
+  padding-top: 14px;
+}
+.activity-method summary {
+  cursor: pointer;
+  color: #8b967f;
+  font-size: 0.74rem;
+}
+.activity-method p {
+  margin: 12px 0 0;
+  font-size: 0.75rem;
+}
+@media (max-width: 1000px) {
+  .site-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 @media (max-width: 600px) {
   .site-card {
     padding: 20px 16px;
+  }
+  .site-intro {
+    gap: 16px;
+    align-items: flex-start;
+    padding: 24px 20px;
+  }
+  .site-intro p {
+    font-size: 0.82rem;
+    margin-bottom: 18px;
+  }
+  .site-formats {
+    gap: 6px;
+  }
+  .site-formats > span {
+    padding: 5px 8px;
+    font-size: 0.7rem;
+  }
+  .site-emblem {
+    width: 80px;
+    height: 104px;
+    margin-top: 16px;
+    box-shadow: 4px 4px 0 #e0d1aa;
+  }
+  .site-emblem img {
+    width: 62px;
+    height: 62px;
+  }
+  .site-emblem span {
+    font-size: 0.35rem;
+    letter-spacing: 0.02em;
+  }
+  .site-wordmark {
+    font-size: 0.55rem;
+    letter-spacing: 0.14em;
   }
   .activity-days {
     grid-template-columns: repeat(5, minmax(0, 1fr));

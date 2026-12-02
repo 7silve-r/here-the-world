@@ -47,9 +47,13 @@ test("通知隐藏收藏者并支持已读筛选与手机布局", async ({ page 
     .locator(".notification-card")
     .filter({ hasText: "有人收藏了你的作品" });
   await expect(bookmark.locator(".user-name")).toHaveCount(0);
-  await expect(
-    page.getByRole("link", { name: "站内通知，2 条未读", exact: true }),
-  ).toBeVisible();
+  await expect(page.locator(".notification-unread-summary strong")).toHaveText(
+    "2",
+  );
+  await page.screenshot({
+    path: info.outputPath("notifications-desktop.png"),
+    fullPage: true,
+  });
   await bookmark.getByRole("button", { name: "标为已读", exact: true }).click();
   await page.getByRole("button", { name: "未读通知", exact: true }).click();
   await expect(page.locator(".notification-card")).toHaveCount(1);
@@ -67,7 +71,7 @@ test("通知隐藏收藏者并支持已读筛选与手机布局", async ({ page 
   await expect(
     page.getByText("暂时没有未读通知。", { exact: true }),
   ).toBeVisible();
-  await expect(
-    page.getByRole("link", { name: "站内通知", exact: true }),
-  ).toBeVisible();
+  await expect(page.locator(".notification-unread-summary strong")).toHaveText(
+    "0",
+  );
 });

@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import { api } from "../api/client";
 import { Button, Empty, Loading, More, Notice, Page } from "../shared/ui";
 import { useAuth } from "../shared/hooks";
+import { ClipboardList, Send, SearchCheck, CheckCheck } from "lucide-react";
 import { ReportCard } from "./ReportCard";
 
 export default function Reports() {
@@ -22,7 +23,31 @@ export default function Reports() {
   });
   const rows = list.data?.pages.flatMap((page) => page.items) || [];
   return (
-    <Page title="我的举报">
+    <Page title="我的举报" eyebrow="MY REPORTS">
+      <section className="report-intro" aria-label="举报记录说明">
+        <div>
+          <span className="report-kicker">
+            <ClipboardList size={15} aria-hidden="true" /> 举报记录
+          </span>
+          <h2>查看处理进度</h2>
+          <p>已提交的举报与管理员的处理说明，都记录在这里。</p>
+          <ol className="report-flow" aria-label="举报处理流程">
+            <li>
+              <Send size={15} aria-hidden="true" /> 提交举报
+            </li>
+            <li>
+              <SearchCheck size={15} aria-hidden="true" /> 管理员核查
+            </li>
+            <li>
+              <CheckCheck size={15} aria-hidden="true" /> 查看结果
+            </li>
+          </ol>
+        </div>
+        <div className="report-folder" aria-hidden="true">
+          <ClipboardList size={64} strokeWidth={1.1} />
+          <span>✓</span>
+        </div>
+      </section>
       <form
         key={search.toString()}
         className="report-filter"

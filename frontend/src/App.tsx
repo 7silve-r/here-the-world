@@ -23,7 +23,7 @@ import { loadWorkPage, preparedWorkPage } from "./shared/cover-transition";
 import { AmbientDust } from "./shared/atmosphere";
 import { VisitTracker } from "./site/visits";
 import { pageTitle } from "./site/identity";
-import { NotificationBell } from "./notifications/NotificationBell";
+import { HomeAccountAction } from "./auth/HomeAccountAction";
 function PageLight() {
   return useLocation().pathname === "/" ? null : <AmbientDust backdrop />;
 }
@@ -33,7 +33,7 @@ function NavigationChrome() {
       <SkipLink />
       <NavigationToggle />
       <Navigation />
-      <NotificationBell />
+      <HomeAccountAction />
     </>
   );
 }

@@ -1,0 +1,70 @@
+.home-account {
+  position: fixed;
+  z-index: 50;
+  top: max(18px, env(safe-area-inset-top));
+  right: max(22px, env(safe-area-inset-right));
+  max-width: min(340px, calc(100vw - 90px));
+  text-align: right;
+}
+.home-account-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 6px 15px 6px 8px;
+  border: 2px solid #bc914f;
+  border-radius: 12px;
+  background: #fff4d8;
+  background-image: linear-gradient(135deg, #fff8df, #f6db9d);
+  color: #684821;
+  box-shadow:
+    0 3px 0 #c89b54,
+    0 6px 18px #5c421c1c;
+  font-size: 0.86rem;
+  font-weight: 650;
+  transition:
+    translate 150ms,
+    box-shadow 150ms;
+}
+.home-account-button:hover {
+  translate: 0 -2px;
+  box-shadow:
+    0 5px 0 #c89b54,
+    0 8px 20px #5c421c26;
+}
+.home-account-button:active {
+  translate: 0 2px;
+  box-shadow: 0 1px 0 #c89b54;
+}
+.home-account-button:disabled {
+  opacity: 1;
+  color: #806e51;
+  background: #f4e6c9;
+}
+.home-account-button .character-badge {
+  width: 30px;
+  height: 30px;
+}
+.home-account .notice {
+  background: #fff7ea;
+  text-align: left;
+  margin-top: 12px;
+}
+@media (max-width: 600px) {
+  .home-account {
+    top: 18px;
+    right: 16px;
+  }
+  .home-account-button {
+    min-height: 44px;
+    gap: 7px;
+    padding-right: 10px;
+    font-size: 0.8rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-account-button {
+    transition: none;
+  }
+}

@@ -1,4 +1,18 @@
 /* Character medallions decorate controls without changing their labels. */
+.navigation .nav-unread {
+  margin-left: auto;
+  padding: 2px 6px;
+  min-width: 22px;
+  border-radius: 7px;
+  background: #dcebd9;
+  border: 1px solid #adc5a7;
+  color: #4b6b48;
+  font: 11px/1.5 system-ui;
+  text-align: center;
+}
+.navigation .nav-links .nav-unread + svg.nav-function-icon {
+  margin-left: 0;
+}
 .character-badge {
   display: inline-flex;
   position: relative;
@@ -177,11 +191,6 @@
 }
 .navigation .nav-links a:is(:hover, :focus-visible) .character-badge {
   animation: party-token 420ms var(--ease-gallery);
-}
-.navigation .nav-foot {
-  padding-top: 8px;
-  margin-top: 10px;
-  border-top-style: dashed;
 }
 .navigation .navigation-wall-controls {
   padding-top: 10px;
