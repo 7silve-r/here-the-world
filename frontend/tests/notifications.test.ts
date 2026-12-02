@@ -81,6 +81,18 @@ it("hides bookmark identity, scopes recipients, and merges repeated likes", asyn
   expect(owner.user.id).not.toBe(actor.user.id);
 });
 
+it("matches backend pagination errors for notifications and search", async () => {
+  await login();
+  for (const limit of [0, -1, 51, 1.5]) {
+    await expect(
+      api("listNotifications", undefined, { query: { limit } }),
+    ).rejects.toMatchObject({ status: 400, code: "BAD_REQUEST" });
+    await expect(
+      api("searchWorks", undefined, { query: { limit } }),
+    ).rejects.toMatchObject({ status: 400, code: "BAD_REQUEST" });
+  }
+});
+
 it("routes replies to the target author and keeps unavailable targets explicit", async () => {
   await login();
   const work = await api("getWork", undefined, {
