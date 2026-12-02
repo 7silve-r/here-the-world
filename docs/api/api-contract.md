@@ -380,3 +380,10 @@ playback.mode=EXTERNAL 时 embedUrl=null，前端展示原平台打开按钮；E
 - `GET /system/activity` 公开返回 timezone、today、todayVisitors、days；days 恰好 30 项，包含今天并按日期升序，零访问日期补 0，不暴露访客标识。
 - 每个来源最多 120 次登记/分钟。统计独立浏览器的近似每日访问人数，不是 PV 或登录用户 DAU；不同设备、清除 Cookie 或同时首次打开多个无 Cookie 页面可能重复计数，也不声称过滤所有机器人。
 - 前端首次可见时上报，成功后当天不重复请求；重新聚焦或跨日时检查是否需要登记。网络失败时后续重试，不阻止浏览、登录或创作。关于本站展示近 30 天活跃度及源码链接。
+
+## 16. 公开作品搜索
+
+- `GET /works` 公开查询 PUBLISHED 作品，q 去除首尾空白后最多 100 个 Unicode code point，空 q 列出全部公开作品。kind 可选 TEXT/IMAGE/VIDEO/AUDIO/MUSIC_LINK。
+- 标题和正文采用不区分大小写的字面包含匹配，SQL 使用绑定参数和 LOCATE，不把 `%`、`_` 当作通配符；第一版没有相关性排序、分词或全文索引。
+- 按 publishedAt、id 降序，默认 24、最多 50 条，游标绑定 q、kind。切换条件重新开始分页；响应复用 WorkPage/WorkCard，互动状态按当前访客组装，草稿和失败/处理中的作品不公开。
+- `/search` 保留地址栏条件，导航提供搜索入口；索引 V6 优化公开作品的类型与时间排序，包含匹配仍可能扫描候选行，不承诺全文索引性能。
