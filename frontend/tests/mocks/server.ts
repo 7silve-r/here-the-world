@@ -649,7 +649,7 @@ function paginate<T>(db: Database, url: URL, list: T[], sessionId?: string) {
     cursor = url.searchParams.get("cursor"),
     limit = Number(url.searchParams.get("limit") || 24);
   if (!Number.isInteger(limit) || limit < 1 || limit > 50)
-    fail(422, "VALIDATION_FAILED", "分页数量需为 1–50");
+    fail(400, "BAD_REQUEST", "分页数量需为 1–50");
   let offset = 0;
   if (cursor) {
     const c = db.cursors[cursor];
