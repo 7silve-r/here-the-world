@@ -102,6 +102,16 @@
 | POST | `/admin/comments/{commentId}/delete` | 管理删除公开评论 | AdminReasonInput | Ack (200) | 必填 reason |
 | GET | `/admin/audit-logs` | 查询管理操作记录 | — | AdminAuditPage (200) | action、targetType、actorId、targetId、cursor、limit |
 
+## Reports
+
+| 方法 | 路径 | 用途 | 请求体 | 返回 | 额外要求 |
+| --- | --- | --- | --- | --- | --- |
+| POST | `/reports` | 举报公开内容 | ReportInput | Report (201) | Bearer、Idempotency-Key；限流；同目标单条待处理 |
+| GET | `/me/reports` | 本人举报历史 | — | ReportPage (200) | status、targetType、cursor、limit |
+| GET | `/me/reports/{reportId}` | 本人举报进度 | — | Report (200) | 其他用户统一 404 |
+| GET | `/admin/reports` | 管理举报列表 | — | ReportPage (200) | ADMIN；同分页过滤参数 |
+| PATCH | `/admin/reports/{reportId}` | 审核处理 | ReportReviewInput | Report (200) | ADMIN；删除作品要求 If-Match；仅 PENDING |
+
 ## Public search
 
 | 方法 | 路径 | 用途 | 请求体 | 返回 | 额外要求 |

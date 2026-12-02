@@ -129,6 +129,14 @@ CommentDeletion 由作者入口和 AdminContentService 共用，要求已有事�
 
 前端将评论功能独立到 works/Comments.tsx。CommentThread 只渲染一层回复列表，不递归组件；展开时才请求，先取 12 条，继续读取时使用独立游标。发送成功后刷新一级列表、当前作品和已展开回复；幂等意图包含回复目标，避免切换目标时复用上一条提交意图。一级删除始终确认，管理删除也说明会处理全部回复。
 
+## 举报流程
+
+V7 的 reports 保存举报人、目标标识、所属作品、原因、处理状态和结果。pending_key 为举报人/类型/目标摘要，待处理时非空且唯一；处理事务将其清空，利用唯一约束允许保留多条终态历史，同时约束最多一条待处理。目标没有外键，物理删除后仍可查看处理记录；预览始终读取当前公开内容。
+
+ReportService 在作品锁内复查目标并插入，Controller 沿用请求幂等与来源/账号限流。本人查询限制 reporter_id；管理员列表通过 AdminAccess 核验身份。AdminReportService 按 10:user→20:work 获取锁，在锁内重新核验管理员、举报状态及目标，复用 AdminContentService 删除，并以 status=PENDING 的条件 UPDATE 完成处理。删除、状态、pendingKey 释放及全部审计共用事务，审计失败全部回滚。
+
+DELETE、DISMISS、CLOSE 分别表达删除并处理、驳回、目标不可用时结案；并发重复处理返回冲突，过期作品版本仍返回 412。前端不会静默重试删除，而是刷新后要求管理员重新确认。举报原因与处理说明作为文本渲染，前台只能查看自己的记录。
+
 ## 每日访客
 
 V5 新增 daily_visits，联合主键为 visit_date、visitor_hash。SiteActivityService 验证 purpose=site-visitor 的签名 Cookie 后，按北京时间获取日期，将日期与随机浏览器标识一起做 HMAC 摘要；数据库只保留摘要。原始访客标识、IP、页面路径和账号关系不入表，统计 Cookie 也不具备登录权限。
