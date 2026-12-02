@@ -2,7 +2,7 @@
 
 版本：`1.2.0`。基础路径 `/api/v1`。以下描述当前实现的接口。字段定义以 [OpenAPI](./openapi.json) 为准，业务语义见 [接口约定](./api-contract.md)。
 
-47 个 JSON 业务接口的成功响应统一包裹 `{ data, requestId }`，下表返回类型指 `data`。2 个媒体读取入口直接返回文件或响应头。可匿名业务接口支持 Bearer，以返回当前用户互动状态。
+59 个 JSON 业务接口的成功响应统一包裹 `{ data, requestId }`，下表返回类型指 `data`。2 个媒体读取入口直接返回文件或响应头。可匿名业务接口支持 Bearer，以返回当前用户互动状态。
 
 ## System
 
@@ -111,6 +111,17 @@
 | GET | `/me/reports/{reportId}` | 本人举报进度 | — | Report (200) | 其他用户统一 404 |
 | GET | `/admin/reports` | 管理举报列表 | — | ReportPage (200) | ADMIN；同分页过滤参数 |
 | PATCH | `/admin/reports/{reportId}` | 审核处理 | ReportReviewInput | Report (200) | ADMIN；删除作品要求 If-Match；仅 PENDING |
+
+## Notifications
+
+所有通知接口仅操作当前登录用户的数据；不可用目标保留通知但禁用跳转。
+
+| 方法 | 路径 | 用途 | 请求体 | 返回 | 额外要求 |
+| --- | --- | --- | --- | --- | --- |
+| GET | `/notifications` | 本人通知列表 | — | NotificationPage (200) | status=ALL/UNREAD、cursor、limit |
+| GET | `/notifications/unread-count` | 未读数 | — | NotificationCount (200) | 只统计当前收件人 |
+| PUT | `/notifications/{notificationId}/read` | 单条已读 | — | Ack (200) | 他人或不存在的通知统一 404；重复调用保留首次时间 |
+| PUT | `/notifications/read-all` | 全部已读 | — | Ack (200) | 仅更新执行时当前用户的未读记录 |
 
 ## Public search
 
