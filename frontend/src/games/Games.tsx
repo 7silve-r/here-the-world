@@ -48,6 +48,29 @@ export default function Games() {
           </div>
           <CharacterBadge character="sora" className="game-tile-character" />
         </Link>
+        <Link
+          to="/games/tetris"
+          className="game-tile"
+          aria-label="单机俄罗斯方块，开始游戏"
+        >
+          <div className="game-tetris-art" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+            <i />
+            <i />
+            <i />
+          </div>
+          <div className="game-tile-copy">
+            <span className="game-kicker">单机 · 10 × 20</span>
+            <h2>俄罗斯方块</h2>
+            <p>移动、旋转，填满一行。</p>
+            <span className="game-open">
+              开始游戏 <ArrowUpRight size={16} />
+            </span>
+          </div>
+          <CharacterBadge character="hime" className="game-tile-character" />
+        </Link>
       </div>
     </Page>
   );

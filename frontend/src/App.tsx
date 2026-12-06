@@ -50,6 +50,7 @@ const Settings = lazy(() => import("./settings/Settings"));
 const About = lazy(() => import("./site/About"));
 const Games = lazy(() => import("./games/Games"));
 const Snake = lazy(() => import("./games/snake/Snake"));
+const Tetris = lazy(() => import("./games/tetris/Tetris"));
 const GomokuLobby = lazy(() => import("./games/GomokuLobby"));
 const GomokuRoom = lazy(() => import("./games/GomokuRoom"));
 const Search = lazy(() => import("./search/Search"));
@@ -143,6 +144,7 @@ export default function App() {
                     <Route path="/about" element={<About />} />
                     <Route path="/games" element={<Games />} />
                     <Route path="/games/snake" element={<Snake />} />
+                    <Route path="/games/tetris" element={<Tetris />} />
                     <Route
                       path="/games/gomoku"
                       element={
