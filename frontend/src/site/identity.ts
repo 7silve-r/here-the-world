@@ -19,6 +19,8 @@ const titles: Record<string, string> = {
   "/settings": "设置",
   "/about": "关于本站",
   "/search": "搜索作品",
+  "/games": "小游戏",
+  "/games/gomoku": "五子棋",
   "/admin": "管理后台",
   "/admin/users": "用户管理",
   "/admin/works": "作品管理",
@@ -31,6 +33,7 @@ export function pageTitle(pathname: string) {
   const path = pathname.replace(/\/+$/, "") || "/";
   const title =
     titles[path] ||
+    (/^\/games\/gomoku\/[^/]+$/.test(path) ? "五子棋对局" : undefined) ||
     (/^\/works\/[^/]+$/.test(path) ? "作品详情" : undefined) ||
     (/^\/users\/[^/]+$/.test(path) ? "个人主页" : undefined) ||
     (/^\/publish\/[^/]+$/.test(path) ? "编辑作品" : undefined) ||

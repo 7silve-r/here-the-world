@@ -2,7 +2,7 @@
   "openapi": "3.1.1",
   "info": {
     "title": "Here the World — Shared API Contract",
-    "version": "1.6.0",
+    "version": "1.7.0",
     "description": "Shared contract for the implemented API. Business rules: api-contract.md. Responses use envelopes; IDs are opaque strings. Unknown request fields are rejected. Public reads with an invalid bearer token return 401. Administrative endpoints require a current ADMIN account."
   },
   "servers": [
@@ -5871,6 +5871,666 @@
           }
         }
       }
+    },
+    "/games/gomoku/rooms/current": {
+      "get": {
+        "operationId": "getCurrentGomoku",
+        "tags": [
+          "Games"
+        ],
+        "summary": "读取自己的当前棋局",
+        "description": "登录用户的线上双人五子棋；完整规则与实时协议见 api-contract.md。",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "maxLength": 100
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/GomokuCurrent"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "maxLength": 100
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "requestId"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Non-2xx error; see shared status/code mapping. No data envelope.",
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "maxLength": 100
+                }
+              },
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "description": "Seconds; supplied on rate limiting or retryable service unavailability."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/games/gomoku/quick": {
+      "post": {
+        "operationId": "quickGomoku",
+        "tags": [
+          "Games"
+        ],
+        "summary": "快速加入公开双人棋局",
+        "description": "登录用户的线上双人五子棋；完整规则与实时协议见 api-contract.md。",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "maxLength": 100
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/GomokuRoom"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "maxLength": 100
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "requestId"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Non-2xx error; see shared status/code mapping. No data envelope.",
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "maxLength": 100
+                }
+              },
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "description": "Seconds; supplied on rate limiting or retryable service unavailability."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/games/gomoku/rooms": {
+      "post": {
+        "operationId": "createGomokuRoom",
+        "tags": [
+          "Games"
+        ],
+        "summary": "创建邀请棋局",
+        "description": "登录用户的线上双人五子棋；完整规则与实时协议见 api-contract.md。",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "maxLength": 100
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/GomokuRoom"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "maxLength": 100
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "requestId"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Non-2xx error; see shared status/code mapping. No data envelope.",
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "maxLength": 100
+                }
+              },
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "description": "Seconds; supplied on rate limiting or retryable service unavailability."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/games/gomoku/join": {
+      "post": {
+        "operationId": "joinGomokuRoom",
+        "tags": [
+          "Games"
+        ],
+        "summary": "使用房间码加入邀请棋局",
+        "description": "登录用户的线上双人五子棋；完整规则与实时协议见 api-contract.md。",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "maxLength": 100
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/GomokuRoom"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "maxLength": 100
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "requestId"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Non-2xx error; see shared status/code mapping. No data envelope.",
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "maxLength": 100
+                }
+              },
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "description": "Seconds; supplied on rate limiting or retryable service unavailability."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GomokuJoinInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/games/gomoku/rooms/{roomId}": {
+      "get": {
+        "operationId": "getGomokuRoom",
+        "tags": [
+          "Games"
+        ],
+        "summary": "读取完整棋局快照",
+        "description": "登录用户的线上双人五子棋；完整规则与实时协议见 api-contract.md。",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "maxLength": 100
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/GomokuRoom"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "maxLength": 100
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "requestId"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Non-2xx error; see shared status/code mapping. No data envelope.",
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "maxLength": 100
+                }
+              },
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "description": "Seconds; supplied on rate limiting or retryable service unavailability."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "roomId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        ]
+      }
+    },
+    "/games/gomoku/rooms/{roomId}/moves": {
+      "post": {
+        "operationId": "placeGomokuMove",
+        "tags": [
+          "Games"
+        ],
+        "summary": "校验版本并落子",
+        "description": "登录用户的线上双人五子棋；完整规则与实时协议见 api-contract.md。",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "maxLength": 100
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/GomokuRoom"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "maxLength": 100
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "requestId"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Non-2xx error; see shared status/code mapping. No data envelope.",
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "maxLength": 100
+                }
+              },
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "description": "Seconds; supplied on rate limiting or retryable service unavailability."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "roomId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GomokuMoveInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/games/gomoku/rooms/{roomId}/leave": {
+      "post": {
+        "operationId": "leaveGomokuRoom",
+        "tags": [
+          "Games"
+        ],
+        "summary": "取消等待或认输退出",
+        "description": "登录用户的线上双人五子棋；完整规则与实时协议见 api-contract.md。",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "maxLength": 100
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/GomokuRoom"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "maxLength": 100
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "requestId"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Non-2xx error; see shared status/code mapping. No data envelope.",
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "maxLength": 100
+                }
+              },
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "description": "Seconds; supplied on rate limiting or retryable service unavailability."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "roomId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        ]
+      }
+    },
+    "/games/gomoku/rooms/{roomId}/connection": {
+      "post": {
+        "operationId": "connectGomokuRoom",
+        "tags": [
+          "Games"
+        ],
+        "summary": "签发短期实时连接票据",
+        "description": "登录用户的线上双人五子棋；完整规则与实时协议见 api-contract.md。",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "maxLength": 100
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/GomokuConnection"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "maxLength": 100
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "requestId"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Non-2xx error; see shared status/code mapping. No data envelope.",
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "maxLength": 100
+                }
+              },
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "description": "Seconds; supplied on rate limiting or retryable service unavailability."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "roomId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -8261,6 +8921,318 @@
         },
         "required": [
           "count"
+        ]
+      },
+      "GomokuPlayer": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "username": {
+            "type": "string",
+            "maxLength": 24,
+            "minLength": 3,
+            "pattern": "^[a-z0-9_]{3,24}$"
+          },
+          "displayName": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1
+          },
+          "role": {
+            "$ref": "#/components/schemas/UserRole"
+          }
+        },
+        "required": [
+          "id",
+          "username",
+          "displayName",
+          "role"
+        ]
+      },
+      "GomokuCell": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "row": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 14
+          },
+          "column": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 14
+          }
+        },
+        "required": [
+          "row",
+          "column"
+        ]
+      },
+      "GomokuMove": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "number": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 225
+          },
+          "row": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 14
+          },
+          "column": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 14
+          },
+          "stone": {
+            "type": "string",
+            "enum": [
+              "BLACK",
+              "WHITE"
+            ]
+          }
+        },
+        "required": [
+          "number",
+          "row",
+          "column",
+          "stone"
+        ]
+      },
+      "GomokuRoom": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "PUBLIC",
+              "INVITE"
+            ]
+          },
+          "inviteCode": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 16,
+                "maxLength": 16
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "WAITING",
+              "PLAYING",
+              "FINISHED",
+              "CANCELLED"
+            ]
+          },
+          "black": {
+            "$ref": "#/components/schemas/GomokuPlayer"
+          },
+          "white": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GomokuPlayer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "yourStone": {
+            "type": "string",
+            "enum": [
+              "BLACK",
+              "WHITE"
+            ]
+          },
+          "turn": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "BLACK",
+                  "WHITE"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "winnerId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "endReason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "FIVE",
+                  "DRAW",
+                  "RESIGNED",
+                  "CANCELLED",
+                  "WAIT_EXPIRED",
+                  "ABANDONED"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "deadlineAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "moves": {
+            "type": "array",
+            "maxItems": 225,
+            "items": {
+              "$ref": "#/components/schemas/GomokuMove"
+            }
+          },
+          "winningLine": {
+            "type": "array",
+            "maxItems": 15,
+            "items": {
+              "$ref": "#/components/schemas/GomokuCell"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "visibility",
+          "inviteCode",
+          "status",
+          "black",
+          "white",
+          "yourStone",
+          "turn",
+          "winnerId",
+          "endReason",
+          "version",
+          "deadlineAt",
+          "moves",
+          "winningLine"
+        ]
+      },
+      "GomokuCurrent": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "room": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GomokuRoom"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "room"
+        ]
+      },
+      "GomokuJoinInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
+      "GomokuMoveInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "row": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 14
+          },
+          "column": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 14
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "requestId": {
+            "type": "string",
+            "minLength": 36,
+            "maxLength": 36
+          }
+        },
+        "required": [
+          "row",
+          "column",
+          "version",
+          "requestId"
+        ]
+      },
+      "GomokuConnection": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "ticket": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096
+          },
+          "expiresIn": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 60
+          }
+        },
+        "required": [
+          "ticket",
+          "expiresIn"
         ]
       }
     },

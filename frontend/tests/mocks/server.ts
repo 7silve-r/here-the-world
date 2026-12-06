@@ -12,6 +12,7 @@ import {
   seedWorks,
 } from "./seed";
 import { blobUrl, storeBlob } from "./blob-store";
+import { gomokuMock, type MockGame } from "./gomoku";
 
 type Account = {
   status?: T.AccountStatus;
@@ -35,6 +36,7 @@ type Upload = {
   fail: boolean;
 };
 type Database = {
+  games?: MockGame[];
   notifications?: Array<
     Omit<T.Notification, "actor" | "workTitle" | "targetAvailable"> & {
       recipientId: string;
@@ -804,6 +806,25 @@ async function dispatchMock(
     }
     let data: unknown;
     switch (op.operationId) {
+      case "getCurrentGomoku":
+      case "quickGomoku":
+      case "createGomokuRoom":
+      case "joinGomokuRoom":
+      case "getGomokuRoom":
+      case "placeGomokuMove":
+      case "leaveGomokuRoom":
+      case "connectGomokuRoom": {
+        const user = requiredAccount(db, request).user;
+        data = gomokuMock(
+          (db.games ||= []),
+          op.operationId,
+          user,
+          params.roomId,
+          b,
+          fail,
+        );
+        break;
+      }
       case "createReport": {
         const a = requiredAccount(db, request);
         const reason = b.reason.trim();

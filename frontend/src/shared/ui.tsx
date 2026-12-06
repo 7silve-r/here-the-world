@@ -32,6 +32,7 @@ import {
   Flag,
   Info,
   Search,
+  Gamepad2,
 } from "lucide-react";
 import type { WorkCard } from "../api/generated";
 import { api, ApiError, refreshSession } from "../api/client";
@@ -350,6 +351,7 @@ export function Navigation() {
     ["/me/bookmarks", "我的收藏", Star, "hime"],
     ["/notifications", "站内通知", Bell, "fernet"],
     ["/me/reports", "我的举报", Flag, "yuki"],
+    ["/games", "小游戏", Gamepad2, "tomomo"],
     ["/settings", "设置", Settings, "suguri"],
     ["/about", "关于本站", Info, "sora"],
   ] as const;

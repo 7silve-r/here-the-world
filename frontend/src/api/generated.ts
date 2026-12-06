@@ -1,4 +1,4 @@
-// Generated from docs/api/openapi.json (1.6.0). DO NOT EDIT.
+// Generated from docs/api/openapi.json (1.7.0). DO NOT EDIT.
 export type Error = { "code": string; "message": string; "requestId": string; "details": Array<{ "field": string | null; "reason": string; "message": string }> };
 export type Ack = { "success": true };
 export type MessageAccepted = { "accepted": true; "resendAfterSeconds": number };
@@ -61,6 +61,14 @@ export type NotificationType = "LIKE" | "BOOKMARK" | "COMMENT" | "REPLY" | "REPO
 export type Notification = { "id": string; "type": NotificationType; "actor": PublicUser | null; "workId": string | null; "commentId": string | null; "reportId": string | null; "workTitle": string | null; "targetAvailable": boolean; "createdAt": string; "readAt": string | null };
 export type NotificationPage = { "items": Array<Notification>; "nextCursor": string | null; "hasMore": boolean };
 export type NotificationCount = { "count": number };
+export type GomokuPlayer = { "id": string; "username": string; "displayName": string; "role": UserRole };
+export type GomokuCell = { "row": number; "column": number };
+export type GomokuMove = { "number": number; "row": number; "column": number; "stone": "BLACK" | "WHITE" };
+export type GomokuRoom = { "id": string; "visibility": "PUBLIC" | "INVITE"; "inviteCode": string | null; "status": "WAITING" | "PLAYING" | "FINISHED" | "CANCELLED"; "black": GomokuPlayer; "white": GomokuPlayer | null; "yourStone": "BLACK" | "WHITE"; "turn": "BLACK" | "WHITE" | null; "winnerId": string | null; "endReason": "FIVE" | "DRAW" | "RESIGNED" | "CANCELLED" | "WAIT_EXPIRED" | "ABANDONED" | null; "version": number; "deadlineAt": string; "moves": Array<GomokuMove>; "winningLine": Array<GomokuCell> };
+export type GomokuCurrent = { "room": GomokuRoom | null };
+export type GomokuJoinInput = { "code": string };
+export type GomokuMoveInput = { "row": number; "column": number; "version": number; "requestId": string };
+export type GomokuConnection = { "ticket": string; "expiresIn": number };
 export interface Operations {
 getCapabilities: { method: "GET"; path: "/system/capabilities"; input: undefined; output: Capabilities };
 getCsrf: { method: "GET"; path: "/auth/csrf"; input: undefined; output: Csrf };
@@ -121,6 +129,14 @@ listNotifications: { method: "GET"; path: "/notifications"; input: undefined; ou
 getUnreadCount: { method: "GET"; path: "/notifications/unread-count"; input: undefined; output: NotificationCount };
 readNotification: { method: "PUT"; path: "/notifications/{notificationId}/read"; input: undefined; output: Ack };
 readAllNotifications: { method: "PUT"; path: "/notifications/read-all"; input: undefined; output: Ack };
+getCurrentGomoku: { method: "GET"; path: "/games/gomoku/rooms/current"; input: undefined; output: GomokuCurrent };
+quickGomoku: { method: "POST"; path: "/games/gomoku/quick"; input: undefined; output: GomokuRoom };
+createGomokuRoom: { method: "POST"; path: "/games/gomoku/rooms"; input: undefined; output: GomokuRoom };
+joinGomokuRoom: { method: "POST"; path: "/games/gomoku/join"; input: GomokuJoinInput; output: GomokuRoom };
+getGomokuRoom: { method: "GET"; path: "/games/gomoku/rooms/{roomId}"; input: undefined; output: GomokuRoom };
+placeGomokuMove: { method: "POST"; path: "/games/gomoku/rooms/{roomId}/moves"; input: GomokuMoveInput; output: GomokuRoom };
+leaveGomokuRoom: { method: "POST"; path: "/games/gomoku/rooms/{roomId}/leave"; input: undefined; output: GomokuRoom };
+connectGomokuRoom: { method: "POST"; path: "/games/gomoku/rooms/{roomId}/connection"; input: undefined; output: GomokuConnection };
 }
 export const endpoints = {
   "getCapabilities": {
@@ -358,5 +374,37 @@ export const endpoints = {
   "readAllNotifications": {
     "path": "/notifications/read-all",
     "method": "PUT"
+  },
+  "getCurrentGomoku": {
+    "path": "/games/gomoku/rooms/current",
+    "method": "GET"
+  },
+  "quickGomoku": {
+    "path": "/games/gomoku/quick",
+    "method": "POST"
+  },
+  "createGomokuRoom": {
+    "path": "/games/gomoku/rooms",
+    "method": "POST"
+  },
+  "joinGomokuRoom": {
+    "path": "/games/gomoku/join",
+    "method": "POST"
+  },
+  "getGomokuRoom": {
+    "path": "/games/gomoku/rooms/{roomId}",
+    "method": "GET"
+  },
+  "placeGomokuMove": {
+    "path": "/games/gomoku/rooms/{roomId}/moves",
+    "method": "POST"
+  },
+  "leaveGomokuRoom": {
+    "path": "/games/gomoku/rooms/{roomId}/leave",
+    "method": "POST"
+  },
+  "connectGomokuRoom": {
+    "path": "/games/gomoku/rooms/{roomId}/connection",
+    "method": "POST"
   }
 } as const;

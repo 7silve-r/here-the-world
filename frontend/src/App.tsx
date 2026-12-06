@@ -48,6 +48,9 @@ const Lists = lazy(() => import("./profile/Lists"));
 const Publish = lazy(() => import("./publishing/Publish"));
 const Settings = lazy(() => import("./settings/Settings"));
 const About = lazy(() => import("./site/About"));
+const Games = lazy(() => import("./games/Games"));
+const GomokuLobby = lazy(() => import("./games/GomokuLobby"));
+const GomokuRoom = lazy(() => import("./games/GomokuRoom"));
 const Search = lazy(() => import("./search/Search"));
 const Reports = lazy(() => import("./reports/Reports"));
 const Notifications = lazy(() => import("./notifications/Notifications"));
@@ -137,6 +140,23 @@ export default function App() {
                     />
                     <Route path="/settings" element={<Settings />} />
                     <Route path="/about" element={<About />} />
+                    <Route path="/games" element={<Games />} />
+                    <Route
+                      path="/games/gomoku"
+                      element={
+                        <Protected>
+                          <GomokuLobby />
+                        </Protected>
+                      }
+                    />
+                    <Route
+                      path="/games/gomoku/:roomId"
+                      element={
+                        <Protected>
+                          <GomokuRoom />
+                        </Protected>
+                      }
+                    />
                     <Route path="/search" element={<Search />} />
                     <Route
                       path="/notifications"

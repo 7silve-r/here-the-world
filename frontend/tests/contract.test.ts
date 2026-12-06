@@ -677,6 +677,44 @@ describe("OpenAPI validated mutable mock", () => {
     );
     expect((await request("/notifications/read-all", "PUT")).status).toBe(200);
   });
+  it("plays invitation and public gomoku through the shared contract", async () => {
+    await login();
+    expect(
+      (await request("/games/gomoku/rooms/current")).json.data.room,
+    ).toBeNull();
+    const room = (await request("/games/gomoku/rooms", "POST")).json.data;
+    expect((await request(`/games/gomoku/rooms/${room.id}`)).status).toBe(200);
+    expect(
+      (await request(`/games/gomoku/rooms/${room.id}/connection`, "POST"))
+        .status,
+    ).toBe(200);
+    await login("admin@example.com");
+    const joined = await request("/games/gomoku/join", "POST", {
+      code: room.inviteCode,
+    });
+    expect(joined.status).toBe(200);
+    await login();
+    const input = {
+      row: 7,
+      column: 7,
+      version: joined.json.data.version,
+      requestId: crypto.randomUUID(),
+    };
+    expect(
+      (await request(`/games/gomoku/rooms/${room.id}/moves`, "POST", input))
+        .json.data.moves,
+    ).toHaveLength(1);
+    expect(
+      (await request(`/games/gomoku/rooms/${room.id}/moves`, "POST", input))
+        .json.data.moves,
+    ).toHaveLength(1);
+    expect(
+      (await request(`/games/gomoku/rooms/${room.id}/leave`, "POST")).status,
+    ).toBe(200);
+    const quick = await request("/games/gomoku/quick", "POST");
+    expect(quick.status).toBe(200);
+    await request(`/games/gomoku/rooms/${quick.json.data.id}/leave`, "POST");
+  });
   it("exercises every declared JSON operation", () => {
     expect([...covered].sort()).toEqual(
       operations.map((entry) => entry.operation.operationId).sort(),
