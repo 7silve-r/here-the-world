@@ -50,6 +50,8 @@ public class SecurityConfig {
                                         .permitAll()
                                         .requestMatchers("/api/v1/admin/**")
                                         .hasRole("ADMIN")
+                                        .requestMatchers(HttpMethod.GET, "/api/v1/games/gomoku/socket")
+                                        .permitAll()
                                         .requestMatchers("/api/v1/auth/change-password")
                                         .authenticated()
                                         .requestMatchers("/api/v1/media/private/**")
