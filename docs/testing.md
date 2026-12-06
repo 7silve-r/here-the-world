@@ -183,6 +183,10 @@ SearchTest 校验公开可见性、字面包含匹配和过滤游标；ReportTes
 
 ReportConcurrencyIT 在两套后端上下文竞争提交和审核；NotificationConcurrencyIT 验证重复点赞只生成一次通知，以及全部已读与新评论并发后的结果。浏览器隔离夹具覆盖搜索筛选、举报处理、通知已读与手机布局；business.e2e.ts 通过真实账号、数据库和邮件串联搜索、举报及跨账号评论回复通知。
 
+## 单机小游戏验收
+
+`snake.test.ts`、`tetris.test.ts` 以独立状态验证规则边界；不通过前端 Mock 替代游戏引擎。浏览器用例覆盖匿名入口、键盘输入、暂停/重开、失焦和规则展开暂停、手机按钮，以及本地最高分跨刷新恢复。游戏场地分别为 20×20 与 10×20 可见格，像素尺寸随屏幕适配。UI 测试仍采用隔离站点数据，单机游戏逻辑无需登录、WebSocket 或业务 API。
+
 ## 线上五子棋验收
 
 GomokuRulesTest 覆盖四个方向、边缘、断点及超过五连；GomokuTest 通过真实 Mapper 与事务覆盖公开/邀请隔离、单账号活动棋局、满员与非成员拒绝、回合、版本、空位、UUID 重放、获胜、认输、到期清理及同时抢座/落子。GomokuSocketTest 使用随机本机端口和真实 JDK WebSocket 客户端，验证握手、事务提交后的更新通知、心跳、会话撤销、无效/过期票据与错误 Origin。GomokuConcurrencyIT 在专门的 MySQL 测试库中以两套后端实例竞争匹配、抢座和重复落子，沿用 mysql-tests profile，不连接开发数据库。
