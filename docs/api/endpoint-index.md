@@ -2,7 +2,7 @@
 
 版本：`1.2.0`。基础路径 `/api/v1`。以下描述当前实现的接口。字段定义以 [OpenAPI](./openapi.json) 为准，业务语义见 [接口约定](./api-contract.md)。
 
-59 个 JSON 业务接口的成功响应统一包裹 `{ data, requestId }`，下表返回类型指 `data`。2 个媒体读取入口直接返回文件或响应头。可匿名业务接口支持 Bearer，以返回当前用户互动状态。
+67 个 JSON 业务接口的成功响应统一包裹 `{ data, requestId }`，下表返回类型指 `data`。2 个媒体读取入口直接返回文件或响应头。可匿名业务接口支持 Bearer，以返回当前用户互动状态。
 
 ## System
 
@@ -135,3 +135,20 @@
 | --- | --- | --- | --- | --- | --- |
 | POST | `/system/visits` | 登记今日浏览器访客 | — | VisitAccepted (200) | 允许的 Origin；credentials: include；访客 Cookie；120 次/来源/分钟 |
 | GET | `/system/activity` | 读取最近 30 天访问活跃度 | — | SiteActivity (200) | 公开聚合；北京时间；无访问日期补 0 |
+
+## Online Gomoku
+
+以下路径均要求 Bearer 登录；返回类型指 data。
+
+| 方法 | 路径 | 用途 | 请求体 | 返回 |
+| --- | --- | --- | --- | --- |
+| GET | /games/gomoku/rooms/current | 当前未结束且未过期棋局 | — | GomokuCurrent |
+| POST | /games/gomoku/quick | 快速加入公开房间 | — | GomokuRoom |
+| POST | /games/gomoku/rooms | 创建邀请房间 | — | GomokuRoom |
+| POST | /games/gomoku/join | 使用邀请房间码加入 | GomokuJoinInput | GomokuRoom |
+| GET | /games/gomoku/rooms/{roomId} | 读取成员棋局快照 | — | GomokuRoom |
+| POST | /games/gomoku/rooms/{roomId}/moves | 带版本和 UUID 落子 | GomokuMoveInput | GomokuRoom |
+| POST | /games/gomoku/rooms/{roomId}/leave | 取消等待或认输 | — | GomokuRoom |
+| POST | /games/gomoku/rooms/{roomId}/connection | 签发实时连接票据 | — | GomokuConnection |
+
+WebSocket 升级入口 /games/gomoku/socket 不返回业务 JSON，鉴权、子协议与事件见接口约定。

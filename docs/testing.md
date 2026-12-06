@@ -51,7 +51,7 @@ npm run check:api
 npm run check:backend
 ```
 
-`ApiContractTest` 比较共享与后端 OpenAPI，真实调用 Controller，导出 `backend/app/target/contract-responses.json`。Node 脚本用 Ajv 2020 验证响应，并要求 59 个 JSON operationId 都有成功样本；错误响应按契约的具体状态或 `default` 校验。ETag 同时与响应版本核对。
+`ApiContractTest` 比较共享与后端 OpenAPI，真实调用 Controller，导出 `backend/app/target/contract-responses.json`。Node 脚本用 Ajv 2020 验证响应，并要求 67 个 JSON operationId 都有成功样本；错误响应按契约的具体状态或 `default` 校验。ETag 同时与响应版本核对。
 
 媒体 GET/HEAD、206/416、304、Cookie 和二进制 PUT 由 `MediaReadTest`、`UploadTest` 验证，文件字节不套 JSON data 包裹。OpenAPI 修改后同时更新后端资源副本，再运行 `npm run generate:api`；生成类型不能作为契约源修改。
 
@@ -155,7 +155,7 @@ Mockito 的测试 Java agent 已在 app 的 Surefire 配置中使用受 Spring B
 
 `AdminAccessTest` 覆盖角色实时核验、普通注册不能提权、管理员照常创作互动；`AdminUserTest` 覆盖查询分页、封禁与解封、撤销访问/刷新/媒体会话、管理员保护、原因校验及审计失败回滚。`AdminContentTest` 覆盖公开内容查询、作者入口与管理入口权限区分、If-Match、关联物理删除、私有草稿隔离及删除事务回滚。`AdminAuditTest` 覆盖记录权限、过滤、同时间分页和删除后记录保留。
 
-`AdminMigrationTest` 从 V1 数据库升级至 V8，检查旧用户/会话和 V1 checksum 保持不变。`ApiContractTest` 调用全部 59 个 JSON 接口并导出真实响应，包含管理页面依赖的列表和变更结果。前端的 `tests/admin.test.ts` 与 `tests/browser/admin.ui.ts` 使用隔离夹具验证管理入口、身份徽标、确认弹窗、封禁解封、删除、记录筛选、移动布局和原因文本转义。
+`AdminMigrationTest` 从 V1 数据库升级至 V9，检查旧用户/会话和 V1 checksum 保持不变。`ApiContractTest` 调用全部 67 个 JSON 接口并导出真实响应，包含管理页面依赖的列表和变更结果。前端的 `tests/admin.test.ts` 与 `tests/browser/admin.ui.ts` 使用隔离夹具验证管理入口、身份徽标、确认弹窗、封禁解封、删除、记录筛选、移动布局和原因文本转义。
 
 测试中的管理员通过夹具显式设置 role，不开放生产提权接口。测试凭据仅用于临时数据库；不连接开发者或服务器上的实际数据。
 
@@ -182,3 +182,9 @@ Mockito 的测试 Java agent 已在 app 的 Surefire 配置中使用受 Spring B
 SearchTest 校验公开可见性、字面包含匹配和过滤游标；ReportTest 校验本人权限、重复提交、删除/驳回/结案及审计失败回滚；NotificationTest 校验定向收件、匿名收藏、十分钟合并、已读权限及通知失败时来源业务回滚。原有迁移测试同时验证旧数据和旧版本校验和保留。
 
 ReportConcurrencyIT 在两套后端上下文竞争提交和审核；NotificationConcurrencyIT 验证重复点赞只生成一次通知，以及全部已读与新评论并发后的结果。浏览器隔离夹具覆盖搜索筛选、举报处理、通知已读与手机布局；business.e2e.ts 通过真实账号、数据库和邮件串联搜索、举报及跨账号评论回复通知。
+
+## 线上五子棋验收
+
+GomokuRulesTest 覆盖四个方向、边缘、断点及超过五连；GomokuTest 通过真实 Mapper 与事务覆盖公开/邀请隔离、单账号活动棋局、满员与非成员拒绝、回合、版本、空位、UUID 重放、获胜、认输、到期清理及同时抢座/落子。GomokuSocketTest 使用随机本机端口和真实 JDK WebSocket 客户端，验证握手、事务提交后的更新通知、心跳、会话撤销、无效/过期票据与错误 Origin。GomokuConcurrencyIT 在专门的 MySQL 测试库中以两套后端实例竞争匹配、抢座和重复落子，沿用 mysql-tests profile，不连接开发数据库。
+
+共享契约新增 8 个 JSON 操作，ApiContractTest 和有状态 Mock 契约测试均提供成功样本；生产入口仍只连接真实后端。gomoku.ui.ts 验证游戏入口、登录返回、房间码、刷新恢复、退出和 390px 布局；gomoku.e2e.ts 使用两个独立浏览器账号串联邀请、WebSocket 实时同步、离线恢复、五连胜负、公开匹配与认输，保存桌面和手机截图。

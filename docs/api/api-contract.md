@@ -1,6 +1,6 @@
 # Here the World：前后端共同接口约定
 
-版本：`1.6.0`；整理日期：2026-12-02。此文档是前后端共同开发基线，包含 59 个 JSON 业务接口及 2 个媒体读取入口。媒体读取入口同时支持 GET 和 HEAD。具体实现进度以对应后端代码为准。
+版本：`1.7.0`；整理日期：2026-12-06。此文档是前后端共同开发基线，包含 67 个 JSON 业务接口及 2 个媒体读取入口。媒体读取入口同时支持 GET 和 HEAD。具体实现进度以对应后端代码为准。
 
 - [接口索引](./endpoint-index.md)：按模块列出方法、路径、身份、请求体、响应类型。
 - [OpenAPI 3.1.1](./openapi.json)：字段、必填项、枚举、路径和状态码的机器可读契约。
@@ -405,3 +405,15 @@ playback.mode=EXTERNAL 时 embedUrl=null，前端展示原平台打开按钮；E
 - Notification 的 actor 为当前公开用户资料；BOOKMARK 必须为 null，响应不携带收藏者 ID 或姓名。举报结果也以 actor=null 的系统通知展示。workId、commentId、reportId 用于定位业务，workTitle 只在目标当前公开且可用时返回。
 - `targetAvailable` 依据当前公开作品、评论或本人举报重新判断；删除目标后仍可显示历史事件，但标题清空、跳转禁用。不存正文快照，不恢复已删除内容。
 - `PUT /notifications/{notificationId}/read` 只允许收件人，其他人统一 404 NOTIFICATION_NOT_FOUND；重复调用不改变首次 readAt。`PUT /notifications/read-all` 只更新当前收件人，之后新到的通知继续未读；与新事件并发时以数据库实际执行先后为准。两者均返回 Ack，不要求额外的幂等键。
+
+## 线上双人五子棋
+
+入口为 /games、/games/gomoku 和 /games/gomoku/:roomId。参与对局要求登录；每个用户同一时间最多一局尚未到期的 WAITING/PLAYING 棋局。PUBLIC 房间供快速加入，按创建顺序匹配等待者；INVITE 房间只通过 16 位房间码加入，不进入公开匹配。邀请码不区分大小写，接口接收前后空白。创建/快速加入重试会返回本人的当前棋局。加入不同房间前必须先结束当前棋局；第三人不能读取棋局，统一返回 404。
+
+棋盘为 15×15，创建者执黑先行，加入者执白。服务端检查成员、PLAYING 状态、截止时间、版本、回合和空位，横/竖/两条斜线连续五子或以上获胜，无禁手；225 格填满且无五连为和棋。请求体 row/column 是从 0 开始的位置，version 是完整快照的版本，requestId 为这次落子的 UUID。同一 UUID、用户和位置重复提交只返回当前快照；复用编号提交不同位置返回 GOMOKU_MOVE_CONFLICT。旧版本返回 GOMOKU_VERSION_CONFLICT；前端同步快照后再落子，不乐观插入棋子。
+
+WAITING 最长 15 分钟；开始及每次落子后将无操作截止时间延长至 30 分钟。到期为 CANCELLED/WAIT_EXPIRED 或 CANCELLED/ABANDONED，后者不判任何一方获胜。等待时退出取消房间，对局时主动退出判对方获胜（FINISHED/RESIGNED）。关闭页面不会自动认输，可在保留时间内恢复。结束记录保留 7 天后清理，落子记录随房间级联删除；每 30 秒分批检查，GET 读取也会确认到期状态。
+
+实时通道 GET /api/v1/games/gomoku/socket 使用原生 WebSocket。先以 Bearer 调用 POST /games/gomoku/rooms/{roomId}/connection，得到 60 秒有效的连接票据，再将子协议设为 ["htw-gomoku", ticket]。票据绑定用户、登录会话和房间，不放 URL，不写日志；握手校验允许的 Origin、有效会话、封禁状态及房间成员身份。服务端只协商 htw-gomoku 子协议。连接成功发送 {type:"READY"}；事务提交后发送 {type:"ROOM_CHANGED",version}，客户端读取完整 HTTP 快照。客户端每 20 秒发送字符串 ping，服务端校验当前会话并返回 {type:"PONG"}，90 秒无心跳关闭；单用户最多 4 个连接，全实例最多 2000 个。登录过期或封禁后不再推送。
+
+房间创建、加入、取消和连接票据共用各自的用户限流：房间操作 30 次/分钟、票据 30 次/分钟、落子 120 次/分钟。所有 HTTP 业务接口返回常规 data/requestId 包裹；WebSocket 升级不是 JSON 业务接口，握手失败使用 HTTP 状态，已连接后的失效使用关闭码。当前单实例部署实时广播在进程内完成；客户端额外每 5 秒读取一次快照、重新连接后立即读取，恢复错过的通知。多实例中的数据库棋局仍一致，跨节点实时体验需要后续共享事件分发，不能把进程内广播当作分布式消息总线。
