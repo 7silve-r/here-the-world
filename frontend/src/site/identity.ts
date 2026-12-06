@@ -21,6 +21,7 @@ const titles: Record<string, string> = {
   "/search": "搜索作品",
   "/games": "小游戏",
   "/games/snake": "贪吃蛇",
+  "/games/tetris": "俄罗斯方块",
   "/games/gomoku": "五子棋",
   "/admin": "管理后台",
   "/admin/users": "用户管理",
