@@ -15,3 +15,31 @@ export async function textDraft(page: Page, title: string) {
   await page.getByLabel("作品标题", { exact: true }).fill(title);
   await page.getByLabel("正文", { exact: true }).fill("浏览器回归测试正文");
 }
+
+export async function gameFits(page: Page) {
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const root = document.documentElement;
+        const board = document
+          .querySelector(".gomoku-board-frame, .solo-field")
+          ?.getBoundingClientRect();
+        const info = document
+          .querySelector(".game-info")
+          ?.getBoundingClientRect();
+        return (
+          !!board &&
+          !!info &&
+          root.scrollWidth <= innerWidth &&
+          root.scrollHeight <= innerHeight + 1 &&
+          board.top >= 0 &&
+          board.bottom <= innerHeight &&
+          info.bottom <= innerHeight
+        );
+      }),
+    )
+    .toBe(true);
+  await expect(
+    page.getByRole("link", { name: "小游戏", exact: true }),
+  ).toBeInViewport();
+}

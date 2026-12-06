@@ -1,6 +1,7 @@
 import { ApiError, setTransport } from "../../src/api/client";
 import { setUploadTransport } from "../../src/publishing/upload";
 import { mockFetch, mockStoragePut } from "./server";
+import "./socket";
 
 setTransport(mockFetch);
 setUploadTransport(async (...args) => {
