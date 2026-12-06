@@ -1,0 +1,198 @@
+.solo-game {
+  position: relative;
+  margin-inline: auto;
+}
+.solo-snake {
+  width: 100%;
+}
+.solo-stats {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin: 0;
+  padding: 12px 17px;
+  border: 1px solid #c4d3b8;
+  border-radius: 7px 18px 7px 18px;
+  background: #f4f7e8;
+  color: #7d8668;
+  font-size: 0.8rem;
+}
+.solo-stats span {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+.solo-stats output {
+  font-size: 1.3rem;
+  color: #527351;
+  font-variant-numeric: tabular-nums;
+}
+.solo-field {
+  position: relative;
+  padding: 12px;
+  border: 1px solid #bdcba9;
+  border-radius: 10px 22px 10px 22px;
+  background: #fffaf0;
+  box-shadow: 0 5px 0 #dce3c8;
+  outline-offset: 5px;
+  touch-action: none;
+}
+.solo-field svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 4px;
+}
+.solo-field:focus-visible {
+  outline: 2px solid #91a77d;
+}
+.snake-field {
+  width: min(100cqw, calc(100cqh - 6px));
+  aspect-ratio: 1;
+}
+.solo-overlay {
+  position: absolute;
+  inset: 12px;
+  display: grid;
+  place-items: center;
+  background: #faf7e7b8;
+  border-radius: 5px;
+}
+.solo-overlay > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 17px;
+  padding: 23px 28px;
+  border: 1px solid #c7cfb1;
+  border-radius: 9px 20px 9px 20px;
+  background: #fffbed;
+  box-shadow: 0 4px 0 #d8ddc8;
+}
+.solo-overlay strong {
+  font-size: 1.15rem;
+  color: #6e7354;
+  font-weight: 500;
+}
+.solo-overlay .character-badge {
+  width: 48px;
+  height: 48px;
+}
+.solo-actions {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 0;
+  justify-content: flex-start;
+  min-height: 0;
+}
+.snake-pad {
+  display: grid;
+  grid-template-columns: repeat(3, 48px);
+  grid-template-rows: repeat(2, 44px);
+  justify-content: center;
+  gap: 8px;
+  margin: 0;
+}
+.snake-pad button {
+  border: 1px solid #c5ceb2;
+  border-bottom-width: 3px;
+  border-radius: 7px;
+  background: #fffaf0;
+  color: #6d8257;
+  touch-action: manipulation;
+}
+.snake-pad-up {
+  grid-column: 2;
+}
+.snake-pad-left {
+  grid-column: 1;
+  grid-row: 2;
+}
+.snake-pad-down {
+  grid-column: 2;
+  grid-row: 2;
+}
+.snake-pad-right {
+  grid-column: 3;
+  grid-row: 2;
+}
+.game-snake-art {
+  position: relative;
+  width: 100px;
+  height: 100px;
+  flex-shrink: 0;
+  border: 5px solid #c1d2aa;
+  border-radius: 8px;
+  background: repeating-conic-gradient(#e9f1d8 0 25%, #f8f8e9 0 50%) 0/24px 24px;
+  rotate: -5deg;
+}
+.game-snake-art:before {
+  content: "";
+  position: absolute;
+  left: 15px;
+  top: 25px;
+  width: 49px;
+  height: 26px;
+  border: 12px solid #85a86b;
+  border-left: 0;
+  border-radius: 0 10px 10px 0;
+}
+.game-snake-art:after {
+  content: "";
+  position: absolute;
+  right: 11px;
+  bottom: 10px;
+  width: 13px;
+  height: 13px;
+  background: #df947b;
+  border-radius: 50%;
+}
+@media (hover: hover) and (pointer: fine) {
+  .snake-pad {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .solo-game .solo-stats,
+  .solo-game .solo-actions,
+  .solo-game .snake-pad {
+    grid-column: 1 / -1;
+  }
+  .solo-actions {
+    justify-content: center;
+  }
+  .solo-actions:empty {
+    display: none;
+  }
+  .solo-field {
+    padding: 9px;
+  }
+  .solo-overlay {
+    inset: 9px;
+  }
+  .solo-overlay > div {
+    padding: 16px;
+    gap: 10px;
+  }
+  .solo-overlay .character-badge {
+    width: 36px;
+    height: 36px;
+  }
+  .solo-overlay strong {
+    font-size: 1rem;
+  }
+  .solo-stats {
+    padding: 9px 13px;
+  }
+  .solo-stats output {
+    font-size: 1.1rem;
+  }
+  .snake-pad,
+  .tetris-touch {
+    display: grid;
+  }
+}
