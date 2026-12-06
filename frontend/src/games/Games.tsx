@@ -3,6 +3,7 @@ import { ArrowUpRight, Users } from "lucide-react";
 import { Page } from "../shared/ui";
 import { CharacterBadge } from "../shared/CharacterCard";
 import "./games.css";
+import "./solo.css";
 export default function Games() {
   return (
     <Page title="小游戏" eyebrow="PLAY TOGETHER">
@@ -30,6 +31,22 @@ export default function Games() {
             </span>
           </div>
           <CharacterBadge character="tomomo" className="game-tile-character" />
+        </Link>
+        <Link
+          to="/games/snake"
+          className="game-tile"
+          aria-label="单机贪吃蛇，开始游戏"
+        >
+          <div className="game-snake-art" aria-hidden="true" />
+          <div className="game-tile-copy">
+            <span className="game-kicker">单机 · 20 × 20</span>
+            <h2>贪吃蛇</h2>
+            <p>吃食物，长大，避开碰撞。</p>
+            <span className="game-open">
+              开始游戏 <ArrowUpRight size={16} />
+            </span>
+          </div>
+          <CharacterBadge character="sora" className="game-tile-character" />
         </Link>
       </div>
     </Page>
