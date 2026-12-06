@@ -155,6 +155,21 @@ class ApiContractTest extends BackendTestSupport {
         call("POST", "/admin/comments/" + managedComment + "/delete", Map.of("reason", "清理评论"), 200, null);
         call("POST", "/admin/works/" + managed + "/delete", Map.of("reason", "清理作品"), 200, "\"v2\"");
         call("GET", "/admin/audit-logs", null, 200, null);
+        call("GET", "/games/gomoku/rooms/current", null, 200, null);
+        var game = call("POST", "/games/gomoku/rooms", null, 200, null);
+        String gameId=(String)game.get("id"), hostAccess=access;
+        call("GET", "/games/gomoku/rooms/"+gameId, null, 200, null);
+        call("POST", "/games/gomoku/rooms/"+gameId+"/connection", null, 200, null);
+        String otherSession=Values.id();
+        jdbc.update("INSERT INTO sessions(id,user_id,refresh_hash,expires_at,created_at,revoked) VALUES(?,?,?,?,?,FALSE)",
+                otherSession,target,crypto.digest(otherSession),Values.now()+600000,Values.now());
+        access=crypto.jwt(target,otherSession,600);
+        call("POST", "/games/gomoku/join", Map.of("code",game.get("inviteCode")), 200, null);
+        access=hostAccess;
+        call("POST", "/games/gomoku/rooms/"+gameId+"/moves", Map.of("row",7,"column",7,"version",2,"requestId",Values.id()), 200, null);
+        call("POST", "/games/gomoku/rooms/"+gameId+"/leave", null, 200, null);
+        String quickId=(String)call("POST", "/games/gomoku/quick", null, 200, null).get("id");
+        call("POST", "/games/gomoku/rooms/"+quickId+"/leave", null, 200, null);
         Files.writeString(Path.of("target/contract-responses.json"), json.write(responses), StandardCharsets.UTF_8);
     }
 
