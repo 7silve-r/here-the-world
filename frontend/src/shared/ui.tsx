@@ -40,17 +40,10 @@ import { useAuth, useReducedMotion } from "./hooks";
 import { UserName } from "./UserName";
 import { Reveal, softEase } from "./animation";
 import { coverName, prepareWork, transitionRoute } from "./cover-transition";
-import { pulseLight, useAtmosphere } from "./atmosphere";
 import { requestWallAction } from "../wall/interaction";
 import { feedSnapshot, subscribeFeed, wallMemory } from "../feed/provider";
 import { workReturn, returnLabel } from "./navigation";
-import { CharacterCard, CharacterBadge } from "./CharacterCard";
 import { useNotificationCount } from "../notifications/useNotificationCount";
-import {
-  characterForPath,
-  orangeJuiceCharacters,
-  type OrangeJuiceCharacter,
-} from "./characters";
 const navContext = createContext({
   open: false,
   setOpen: (_value: boolean) => {},
@@ -90,80 +83,23 @@ export const kindIcons = {
 export function Button({
   children,
   busy,
-  character,
   className = "",
   ...props
 }: ButtonHTMLAttributes<HTMLButtonElement> & {
   busy?: boolean;
-  character?: OrangeJuiceCharacter;
 }) {
-  const reduced = useReducedMotion();
-  const [atmosphere] = useAtmosphere();
-  const { pathname } = useLocation();
-  const badge =
-    character ||
-    (className.split(" ").includes("primary")
-      ? characterForPath(pathname)
-      : undefined);
-  const [ripple, setRipple] = useState<{
-    key: number;
-    x: number;
-    y: number;
-  } | null>(null);
-  const serial = useRef(0);
-  useEffect(() => {
-    if (reduced || !atmosphere) setRipple(null);
-  }, [reduced, atmosphere]);
-  const feedback = (button: HTMLButtonElement, x: number, y: number) => {
-    if (reduced || !atmosphere || props.disabled || busy) return;
-    pulseLight(button, 0.55);
-    setRipple({ key: ++serial.current, x, y });
-  };
   return (
     <button
       {...props}
       disabled={props.disabled || busy}
-      className={`button ${className}${badge ? " has-character" : ""}`}
+      className={`button ${className}`}
       aria-busy={busy}
-      data-still={reduced || !atmosphere || undefined}
-      onPointerDown={(e) => {
-        props.onPointerDown?.(e);
-        if (
-          reduced ||
-          !atmosphere ||
-          e.defaultPrevented ||
-          props.disabled ||
-          busy ||
-          e.button !== 0
-        )
-          return;
-        const rect = e.currentTarget.getBoundingClientRect();
-        feedback(e.currentTarget, e.clientX - rect.left, e.clientY - rect.top);
-      }}
-      onClick={(e) => {
-        if (e.detail === 0 && !e.defaultPrevented) {
-          const rect = e.currentTarget.getBoundingClientRect();
-          feedback(e.currentTarget, rect.width / 2, rect.height / 2);
-        }
-        props.onClick?.(e);
-      }}
     >
-      {ripple && (
-        <span
-          key={ripple.key}
-          aria-hidden="true"
-          className="press-ripple"
-          style={{ left: ripple.x, top: ripple.y }}
-          onAnimationEnd={() => setRipple(null)}
-        />
-      )}
-      {badge && !busy && (
-        <CharacterBadge character={badge} className="button-character" />
-      )}
       {busy && <LoaderCircle className="spin" size={16} />} {children}
     </button>
   );
 }
+
 export function Notice({
   error,
   message,
@@ -221,7 +157,6 @@ export function Loading() {
 export function Empty({ children = "暂无内容" }: { children?: ReactNode }) {
   return (
     <div className="empty">
-      <CharacterCard character="qp" className="empty-character" />
       <p>{children}</p>
       <Link to="/">
         返回首页 <ArrowUpRight size={14} />
@@ -238,16 +173,12 @@ export function Page({
   eyebrow?: string;
   title: ReactNode;
 }) {
-  const { pathname } = useLocation();
   const reduced = useReducedMotion();
-  const [atmosphere] = useAtmosphere();
-  const character = characterForPath(pathname);
   return (
-    <main className="page" data-still={reduced || !atmosphere || undefined}>
+    <main className="page" data-still={reduced || undefined}>
       <Reveal className="page-heading">
         {eyebrow && <span className="eyebrow">{eyebrow}</span>}
         <h1>{title}</h1>
-        <CharacterCard character={character} className="page-character" />
       </Reveal>
       {children}
     </main>
@@ -264,7 +195,6 @@ export function NavigationToggle() {
   const label = returnLabel(target.path);
   const navigate = useNavigate();
   const reduced = useReducedMotion();
-  const [atmosphere] = useAtmosphere();
   return (
     <>
       <button
@@ -272,19 +202,11 @@ export function NavigationToggle() {
         aria-expanded={open}
         aria-controls="main-navigation"
         aria-label={open ? "收起导航" : "展开导航"}
-        data-still={reduced || !atmosphere || undefined}
-        onClick={(e) => {
-          if (!reduced && atmosphere) pulseLight(e.currentTarget, 0.65);
+        data-still={reduced || undefined}
+        onClick={() => {
           setOpen(!open);
         }}
       >
-        <span className="navigation-die" aria-hidden="true">
-          <i />
-          <i />
-          <i />
-          <i />
-          <i />
-        </span>
         <m.svg
           className="navigation-cross"
           width="18"
@@ -328,88 +250,53 @@ export function Navigation() {
     location = useLocation();
   const navigate = useNavigate();
   const unread = useNotificationCount();
-  const [atmosphere] = useAtmosphere();
   const reduced = useReducedMotion();
-  const [previewCharacter, setPreviewCharacter] =
-    useState<OrangeJuiceCharacter | null>(null);
-  const featured = previewCharacter || characterForPath(location.pathname);
-  useEffect(() => {
-    if (!open) setPreviewCharacter(null);
-  }, [open]);
   useSyncExternalStore(subscribeFeed, feedSnapshot);
   const links = [
-    ["/", "作品墙", Compass, "qp"],
-    ["/search", "搜索作品", Search, "peat"],
-    ["/me/works", "我的作品", Image, "marc"],
+    ["/", "作品墙", Compass],
+    ["/search", "搜索作品", Search],
+    ["/me/works", "我的作品", Image],
     [
       session ? `/users/${encodeURIComponent(session.user.id)}` : "/login",
       "个人主页",
       User,
-      "kai",
     ],
-    ["/publish", "发布作品", Plus, "aru"],
-    ["/me/bookmarks", "我的收藏", Star, "hime"],
-    ["/notifications", "站内通知", Bell, "fernet"],
-    ["/me/reports", "我的举报", Flag, "yuki"],
-    ["/games", "小游戏", Gamepad2, "tomomo"],
-    ["/settings", "设置", Settings, "suguri"],
-    ["/about", "关于本站", Info, "sora"],
+    ["/publish", "发布作品", Plus],
+    ["/me/bookmarks", "我的收藏", Star],
+    ["/notifications", "站内通知", Bell],
+    ["/me/reports", "我的举报", Flag],
+    ["/games", "小游戏", Gamepad2],
+    ["/settings", "设置", Settings],
+    ["/about", "关于本站", Info],
   ] as const;
   return (
     <AnimatePresence>
       {open && (
         <m.nav
           key="navigation"
-          initial={
-            reduced || !atmosphere
-              ? false
-              : { opacity: 0, y: -8, scale: 0.94, rotate: -2 }
-          }
-          animate={{ opacity: 1, y: 0, scale: 1, rotate: 0 }}
-          exit={{ opacity: 0, y: reduced ? 0 : -5, scale: reduced ? 1 : 0.98 }}
+          initial={reduced ? false : { opacity: 0, y: -4 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0 }}
           transition={{
-            duration: reduced || !atmosphere ? 0 : 0.26,
+            duration: reduced ? 0 : 0.16,
             ease: softEase,
           }}
           style={{ transformOrigin: "top left" }}
           id="main-navigation"
           className="navigation floating-navigation"
           aria-label="主导航"
-          data-still={reduced || !atmosphere || undefined}
-          onPointerLeave={() => setPreviewCharacter(null)}
-          onBlur={(e) => {
-            if (
-              !(e.relatedTarget instanceof Node) ||
-              !e.currentTarget.contains(e.relatedTarget)
-            )
-              setPreviewCharacter(null);
-          }}
+          data-still={reduced || undefined}
         >
-          <div className="navigation-deck" aria-hidden="true">
-            <CharacterCard character="sora" />
-            <CharacterCard character="poppo" />
-            <CharacterCard
-              key={featured}
-              character={featured}
-              className="navigation-featured"
-            />
+          <div className="navigation-title">
+            世界在此<span>.</span>
           </div>
           <div className="nav-links">
-            {links.map(([to, label, Icon, character]) => (
+            {links.map(([to, label, Icon]) => (
               <Link
                 key={label}
                 to={to}
                 className={location.pathname === to ? "active" : ""}
                 aria-current={location.pathname === to ? "page" : undefined}
-                data-character={character}
-                style={
-                  {
-                    "--nav-edge": orangeJuiceCharacters[character].edge,
-                    "--nav-paper": orangeJuiceCharacters[character].paper,
-                  } as CSSProperties
-                }
-                onPointerEnter={() => setPreviewCharacter(character)}
-                onFocus={() => setPreviewCharacter(character)}
                 onClick={(e) => {
                   setOpen(false);
                   if (
@@ -425,7 +312,7 @@ export function Navigation() {
                   transitionRoute(() => navigate("/"));
                 }}
               >
-                <CharacterBadge character={character} />
+                <Icon size={18} aria-hidden="true" />
                 <span className="nav-label">{label}</span>
                 {to === "/notifications" && session && !!unread.data?.count && (
                   <span
@@ -435,11 +322,6 @@ export function Navigation() {
                     {unread.data.count > 99 ? "99+" : unread.data.count}
                   </span>
                 )}
-                <Icon
-                  className="nav-function-icon"
-                  size={17}
-                  aria-hidden="true"
-                />
               </Link>
             ))}
             {session?.user.role === "ADMIN" && (
@@ -458,22 +340,13 @@ export function Navigation() {
           {location.pathname === "/" && (
             <div className="navigation-wall-controls">
               <div className="navigation-wall-actions">
-                <Button
-                  character="kai"
-                  onClick={() => requestWallAction("center")}
-                >
-                  回到起点
+                <Button onClick={() => requestWallAction("center")}>
+                  回到中心
                 </Button>
-                <Button
-                  character="poppo"
-                  onClick={() => requestWallAction("explore")}
-                >
-                  重新探索
+                <Button onClick={() => requestWallAction("explore")}>
+                  刷新作品
                 </Button>
-                <Button
-                  character="yuki"
-                  onClick={() => requestWallAction("clear")}
-                >
+                <Button onClick={() => requestWallAction("clear")}>
                   收起卡片
                 </Button>
               </div>
@@ -482,7 +355,7 @@ export function Navigation() {
                   <Notice
                     message={
                       wallMemory.expired
-                        ? "这次探索已过期，当前画面已为你保留。"
+                        ? "浏览会话已过期，刷新以查看最新作品。"
                         : undefined
                     }
                     error={
@@ -490,7 +363,7 @@ export function Navigation() {
                     }
                   />
                   <Button onClick={() => requestWallAction("retry")}>
-                    重新加载探索
+                    重新加载作品
                   </Button>
                 </>
               )}

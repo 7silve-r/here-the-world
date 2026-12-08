@@ -6,7 +6,7 @@
   padding: 22px;
   margin-bottom: 16px;
   border: 1px solid var(--line);
-  border-radius: 18px;
+  border-radius: 6px;
   background: var(--surface);
 }
 .work-search .field {
@@ -23,7 +23,7 @@
   min-height: 44px;
   padding: 10px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 6px;
   background: var(--paper);
   color: var(--ink);
 }

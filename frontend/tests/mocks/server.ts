@@ -1480,9 +1480,17 @@ async function dispatchMock(
           sid = crypto.randomUUID();
           db.feeds[sid] = {
             ids: db.works
-              .filter((w) => w.status === "PUBLISHED")
-              .map((w) => w.id)
-              .sort(() => Math.random() - 0.5),
+              .filter(
+                (w) =>
+                  w.status === "PUBLISHED" &&
+                  Date.parse(w.publishedAt!) <= Date.now(),
+              )
+              .sort(
+                (a, b) =>
+                  Date.parse(b.publishedAt!) - Date.parse(a.publishedAt!) ||
+                  b.id.localeCompare(a.id),
+              )
+              .map((w) => w.id),
             expiresAt: new Date(Date.now() + 1800000).toISOString(),
           };
         }

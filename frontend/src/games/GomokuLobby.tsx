@@ -5,7 +5,7 @@ import { ArrowRight, Shuffle, Link2 } from "lucide-react";
 import { api } from "../api/client";
 import { useAuth } from "../shared/hooks";
 import { Button, Loading, Notice } from "../shared/ui";
-import { GamePage, GameCompanions, GameRules } from "./GameChrome";
+import { GamePage, GameRules } from "./GameChrome";
 import { invitationCode } from "./gomoku";
 import "./games.css";
 export default function GomokuLobby() {
@@ -107,7 +107,6 @@ export default function GomokuLobby() {
               分钟无人落子会结束。刷新或短暂离线可恢复，主动退出视为认输。
             </p>
           </GameRules>
-          <GameCompanions />
         </aside>
       </div>
     </GamePage>

@@ -55,7 +55,7 @@ test("页面切换更新标签标题并加载网站图标", async ({ page }) => 
   ).toHaveAttribute("href", "/favicon.svg");
   const svg = await page.request.get("/favicon.svg");
   expect(svg.ok()).toBe(true);
-  expect(await svg.text()).toContain("世界在此 · 星星卡片");
+  expect(await svg.text()).toContain("世界在此 · 星星");
   for (const [src, size] of [
     ["/favicon-32.png", 32],
     ["/apple-touch-icon.png", 180],

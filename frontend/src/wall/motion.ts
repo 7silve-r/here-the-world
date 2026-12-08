@@ -29,7 +29,7 @@ export class MotionDirector {
     }
     const tick = (now: number) => {
       if (id !== this.generation) return;
-      const p = Math.min(1, (now - start) / 420),
+      const p = Math.min(1, (now - start) / 260),
         t = 1 - (1 - p) ** 3.4;
       this.current = target.map((r, i) => interpolate(from[i], r, t));
       this.commit(this.current);

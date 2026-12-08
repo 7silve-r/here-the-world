@@ -1,18 +1,12 @@
 import type { ReactNode } from "react";
 import type { Phase } from "./solo";
 import { Button } from "../shared/ui";
-import {
-  CharacterBadge,
-  type OrangeJuiceCharacter,
-} from "../shared/CharacterCard";
 
 export function SoloOverlay({
   phase,
-  character,
   onStart,
 }: {
   phase: Phase;
-  character: OrangeJuiceCharacter;
   onStart: () => void;
 }) {
   if (phase === "running") return null;
@@ -25,9 +19,8 @@ export function SoloOverlay({
   return (
     <div className="solo-overlay">
       <div>
-        <CharacterBadge character={character} />
         <strong role="status">{title}</strong>
-        <Button className="primary" character={character} onClick={onStart}>
+        <Button className="primary" onClick={onStart}>
           {phase === "ready"
             ? "开始游戏"
             : phase === "paused"

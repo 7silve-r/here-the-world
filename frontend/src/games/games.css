@@ -9,15 +9,11 @@
   align-items: center;
   gap: 22px;
   padding: 30px 24px;
-  border: 1px solid #c9d5bd;
-  border-radius: 8px 25px 8px 25px;
-  background: linear-gradient(125deg, #fffaf0, #f2f6e9);
-  box-shadow: 0 5px 0 #dce5ce;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
   transition: translate 0.2s;
   min-height: 206px;
-}
-.game-tile:hover {
-  translate: 0 -3px;
 }
 .game-tile-copy {
   position: relative;
@@ -29,7 +25,7 @@
 }
 .game-tile-copy p {
   margin: 0 0 20px;
-  color: #8d8067;
+  color: var(--muted);
   font-size: 0.8rem;
 }
 .game-kicker {
@@ -37,20 +33,14 @@
   gap: 6px;
   align-items: center;
   font-size: 0.7rem;
-  color: #7f866c;
+  color: var(--muted);
 }
 .game-open {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   font-size: 0.8rem;
-  color: #5f8059;
-}
-.game-tile-character {
-  position: absolute;
-  right: 12px;
-  top: -10px;
-  rotate: 8deg;
+  color: var(--accent);
 }
 .game-mini-board {
   position: relative;
@@ -132,16 +122,15 @@
   gap: 6px;
   flex-shrink: 0;
   padding: 9px 12px;
-  border: 1px solid #c8cbb0;
-  border-radius: 6px 12px 6px 12px;
-  background: #fffaf0;
-  box-shadow: 0 2px 0 #dfe2cb;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
   font-size: 0.78rem;
-  color: #657a58;
+  color: var(--muted);
 }
 .game-back:hover {
-  background: #eff3e3;
-  border-color: #9db48b;
+  background: var(--surface);
+  border-color: var(--line);
 }
 .game-layout {
   display: grid;
@@ -169,12 +158,12 @@
   flex: 0 1 auto;
   min-height: 48px;
   overflow: auto;
-  border: 1px solid #cdd5bd;
-  border-radius: 8px 20px 8px 20px;
-  background: #fffaf0;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
   font-size: 0.75rem;
   scrollbar-width: thin;
-  scrollbar-color: #c4ceb3 transparent;
+  scrollbar-color: var(--muted);
 }
 .game-rules summary {
   position: sticky;
@@ -186,8 +175,8 @@
   gap: 7px;
   cursor: pointer;
   padding: 12px 14px;
-  background: #f3f5e6;
-  color: #6d7d58;
+  background: var(--surface);
+  color: var(--muted);
 }
 .game-rules summary::-webkit-details-marker {
   display: none;
@@ -195,9 +184,6 @@
 .game-rules summary svg:last-child {
   margin-left: auto;
   transition: rotate 0.15s;
-}
-.game-rules[open] summary svg:last-child {
-  rotate: 180deg;
 }
 .game-rules > div {
   padding: 13px 16px;
@@ -214,10 +200,9 @@
   max-width: 700px;
   margin-inline: auto;
   padding: 28px;
-  border: 1px solid #d8caab;
-  border-radius: 9px 28px 9px 28px;
-  background: linear-gradient(125deg, #fffaf0, #f1f5e8);
-  box-shadow: 0 5px 0 #e0d8bf;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
 }
 .game-lobby h2 {
   font-size: 1.25rem;
@@ -246,7 +231,7 @@
   align-items: end;
   gap: 12px;
   padding-top: 18px;
-  border-top: 1px dashed #c8cdb5;
+  border-top: 1px dashed var(--line);
 }
 .game-code-form .field {
   flex: 1;
@@ -263,7 +248,7 @@
   gap: 16px;
   margin: 25px 0;
   font-size: 0.9rem;
-  color: #5e7955;
+  color: var(--muted);
 }
 .gomoku-layout {
   position: relative;
@@ -278,14 +263,14 @@
   align-items: center;
   gap: 10px;
   padding: 10px;
-  border: 1px solid #d6dfd0;
-  border-radius: 7px 18px 7px 18px;
-  background: #fffdf4;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
   min-width: 0;
 }
 .game-seat.is-turn {
-  background: #edf4e4;
-  border-color: #b9cfa7;
+  background: var(--accent-soft);
+  border-color: #e3b7b7;
 }
 .game-seat > div {
   display: flex;
@@ -295,7 +280,7 @@
 }
 .game-seat small {
   font-size: 0.68rem;
-  color: #95846e;
+  color: var(--muted);
 }
 .game-seat strong {
   font-size: 0.85rem;
@@ -314,7 +299,7 @@
   align-items: center;
   gap: 7px;
   font-size: 0.74rem;
-  color: #93815e;
+  color: var(--muted);
   margin: 0;
 }
 .gomoku-status {
@@ -324,10 +309,10 @@
   gap: 12px;
   padding: 12px 16px;
   margin: 0;
-  border: 1px solid #c4d3b8;
-  border-radius: 7px 18px 7px 18px;
-  background: linear-gradient(110deg, #f5f7e9, #eaf2e2);
-  color: #5a7452;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--muted);
 }
 .gomoku-status > span {
   display: flex;
@@ -343,40 +328,17 @@
   position: relative;
   width: min(100cqw, calc(100cqh - 22px));
   padding: 16px 16px 10px;
-  border: 1px solid #becbab;
-  border-radius: 9px 24px 9px 24px;
-  background: #fffdf4;
-  box-shadow:
-    0 4px 0 #dce4cc,
-    0 12px 28px #7d816310;
-}
-.gomoku-board-frame::before,
-.gomoku-board-frame::after {
-  content: "";
-  position: absolute;
-  width: 11px;
-  height: 11px;
-  top: 4px;
-  right: 7px;
-  background: url("/media/tabletop-star.svg") center / contain no-repeat;
-  opacity: 0.55;
-  pointer-events: none;
-}
-.gomoku-board-frame::after {
-  top: auto;
-  right: auto;
-  bottom: 6px;
-  left: 7px;
-  width: 8px;
-  height: 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
 }
 .gomoku-board {
   width: 100%;
   aspect-ratio: 1;
   display: grid;
   grid-template-rows: repeat(15, 1fr);
-  border-radius: 4px;
-  background: linear-gradient(135deg, #fffaf0, #faf6e7 58%, #edf3e5);
+  border-radius: 6px;
+  background: var(--surface);
 }
 .gomoku-board-row {
   display: grid;
@@ -482,7 +444,7 @@
   gap: 8px;
   font-size: 0.54rem;
   letter-spacing: 0.08em;
-  color: #8b937b;
+  color: var(--muted);
   margin-top: 12px;
 }
 .gomoku-board-caption > span:first-child {
@@ -490,23 +452,6 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.game-companions {
-  display: flex;
-  align-items: center;
-  justify-content: space-around;
-  flex-shrink: 0;
-  margin-top: auto;
-  padding: 7px 12px 2px;
-  pointer-events: none;
-}
-.game-companions .character-card {
-  width: 58px;
-}
-.game-companions > img {
-  width: 32px;
-  rotate: 12deg;
 }
 .game-room-controls {
   display: flex;
@@ -523,13 +468,13 @@
 }
 .game-invitation {
   padding: 10px 12px;
-  border: 1px dashed #bdcaa9;
-  border-radius: 7px;
-  background: #f3f7ea;
+  border: 1px dashed var(--line);
+  border-radius: 6px;
+  background: var(--surface);
 }
 .game-invitation p {
   font-size: 0.72rem;
-  color: #8a7b60;
+  color: var(--muted);
   margin: 6px 0;
 }
 .game-invitation .field {
@@ -557,20 +502,19 @@
   display: block;
   margin-top: 10px;
   font-size: 0.75rem;
-  color: #60815d;
+  color: var(--ink);
 }
 .game-dialog {
   max-width: 420px;
   width: calc(100% - 32px);
   padding: 28px;
-  border: 1px solid #cabd9e;
-  border-radius: 12px;
-  background: #fffaf0;
-  color: #65573f;
-  box-shadow: 0 20px 80px #47362630;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--muted);
 }
 .game-dialog::backdrop {
-  background: #454d3e66;
+  background: #17171766;
 }
 .game-dialog h2 {
   font-size: 1.2rem;
@@ -587,16 +531,10 @@
     grid-template-columns: minmax(0, 1fr) 284px;
     gap: 20px;
   }
-  .game-companions .character-card {
-    width: 46px;
-  }
 }
 @media (max-height: 760px) and (min-width: 761px) {
   .game-info {
     gap: 7px;
-  }
-  .game-companions .character-card {
-    width: 44px;
   }
   .game-rules summary {
     padding-block: 9px;
@@ -642,19 +580,6 @@
   }
   .game-rules summary {
     padding: 10px 12px;
-  }
-  .game-info .game-companions {
-    grid-column: 1 / -1;
-    justify-content: space-between;
-    gap: 6px;
-    padding: 0;
-    margin: 0 12px;
-  }
-  .game-companions .character-card {
-    width: 36px;
-  }
-  .game-companions > img {
-    width: 22px;
   }
   .gomoku-layout .game-info > .gomoku-status,
   .gomoku-layout .game-seats,
@@ -714,12 +639,6 @@
   }
   .game-lobby-layout .game-info {
     height: auto;
-  }
-  .game-lobby-layout .game-companions {
-    margin-top: 10px;
-  }
-  .game-lobby-layout .game-companions .character-card {
-    width: 54px;
   }
   .game-lobby {
     padding: 20px;

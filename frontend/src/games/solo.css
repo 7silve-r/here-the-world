@@ -12,10 +12,10 @@
   gap: 14px;
   margin: 0;
   padding: 12px 17px;
-  border: 1px solid #c4d3b8;
-  border-radius: 7px 18px 7px 18px;
-  background: #f4f7e8;
-  color: #7d8668;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--muted);
   font-size: 0.8rem;
 }
 .solo-stats span {
@@ -25,16 +25,15 @@
 }
 .solo-stats output {
   font-size: 1.3rem;
-  color: #527351;
+  color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
 .solo-field {
   position: relative;
   padding: 12px;
-  border: 1px solid #bdcba9;
-  border-radius: 10px 22px 10px 22px;
-  background: #fffaf0;
-  box-shadow: 0 5px 0 #dce3c8;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
   outline-offset: 5px;
   touch-action: none;
 }
@@ -42,10 +41,10 @@
   display: block;
   width: 100%;
   height: auto;
-  border-radius: 4px;
+  border-radius: 6px;
 }
 .solo-field:focus-visible {
-  outline: 2px solid #91a77d;
+  outline: 2px solid var(--line);
 }
 .snake-field {
   width: min(100cqw, calc(100cqh - 6px));
@@ -56,8 +55,8 @@
   inset: 12px;
   display: grid;
   place-items: center;
-  background: #faf7e7b8;
-  border-radius: 5px;
+  background: #ffffffe6;
+  border-radius: 6px;
 }
 .solo-overlay > div {
   display: flex;
@@ -65,19 +64,14 @@
   align-items: center;
   gap: 17px;
   padding: 23px 28px;
-  border: 1px solid #c7cfb1;
-  border-radius: 9px 20px 9px 20px;
-  background: #fffbed;
-  box-shadow: 0 4px 0 #d8ddc8;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
 }
 .solo-overlay strong {
   font-size: 1.15rem;
-  color: #6e7354;
+  color: var(--ink);
   font-weight: 500;
-}
-.solo-overlay .character-badge {
-  width: 48px;
-  height: 48px;
 }
 .solo-actions {
   display: flex;
@@ -99,11 +93,11 @@
 }
 .snake-pad button,
 .tetris-touch button {
-  border: 1px solid #c5ceb2;
+  border: 1px solid var(--line);
   border-bottom-width: 3px;
-  border-radius: 7px;
-  background: #fffaf0;
-  color: #6d8257;
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--muted);
   touch-action: manipulation;
 }
 .snake-pad-up {
@@ -178,9 +172,9 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
   padding: 14px;
-  border: 1px solid #d2c8d9;
-  border-radius: 7px 18px 7px 18px;
-  background: #faf3f5;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
   width: 100%;
 }
 .tetris-scores > span {
@@ -188,24 +182,24 @@
   flex-direction: column;
   gap: 5px;
   font-size: 0.7rem;
-  color: #927e93;
+  color: var(--muted);
 }
 .tetris-scores output {
   font-size: 1.15rem;
-  color: #7c627e;
+  color: var(--ink);
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
 .tetris-next {
   padding: 12px 10px 4px;
-  border: 1px solid #d4cfba;
-  border-radius: 7px;
-  background: #fffaf0;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
   width: 100%;
 }
 .tetris-next > span {
   font-size: 0.72rem;
-  color: #92866c;
+  color: var(--muted);
 }
 .tetris-next svg {
   width: 100%;
@@ -295,10 +289,6 @@
   .solo-overlay > div {
     padding: 16px;
     gap: 10px;
-  }
-  .solo-overlay .character-badge {
-    width: 36px;
-    height: 36px;
   }
   .solo-overlay strong {
     font-size: 1rem;

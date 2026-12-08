@@ -46,10 +46,6 @@ export default function About() {
             </span>
           </div>
         </div>
-        <div className="site-emblem" aria-hidden="true">
-          <img src="/favicon.svg" alt="" width="120" height="120" />
-          <span>HERE THE WORLD</span>
-        </div>
       </section>
       <div className="site-layout">
         <section

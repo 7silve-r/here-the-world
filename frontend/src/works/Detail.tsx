@@ -339,7 +339,6 @@ export default function Detail() {
               <AnimatedNumber value={work.stats.likeCount} /> 喜欢
             </Button>
             <Button
-              character="hime"
               className={`bookmark-action ${work.viewer.bookmarked ? "selected" : ""}`}
               busy={busy}
               onClick={() => interaction("bookmark")}
