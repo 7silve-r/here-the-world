@@ -1717,8 +1717,8 @@
         "tags": [
           "Feed"
         ],
-        "summary": "读取随机但会话内稳定的作品流",
-        "description": "Omit cursor to create a 30-minute public feed snapshot with a random seed. Subsequent cursors preserve seed, cutoff, filters and position, independent of login identity; viewer state is calculated per request. Deleted/unavailable works are skipped. 410 FEED_SESSION_EXPIRED requires explicit refresh; do not silently reorder the current wall.",
+        "summary": "按发布时间倒序读取会话内稳定的作品流",
+        "description": "Omit cursor to create a 30-minute public feed snapshot ordered by publishedAt descending, then id descending, without random sampling or a fixed sample cap. Subsequent cursors preserve cutoff, filters and position, independent of login identity; viewer state is calculated per request. Deleted/unavailable works are skipped. New works enter after explicit refresh. 410 FEED_SESSION_EXPIRED requires explicit refresh; do not silently reorder the current wall.",
         "security": [
           {},
           {

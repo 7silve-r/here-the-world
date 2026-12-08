@@ -30,6 +30,13 @@ public interface FeedMapper {
     @Insert("INSERT INTO feed_sessions(id,cutoff,expires_at) VALUES(#{row.id},#{row.cutoff},#{row.expiresAt})")
     void insert(@Param("row") FeedRow row);
 
+    @Insert("""
+        INSERT INTO feed_items(session_id,position,work_id)
+        SELECT #{session}, ROW_NUMBER() OVER (ORDER BY published_at DESC,id DESC)-1, id
+        FROM works WHERE status='PUBLISHED' AND published_at<=#{cutoff}
+    """)
+    void snapshot(@Param("session") String session, @Param("cutoff") long cutoff);
+
     @Insert("INSERT INTO feed_items(session_id,position,work_id) VALUES(#{session},#{position},#{work})")
     void item(
             @Param("session") String session,

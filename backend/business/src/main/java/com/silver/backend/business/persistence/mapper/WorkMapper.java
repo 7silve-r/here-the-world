@@ -95,10 +95,4 @@ public interface WorkMapper {
     List<WorkRow> search(@Param("q") String q, @Param("kind") String kind,
             @Param("at") long at, @Param("after") String after, @Param("limit") int limit);
 
-    @Select("""
-        SELECT id FROM works 
-                  WHERE status='PUBLISHED' AND published_at<=#{cutoff} 
-                  ORDER BY id
-    """)
-    List<String> candidates(@Param("cutoff") long cutoff);
 }
