@@ -1,17 +1,22 @@
 .site-filing {
-  position: fixed;
-  bottom: max(6px, env(safe-area-inset-bottom));
-  left: 50%;
-  translate: -50% 0;
-  z-index: 12;
+  width: fit-content;
+  margin: 0 auto 24px;
   padding: 4px 12px;
   border: 1px solid #ddd5bb;
   border-radius: 6px;
   background: #fffaf0;
   color: #887b60;
-  font-size: 0.65rem;
+  font-size: 0.7rem;
   line-height: 1.4;
   white-space: nowrap;
+}
+.site-filing.is-wall {
+  position: fixed;
+  bottom: max(6px, env(safe-area-inset-bottom));
+  left: 50%;
+  translate: -50% 0;
+  z-index: 12;
+  margin: 0;
 }
 .site-filing a:hover {
   color: #58744e;

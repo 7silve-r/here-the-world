@@ -13,6 +13,7 @@ test("首页与关于页展示可访问的备案链接且不影响小游戏布�
         name: "京ICP备2026086523号",
         exact: true,
       });
+      if (route === "/about") await filing.scrollIntoViewIfNeeded();
       await expect(filing).toBeInViewport();
       await expect(filing).toHaveAttribute(
         "href",

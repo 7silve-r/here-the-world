@@ -98,7 +98,6 @@ export default function App() {
             <PreferencesSync />
             <PageLight />
             <NavigationChrome />
-            <SiteFiling />
             <div id="content">
               <RouteScene>
                 <Suspense fallback={<Loading />}>
@@ -228,6 +227,7 @@ export default function App() {
                 </Suspense>
               </RouteScene>
             </div>
+            <SiteFiling />
           </MotionSystem>
         </NavigationProvider>
       </BrowserRouter>
