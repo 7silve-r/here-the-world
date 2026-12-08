@@ -1,5 +1,51 @@
 import { test, expect } from "@playwright/test";
 
+test("首页与关于页展示可访问的备案链接且不影响小游戏布局", async ({ page }) => {
+  for (const viewport of [
+    { width: 1366, height: 768 },
+    { width: 390, height: 844 },
+  ]) {
+    await page.setViewportSize(viewport);
+    for (const route of ["/", "/about"]) {
+      await page.goto(route);
+      const footer = page.getByRole("contentinfo", { name: "网站备案信息" });
+      const filing = footer.getByRole("link", {
+        name: "京ICP备2026086523号",
+        exact: true,
+      });
+      await expect(filing).toBeInViewport();
+      await expect(filing).toHaveAttribute(
+        "href",
+        "https://beian.miit.gov.cn/",
+      );
+      await expect(filing).toHaveAttribute("target", "_blank");
+      const bounds = await filing.boundingBox();
+      expect(
+        await page.evaluate(
+          ({ x, y }) =>
+            document.elementFromPoint(x, y)?.closest("a")?.textContent,
+          {
+            x: bounds!.x + bounds!.width / 2,
+            y: bounds!.y + bounds!.height / 2,
+          },
+        ),
+      ).toBe("京ICP备2026086523号");
+    }
+    await page.goto("/games/snake");
+    await expect(
+      page.getByRole("button", { name: "开始游戏", exact: true }),
+    ).toBeInViewport();
+    await expect(
+      page.getByRole("contentinfo", { name: "网站备案信息" }),
+    ).toHaveCount(0);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollHeight <= innerHeight + 1,
+      ),
+    ).toBe(true);
+  }
+});
+
 test("页面切换更新标签标题并加载网站图标", async ({ page }) => {
   await page.goto("/about");
   await expect(page).toHaveTitle("关于本站 · 世界在此");
