@@ -7,7 +7,7 @@ import type {
 import {
   orangeJuiceCharacters,
   type OrangeJuiceCharacter,
-} from "../../src/shared/characters";
+} from "../fixtures/characters";
 export const iso = () => new Date().toISOString();
 export const absolute = (path: string) =>
   new URL(path, globalThis.location?.origin || "http://localhost:5173").href;

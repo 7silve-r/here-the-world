@@ -48,12 +48,14 @@ try {
     $deployDirectory = Join-Path $packageDirectory "deploy"
     New-Item -ItemType Directory -Path $deployDirectory | Out-Null
     $utf8 = New-Object System.Text.UTF8Encoding($false)
-    foreach ($name in @("backend.env.example", "backend.service", "nginx.conf", "nginx-http.conf", "nginx-site.conf", "nginx-proxy.conf", "renew-nginx.sh", "install-files.sh")) {
+    foreach ($name in @("backend.env.example", "backend.service", "nginx.conf", "nginx-http.conf", "nginx-site.conf", "nginx-proxy.conf", "renew-nginx.sh", "install-files.sh", "upgrade.sh")) {
         $contents = [IO.File]::ReadAllText((Join-Path $releaseRoot ("deploy/" + $name)))
         [IO.File]::WriteAllText((Join-Path $deployDirectory $name), $contents.Replace("`r`n", "`n"), $utf8)
     }
-    $guide = [IO.File]::ReadAllText((Join-Path $releaseRoot "docs/deploy/first-launch.md"))
-    [IO.File]::WriteAllText((Join-Path $packageDirectory "DEPLOY.md"), $guide.Replace("htw-release-20261208", $releaseName).Replace("`r`n", "`n"), $utf8)
+    $guide = [IO.File]::ReadAllText((Join-Path $releaseRoot "docs/deploy/upgrade.md"))
+    [IO.File]::WriteAllText((Join-Path $packageDirectory "DEPLOY.md"), $guide.Replace("htw-release-20261209", $releaseName).Replace("`r`n", "`n"), $utf8)
+    $firstLaunch = [IO.File]::ReadAllText((Join-Path $releaseRoot "docs/deploy/first-launch.md"))
+    [IO.File]::WriteAllText((Join-Path $packageDirectory "FIRST-INSTALL.md"), $firstLaunch.Replace("htw-release-20261208", $releaseName).Replace("`r`n", "`n"), $utf8)
     $commit = (& git rev-parse HEAD).Trim()
     if ($LASTEXITCODE -ne 0) { throw "Cannot determine release commit." }
     $metadata = [ordered]@{

@@ -7,7 +7,7 @@ export type Slot = Rect & {
   row: number;
 };
 export const PITCH = 76,
-  GAP = 0,
+  GAP = 10,
   BLOCK_WIDTH = 12 * PITCH,
   BLOCK_HEIGHT = 8 * PITCH;
 // Original exact-cover vocabulary. No Folia source or generated tables are used.
@@ -138,4 +138,84 @@ export function stableHit(column: number, row: number, x: number, y: number) {
       y >= r.y * PITCH &&
       y < (r.y + r.height) * PITCH,
   );
+}
+
+// Every publication rank has one position around this fixed origin.
+export const WALL_ORIGIN = {
+  x: (5 * PITCH - GAP) / 2,
+  y: (4 * PITCH - GAP) / 2,
+};
+export const wallScale = (width: number) =>
+  width < 640 ? 0.62 : width < 1000 ? 0.8 : 1;
+export function centeredCamera(width: number, height: number) {
+  const scale = wallScale(width);
+  return {
+    x: width / 2 - WALL_ORIGIN.x * scale,
+    y: height / 2 - WALL_ORIGIN.y * scale,
+  };
+}
+export function resizedCamera(
+  camera: { x: number; y: number },
+  previous: { width: number; height: number },
+  next: { width: number; height: number },
+) {
+  const from = wallScale(previous.width),
+    to = wallScale(next.width);
+  return {
+    x: next.width / 2 - ((previous.width / 2 - camera.x) / from) * to,
+    y: next.height / 2 - ((previous.height / 2 - camera.y) / from) * to,
+  };
+}
+const radiusOf = (slot: Rect) =>
+  Math.hypot(
+    slot.x + slot.width / 2 - WALL_ORIGIN.x,
+    slot.y + slot.height / 2 - WALL_ORIGIN.y,
+  );
+let ordered: Slot[] = [];
+let radius = 0;
+function coverRadius(requested: number) {
+  if (radius >= requested) return;
+  radius = Math.ceil(requested / PITCH) * PITCH;
+  const slots: Slot[] = [];
+  for (
+    let row = Math.floor((WALL_ORIGIN.y - radius) / BLOCK_HEIGHT);
+    row <= Math.floor((WALL_ORIGIN.y + radius) / BLOCK_HEIGHT);
+    row++
+  ) {
+    for (
+      let column = Math.floor((WALL_ORIGIN.x - radius) / BLOCK_WIDTH);
+      column <= Math.floor((WALL_ORIGIN.x + radius) / BLOCK_WIDTH);
+      column++
+    ) {
+      slots.push(
+        ...slotsForBlock(column, row).filter(
+          (slot) => radiusOf(slot) <= radius,
+        ),
+      );
+    }
+  }
+  ordered = slots.sort(
+    (a, b) =>
+      radiusOf(a) - radiusOf(b) || a.y - b.y || a.x - b.x || a.index - b.index,
+  );
+}
+export function chronologicalSlots(count: number): Slot[] {
+  while (ordered.length < count) coverRadius(radius + BLOCK_HEIGHT);
+  return ordered.slice(0, count);
+}
+export function visibleSlotCount(keys: string[]): number {
+  const visible = new Set(keys);
+  for (const key of keys) {
+    const match = /^(-?\d+),(-?\d+):(\d+)$/.exec(key);
+    if (!match) continue;
+    const slot = slotsForBlock(Number(match[1]), Number(match[2]))[
+      Number(match[3])
+    ];
+    if (slot) coverRadius(radiusOf(slot));
+  }
+  let count = 0;
+  ordered.forEach((slot, i) => {
+    if (visible.has(slot.key)) count = i + 1;
+  });
+  return count;
 }

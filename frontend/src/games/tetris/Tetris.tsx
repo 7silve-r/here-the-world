@@ -6,7 +6,7 @@ import {
   ChevronsDown,
   RotateCw,
 } from "lucide-react";
-import { GamePage, GameRules, GameCompanions } from "../GameChrome";
+import { GamePage, GameRules } from "../GameChrome";
 import { SoloActions, SoloOverlay } from "../SoloFrame";
 import { useBest, useAutoPause, useGameClock } from "../solo";
 import {
@@ -227,7 +227,7 @@ export default function Tetris() {
                     />
                   ))}
             </svg>
-            <SoloOverlay phase={state.phase} character="hime" onStart={start} />
+            <SoloOverlay phase={state.phase} onStart={start} />
           </div>
         </div>
         <aside className="game-info" aria-label="俄罗斯方块信息与操作">
@@ -343,7 +343,6 @@ export default function Tetris() {
               0.5 秒，堆到顶部结束；最高分保存在当前浏览器。
             </p>
           </GameRules>
-          <GameCompanions left="hime" right="peat" />
         </aside>
       </section>
     </GamePage>

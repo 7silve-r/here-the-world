@@ -1,7 +1,6 @@
 import { Link } from "react-router-dom";
 import { ArrowUpRight, Users } from "lucide-react";
 import { Page } from "../shared/ui";
-import { CharacterBadge } from "../shared/CharacterCard";
 import "./games.css";
 import "./solo.css";
 export default function Games() {
@@ -30,7 +29,6 @@ export default function Games() {
               开始对局 <ArrowUpRight size={16} />
             </span>
           </div>
-          <CharacterBadge character="tomomo" className="game-tile-character" />
         </Link>
         <Link
           to="/games/snake"
@@ -46,7 +44,6 @@ export default function Games() {
               开始游戏 <ArrowUpRight size={16} />
             </span>
           </div>
-          <CharacterBadge character="sora" className="game-tile-character" />
         </Link>
         <Link
           to="/games/tetris"
@@ -69,7 +66,6 @@ export default function Games() {
               开始游戏 <ArrowUpRight size={16} />
             </span>
           </div>
-          <CharacterBadge character="hime" className="game-tile-character" />
         </Link>
       </div>
     </Page>

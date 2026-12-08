@@ -1,10 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, BookOpen, ChevronDown } from "lucide-react";
-import {
-  CharacterCard,
-  type OrangeJuiceCharacter,
-} from "../shared/CharacterCard";
 
 export function GamePage({
   title,
@@ -56,21 +52,5 @@ export function GameRules({
       </summary>
       <div>{children}</div>
     </details>
-  );
-}
-
-export function GameCompanions({
-  left = "kai",
-  right = "tomomo",
-}: {
-  left?: OrangeJuiceCharacter;
-  right?: OrangeJuiceCharacter;
-}) {
-  return (
-    <div className="game-companions" aria-hidden="true">
-      <CharacterCard character={left} />
-      <img src="/media/tabletop-die.svg" alt="" />
-      <CharacterCard character={right} />
-    </div>
   );
 }

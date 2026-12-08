@@ -97,3 +97,4 @@ docs/api/*
 docs/deploy/*
 !docs/deploy/setup.md
 !docs/deploy/first-launch.md
+!docs/deploy/upgrade.md

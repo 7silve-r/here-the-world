@@ -20,14 +20,10 @@ import { Protected } from "./auth/Protected";
 import { PreferencesSync } from "./settings/preferences";
 import { MotionSystem, RouteScene } from "./shared/animation";
 import { loadWorkPage, preparedWorkPage } from "./shared/cover-transition";
-import { AmbientDust } from "./shared/atmosphere";
 import { VisitTracker } from "./site/visits";
 import { pageTitle } from "./site/identity";
 import { HomeAccountAction } from "./auth/HomeAccountAction";
 import { SiteFiling } from "./site/SiteFiling";
-function PageLight() {
-  return useLocation().pathname === "/" ? null : <AmbientDust backdrop />;
-}
 function NavigationChrome() {
   return (
     <>
@@ -96,7 +92,6 @@ export default function App() {
             <Scroll />
             <VisitTracker />
             <PreferencesSync />
-            <PageLight />
             <NavigationChrome />
             <div id="content">
               <RouteScene>

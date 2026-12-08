@@ -98,12 +98,7 @@ public class QueryService {
                     row.setCutoff(Values.now());
                     row.setExpiresAt(Values.now() + 1_800_000);
                     feedMapper.insert(row);
-                    var candidates = new ArrayList<>(workMapper.candidates(row.getCutoff()));
-                    Collections.shuffle(candidates);
-                    int count = Math.min(2000, candidates.size());
-                    for (int i = 0; i < count; i++) {
-                        feedMapper.item(row.getId(), i, candidates.get(i));
-                    }
+                    feedMapper.snapshot(row.getId(), row.getCutoff());
                     return row;
                 }
         );

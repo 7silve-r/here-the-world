@@ -137,24 +137,44 @@ class FeedTest extends BackendTestSupport {
         }
         seed(owner, "DRAFT", 1);
 
-        assertEquals(Set.copyOf(ids.subList(0, 2)), Set.copyOf(works.candidates(cutoff)));
+        FeedRow session = snapshot(List.of());
+        feeds.snapshot(session.getId(), cutoff);
+        assertEquals(List.of(ids.get(1), ids.get(0)), entryIds(entries(session.getId())));
     }
 
     @Test
-    void capsSnapshot() throws Exception {
+    void ordersNewestFirstWithStableIdTieBreaker() throws Exception {
+        List<String> ids = seed(account(), "PUBLISHED", 4);
+        for (String id : ids) jdbc.update("UPDATE works SET published_at=? WHERE id=?", CREATED, id);
+        jdbc.update("UPDATE works SET published_at=? WHERE id=?", CREATED + 1000, ids.get(0));
+        var expected = new ArrayList<>(ids.subList(1, 4));
+        expected.sort(java.util.Comparator.reverseOrder());
+        expected.add(0, ids.get(0));
+
+        Page first = page(read(2, null, null));
+        Page next = page(read(2, first.cursor(), null));
+
+        assertEquals(expected, entryIds(entries(first.session())));
+        assertEquals(expected.subList(0, 2), ids(first));
+        assertEquals(expected.subList(2, 4), ids(next));
+        assertFalse(next.more());
+    }
+
+    @Test
+    void includesOlderWorksBeyondFormerSampleLimit() throws Exception {
         Account owner = account();
         Set<String> candidates = Set.copyOf(seed(owner, "PUBLISHED", 2005));
 
         Page first = page(read(1, null, null));
 
         List<FeedItemRow> saved = entries(first.session());
-        assertEquals(2000, saved.size());
-        assertEquals(2000, new HashSet<>(entryIds(saved)).size());
+        assertEquals(2005, saved.size());
+        assertEquals(2005, new HashSet<>(entryIds(saved)).size());
         assertTrue(candidates.containsAll(entryIds(saved)));
         for (int i = 0; i < saved.size(); i++) assertEquals(i, saved.get(i).getPosition());
-        // 直接续查快照末尾，验证到达上限后正常结束，不必组装全部 2000 个卡片。
+        // 直接续查快照末尾，确认旧作品也可以读取，无需组装全部卡片。
         Page tail = page(read(50, cursor(first.session(), 1974), null));
-        assertEquals(entryIds(saved.subList(1975, 2000)), ids(tail));
+        assertEquals(entryIds(saved.subList(1975, 2005)), ids(tail));
         assertFalse(tail.more());
         assertNull(tail.cursor());
     }
@@ -165,25 +185,22 @@ class FeedTest extends BackendTestSupport {
         FeedMapper actual = sql.getMapper(FeedMapper.class);
         doAnswer(invocation -> {
             String session = invocation.getArgument(0);
-            long position = invocation.getArgument(1);
-            actual.item(session, position, invocation.getArgument(2));
-            if (position == 1) {
-                assertEquals(1, sessionCount());
-                assertEquals(2, entries(session).size());
-                throw new IllegalStateException("Failure after persisting snapshot items");
-            }
-            return null;
-        }).when(feeds).item(anyString(), anyLong(), anyString());
+            actual.snapshot(session, invocation.getArgument(1));
+            assertEquals(1, sessionCount());
+            assertEquals(3, entries(session).size());
+            throw new IllegalStateException("Failure after persisting snapshot items");
+        }).when(feeds).snapshot(anyString(), anyLong());
 
         assertError(read(2, null, null), 500, "INTERNAL_ERROR");
 
         assertEquals(0, sessionCount());
         assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM feed_items", Integer.class));
-        assertEquals(Set.copyOf(candidates), Set.copyOf(works.candidates(Values.now())));
+        assertEquals(Set.copyOf(candidates), Set.copyOf(
+                jdbc.queryForList("SELECT id FROM works WHERE status='PUBLISHED'", String.class)));
         doAnswer(invocation -> {
-            actual.item(invocation.getArgument(0), invocation.getArgument(1), invocation.getArgument(2));
+            actual.snapshot(invocation.getArgument(0), invocation.getArgument(1));
             return null;
-        }).when(feeds).item(anyString(), anyLong(), anyString());
+        }).when(feeds).snapshot(anyString(), anyLong());
         Page retry = page(read(2, null, null));
         assertEquals(1, sessionCount());
         assertEquals(3, entries(retry.session()).size());
@@ -201,7 +218,7 @@ class FeedTest extends BackendTestSupport {
         assertEquals(2, sessionCount());
         assertEquals(before, entries(first.session()));
         assertEquals(Set.copyOf(entryIds(before)), Set.copyOf(entryIds(entries(second.session()))));
-        // 随机排列允许偶然相同；这里只断言每个会话独立持久化。
+        assertEquals(entryIds(before), entryIds(entries(second.session())));
     }
 
     @Test
@@ -615,7 +632,7 @@ class FeedTest extends BackendTestSupport {
     }
 
     private FeedRow snapshot(List<String> ids) {
-        // 明确控制快照顺序，验证失效条目和补查；随机创建路径由其他 HTTP 测试覆盖。
+        // 明确控制快照顺序，验证失效条目和补查；创建路径由其他 HTTP 测试覆盖。
         var row = new FeedRow();
         row.setId(Values.id());
         row.setCutoff(Values.now());
@@ -640,7 +657,7 @@ class FeedTest extends BackendTestSupport {
     }
 
     private List<FeedItemRow> entries(String session) {
-        return feeds.page(session, -1, 2001);
+        return feeds.page(session, -1, 5000);
     }
 
     private List<String> entryIds(List<FeedItemRow> rows) {

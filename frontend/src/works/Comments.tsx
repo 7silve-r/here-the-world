@@ -338,7 +338,7 @@ export default function Comments({ work }: { work: WorkDetail }) {
             {Array.from(text).length} / {limit}
           </small>
         </label>
-        <Button character="aru" busy={busy} type="submit">
+        <Button busy={busy} type="submit">
           {session ? "发布评论" : "登录后评论"} <ArrowUpRight size={14} />
         </Button>
       </form>

@@ -4,7 +4,6 @@ import { Link, useLocation } from "react-router-dom";
 import { api, clearSession } from "../api/client";
 import { useAuth } from "../shared/hooks";
 import { Notice } from "../shared/ui";
-import { CharacterBadge } from "../shared/CharacterCard";
 import "./account-action.css";
 
 export function HomeAccountAction() {
@@ -38,13 +37,11 @@ export function HomeAccountAction() {
           disabled={busy}
           onClick={() => void logout()}
         >
-          <CharacterBadge character="kai" />
           <span>{busy ? "正在退出…" : "退出登录"}</span>
           <LogOut size={16} aria-hidden="true" />
         </button>
       ) : (
         <Link className="home-account-button" to="/login?returnTo=%2F">
-          <CharacterBadge character="sora" />
           <span>登录 / 注册</span>
           <LogIn size={16} aria-hidden="true" />
         </Link>

@@ -9,7 +9,7 @@ test("首页账号按钮有实色底且可完成登录退出", async ({ page }, 
     await entry.evaluate(
       (element) => getComputedStyle(element).backgroundColor,
     ),
-  ).toBe("rgb(255, 244, 216)");
+  ).toBe("rgb(255, 255, 255)");
   await entry.click();
   await page.getByLabel("邮箱地址", { exact: true }).fill("world@example.com");
   await page.getByLabel("密码", { exact: true }).fill("HelloWorld2026");
@@ -25,29 +25,20 @@ test("首页账号按钮有实色底且可完成登录退出", async ({ page }, 
   await expect(page).toHaveURL("http://localhost:15174/");
 });
 
-test("通知举报关于都有独立导航徽章，源码只放在关于本站", async ({
+test("通知举报关于使用清晰的图标导航，源码只放在关于本站", async ({
   page,
 }, info) => {
   await login(page);
   await page.getByRole("button", { name: "展开导航", exact: true }).click();
   const navigation = page.getByRole("navigation", { name: "主导航" });
-  for (const [label, character] of [
-    ["站内通知", "fernet"],
-    ["我的举报", "yuki"],
-    ["关于本站", "sora"],
-  ]) {
+  for (const label of ["站内通知", "我的举报", "关于本站"]) {
     await expect(
-      navigation
-        .getByRole("link", { name: label, exact: true })
-        .locator(`.character-badge[data-character="${character}"]`),
+      navigation.getByRole("link", { name: label, exact: true }).locator("svg"),
     ).toBeVisible();
   }
   await expect(navigation.locator('a[href*="github.com"]')).toHaveCount(0);
   await navigation.getByRole("link", { name: "关于本站", exact: true }).click();
-  await expect(page.locator(".page-character")).toHaveAttribute(
-    "data-character",
-    "sora",
-  );
+  await expect(page.locator(".page-character")).toHaveCount(0);
   await expect(
     page.getByText("欢迎查看实现、提出问题，或分享你的想法。", { exact: true }),
   ).toBeVisible();
@@ -85,10 +76,7 @@ test("我的举报以独立记录页呈现并能读取提交详情", async ({ pa
   ).toBeVisible();
   await page.goto("/me/reports");
   await expect(page.locator(".report-intro")).toBeVisible();
-  await expect(page.locator(".page-character")).toHaveAttribute(
-    "data-character",
-    "yuki",
-  );
+  await expect(page.locator(".page-character")).toHaveCount(0);
   await expect(
     page.getByText("举报原因：本次页面回归记录", { exact: true }),
   ).toBeVisible();

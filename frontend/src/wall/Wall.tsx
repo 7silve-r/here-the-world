@@ -9,8 +9,11 @@ import {
   type CSSProperties,
 } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, LocateFixed, RefreshCw } from "lucide-react";
 import {
+  centeredCamera,
+  resizedCamera,
+  wallScale,
   BLOCK_HEIGHT,
   BLOCK_WIDTH,
   pixel,
@@ -21,7 +24,6 @@ import {
   type Rect,
 } from "./geometry";
 import { MotionDirector } from "./motion";
-import { decorationForSlot, patternForBlock } from "./decoration";
 import {
   cancelFeed,
   discoverSlots,
@@ -34,16 +36,13 @@ import {
 } from "../feed/provider";
 import { Artwork } from "../shared/ui";
 import { useReducedMotion } from "../shared/hooks";
-import {
-  AmbientDust,
-  pulseLight,
-  useAtmosphere,
-  type Drift,
-} from "../shared/atmosphere";
-import { CharacterCard, orangeJuiceCharacters } from "../shared/CharacterCard";
 import { prepareWork, transitionRoute } from "../shared/cover-transition";
 import { glideFinished, glideOffset } from "./inertia";
-import { activateSlot, fogStyle, type WallAction } from "./interaction";
+import {
+  activateSlot,
+  requestWallAction,
+  type WallAction,
+} from "./interaction";
 
 let wallEntered = false;
 
@@ -101,11 +100,9 @@ function Block({
       }}
     >
       {slots.map((slot, i) => {
-        const id = wallMemory.slots[slot.key] || wallMemory.copies[slot.key],
+        const id = wallMemory.slots[slot.key],
           w = id ? wallMemory.items[id] : undefined;
-        // Use a patterned tile during loading/empty feeds too: never bare gaps.
-        const decoration = !w ? patternForBlock(column, row) : null;
-        const interactive = !!w || !!decoration;
+        const interactive = !!w;
         return (
           <button
             ref={(el) => {
@@ -114,47 +111,21 @@ function Block({
             key={slot.key}
             data-slot={slot.key}
             data-work-id={w?.id}
-            data-visual-copy={wallMemory.copies[slot.key] ? "true" : undefined}
-            data-decoration={decoration?.kind}
             style={
               {
                 "--arrival-delay": `${i * 16}ms`,
-                ...(decoration?.character
-                  ? {
-                      "--tile-accent":
-                        orangeJuiceCharacters[decoration.character].edge,
-                      "--tile-wash":
-                        orangeJuiceCharacters[decoration.character].paper,
-                      "--character-paper":
-                        orangeJuiceCharacters[decoration.character].paper,
-                    }
-                  : {}),
               } as CSSProperties
             }
-            className={`wall-tile ${target === i ? "previewing is-selected" : ""} ${w ? "" : "material-tile"} ${decoration ? "decorative-tile" : ""}`}
+            className={`wall-tile ${target === i ? "previewing is-selected" : ""} ${w ? "" : "is-empty"}`}
             aria-label={
               w
                 ? `${w.title}，${w.author.displayName}，${target === i ? "再次点击进入详情" : "点击展开作品"}`
-                : decoration
-                  ? `${decoration.label}图案，${target === i ? "已点亮" : "点击展开"}`
-                  : "尚未探索的空间"
+                : undefined
             }
             tabIndex={interactive ? 0 : -1}
             aria-hidden={!interactive}
             aria-pressed={interactive ? target === i : undefined}
             aria-busy={pendingSlot === slot.key || undefined}
-            onPointerMove={(e) => {
-              if (reduced || dragging.current || !interactive) return;
-              const rect = e.currentTarget.getBoundingClientRect();
-              e.currentTarget.style.setProperty(
-                "--light-x",
-                `${((e.clientX - rect.left) / rect.width) * 100}%`,
-              );
-              e.currentTarget.style.setProperty(
-                "--light-y",
-                `${((e.clientY - rect.top) / rect.height) * 100}%`,
-              );
-            }}
             onFocus={() => {
               wallMemory.focus = slot.key;
               saveWall();
@@ -165,8 +136,6 @@ function Block({
                 return;
               }
               if (!interactive) return;
-              if (target !== i || decoration)
-                pulseLight(e.currentTarget, decoration?.character ? 1.15 : 1);
               e.currentTarget.focus({ preventScroll: true });
               wallMemory.focus = slot.key;
               onActivate(w?.id || null, slot.key);
@@ -222,17 +191,6 @@ function Block({
                 sharedCover={target === i}
                 wallCard
               />
-            ) : decoration ? (
-              <div
-                className={`artwork decorative-art${decoration.character ? " character-scene" : ""}`}
-                aria-hidden="true"
-              >
-                {decoration.character ? (
-                  <CharacterCard character={decoration.character} />
-                ) : (
-                  <img src={decoration.src} alt="" draggable={false} />
-                )}
-              </div>
             ) : null}
             {w && target === i && (
               <span className="open-hint">
@@ -259,7 +217,12 @@ export default function Wall() {
     reduced = useReducedMotion();
   const world = useRef<HTMLDivElement>(null),
     viewport = useRef<HTMLDivElement>(null),
-    camera = useRef({ ...wallMemory.camera }),
+    camera = useRef(
+      resizedCamera(wallMemory.camera, wallMemory.viewport, {
+        width: window.innerWidth,
+        height: window.innerHeight,
+      }),
+    ),
     dragging = useRef(false),
     pointer = useRef<{
       id: number;
@@ -277,8 +240,6 @@ export default function Wall() {
     lastClip = useRef({ x: Infinity, y: Infinity }),
     blockedUntil = useRef(0);
   const glide = useRef(0);
-  const drift = useRef<Drift>({ x: 0, y: 0, at: 0 });
-  const lastPaint = useRef({ ...camera.current });
   const opening = useRef<string | null>(null);
   const [size, setSize] = useState({
       width: window.innerWidth,
@@ -289,7 +250,6 @@ export default function Wall() {
   const [selectedSlot, setSelectedSlot] = useState<string | null>(
     wallMemory.selectedSlot,
   );
-  const [atmosphere] = useAtmosphere();
   const [intro, setIntro] = useState(() => !wallEntered && !reduced);
   const [pendingSlot, setPendingSlot] = useState<string | null>(null);
   useEffect(() => {
@@ -342,45 +302,28 @@ export default function Wall() {
       void prepareWork(id);
     }
   };
-  const scale = size.width < 640 ? 0.62 : size.width < 1000 ? 0.8 : 1;
+  const scale = wallScale(size.width);
   const blocks = useMemo(
     () => visibleBlocks(clip, size, scale),
     [clip, size, scale],
   );
   const orderedSlots = useMemo(
     () =>
-      blocks
-        .flatMap((b) => slotsForBlock(b.column, b.row))
-        .sort((a, b) => {
-          const cx = (size.width / 2 - clip.x) / scale,
-            cy = (size.height / 2 - clip.y) / scale;
-          return (
-            (a.x + a.width / 2 - cx) ** 2 +
-            (a.y + a.height / 2 - cy) ** 2 -
-            ((b.x + b.width / 2 - cx) ** 2 + (b.y + b.height / 2 - cy) ** 2)
-          );
-        })
-        .map((s) => s.key),
-    [blocks, clip, scale, size],
+      blocks.flatMap((b) =>
+        slotsForBlock(b.column, b.row).map((slot) => slot.key),
+      ),
+    [blocks],
   );
   useEffect(() => {
-    discoverSlots(
-      orderedSlots,
-      orderedSlots.filter((key) => decorationForSlot(key) !== null),
-    );
+    discoverSlots(orderedSlots);
   }, [orderedSlots]);
   const paint = useCallback(() => {
     raf.current = 0;
     const c = camera.current;
-    drift.current = {
-      x: c.x - lastPaint.current.x,
-      y: c.y - lastPaint.current.y,
-      at: performance.now(),
-    };
-    lastPaint.current = { ...c };
     if (world.current)
       world.current.style.transform = `translate3d(${c.x}px,${c.y}px,0) scale(${scale})`;
     wallMemory.camera = { ...c };
+    wallMemory.viewport = { ...size };
     if (
       Math.abs(c.x - lastClip.current.x) > 100 ||
       Math.abs(c.y - lastClip.current.y) > 100
@@ -388,7 +331,7 @@ export default function Wall() {
       lastClip.current = { ...c };
       setClip({ ...c });
     }
-  }, [scale]);
+  }, [scale, size]);
   const schedule = () => {
     if (!raf.current) raf.current = requestAnimationFrame(paint);
   };
@@ -432,14 +375,22 @@ export default function Wall() {
       document.removeEventListener("visibilitychange", stop);
     };
   }, [reduced, stopGlide]);
+  const previousSize = useRef({
+    width: window.innerWidth,
+    height: window.innerHeight,
+  });
   useLayoutEffect(() => {
+    camera.current = resizedCamera(camera.current, previousSize.current, size);
+    previousSize.current = size;
     paint();
-  }, [paint]);
+  }, [paint, size]);
   useEffect(() => {
     const observer = new ResizeObserver((entries) =>
-      setSize({
-        width: entries[0].contentRect.width,
-        height: entries[0].contentRect.height,
+      setSize((previous) => {
+        const { width, height } = entries[0].contentRect;
+        return previous.width === width && previous.height === height
+          ? previous
+          : { width, height };
       }),
     );
     observer.observe(viewport.current!);
@@ -474,17 +425,21 @@ export default function Wall() {
       if (action === "clear" || action === "explore") clearSelection();
       if (action === "center" || action === "explore") {
         stopGlide();
-        camera.current = { x: 50, y: 112 };
+        camera.current = centeredCamera(size.width, size.height);
         paint();
       }
       if (action === "explore" || (action === "retry" && wallMemory.expired)) {
         refreshFeed();
-        if (action === "explore") setClip({ ...camera.current });
-        else
-          discoverSlots(
-            orderedSlots,
-            orderedSlots.filter((key) => decorationForSlot(key) !== null),
-          );
+        clearSelection();
+        stopGlide();
+        camera.current = centeredCamera(size.width, size.height);
+        paint();
+        setClip({ ...camera.current });
+        discoverSlots(
+          visibleBlocks(camera.current, size, scale).flatMap((b) =>
+            slotsForBlock(b.column, b.row).map((slot) => slot.key),
+          ),
+        );
       } else if (action === "retry") void loadFeed();
     };
     window.addEventListener("htw:wall-action", listener);
@@ -517,8 +472,7 @@ export default function Wall() {
       className={`wall ${moving ? "is-dragging" : ""} ${intro ? "wall-arriving" : ""}`}
       ref={viewport}
       aria-label="可向四个方向拖动的作品墙"
-      data-still={reduced || !atmosphere || undefined}
-      style={fogStyle()}
+      data-still={reduced || undefined}
       onDragStartCapture={(e) => e.preventDefault()}
       onKeyDown={(e) => {
         stopGlide();
@@ -549,6 +503,7 @@ export default function Wall() {
       onPointerDown={(e) => {
         if (e.button !== 0 || e.isPrimary === false) return;
         const element = e.target as HTMLElement;
+        if (element.closest(".wall-chrome")) return;
         stopGlide();
         setIntro(false);
         // Keep native image dragging and text selection from stealing the gesture.
@@ -622,7 +577,42 @@ export default function Wall() {
           />
         ))}
       </div>
-      <AmbientDust drift={drift} />
+      <header className="wall-chrome wall-heading">
+        <span className="wall-wordmark">
+          世界在此<span>.</span>
+        </span>
+        <span className="wall-subtitle">作品墙</span>
+      </header>
+      <div className="wall-chrome wall-status" role="status">
+        {wallMemory.expired
+          ? "浏览会话已过期，刷新以查看最新作品"
+          : wallMemory.error
+            ? wallMemory.error
+            : !wallMemory.loaded
+              ? "正在加载作品…"
+              : !wallMemory.order.length
+                ? "还没有公开作品"
+                : wallMemory.loading
+                  ? "正在加载更早的作品…"
+                  : !wallMemory.hasMore
+                    ? `共 ${Object.keys(wallMemory.items).length} 件作品 · 已全部展示`
+                    : "拖动浏览 · 中心较新，向外更早"}
+        {(wallMemory.error || wallMemory.expired) && (
+          <button type="button" onClick={() => requestWallAction("retry")}>
+            重新加载
+          </button>
+        )}
+      </div>
+      <div className="wall-chrome wall-toolbar" aria-label="作品墙操作">
+        <button type="button" onClick={() => requestWallAction("center")}>
+          <LocateFixed size={16} />
+          回到中心
+        </button>
+        <button type="button" onClick={() => requestWallAction("explore")}>
+          <RefreshCw size={15} />
+          刷新作品
+        </button>
+      </div>
     </main>
   );
 }

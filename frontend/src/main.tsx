@@ -5,8 +5,6 @@ import { bootstrap } from "./api/client";
 import { captureResetToken } from "./auth/reset-token";
 import "./styles.css";
 import "./theme.css";
-import "./party-effects.css";
-import "./party-controls.css";
 captureResetToken();
 await bootstrap();
 ReactDOM.createRoot(document.getElementById("root")!).render(

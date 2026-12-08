@@ -93,27 +93,3 @@ export const characterRoster = Object.keys(
 ) as OrangeJuiceCharacter[];
 
 /** Only decorative selection: never an account preference or an API field. */
-export function characterForPath(path: string): OrangeJuiceCharacter {
-  if (path.startsWith("/games/snake")) return "sora";
-  if (path.startsWith("/games/tetris")) return "hime";
-  if (path.startsWith("/games")) return "tomomo";
-  if (path === "/notifications") return "fernet";
-  if (path.startsWith("/me/reports")) return "yuki";
-  if (path === "/about") return "sora";
-  if (path === "/search") return "peat";
-  if (path.startsWith("/settings")) return "suguri";
-  if (path.startsWith("/publish")) return "aru";
-  if (path.startsWith("/me/bookmarks")) return "hime";
-  if (path.startsWith("/me/works")) return "marc";
-  if (path.startsWith("/users/")) return "kai";
-  if (path.startsWith("/register")) return "sora";
-  if (path.startsWith("/verify-email")) return "fernet";
-  if (path.includes("password")) return "yuki";
-  if (path.startsWith("/works/")) {
-    let seed = 0;
-    for (const letter of path)
-      seed = (Math.imul(seed, 31) + letter.charCodeAt(0)) >>> 0;
-    return characterRoster[seed % characterRoster.length];
-  }
-  return "qp";
-}

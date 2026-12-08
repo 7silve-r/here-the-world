@@ -15,7 +15,6 @@ import {
 } from "../api/client";
 import { Button, Notice, Success } from "../shared/ui";
 import { Field, passwordValid, text } from "../shared/forms";
-import { MatrixPortal } from "../shared/MatrixPortal";
 import { useEmailCooldown } from "./cooldown";
 import { captureResetToken, clearResetToken } from "./reset-token";
 
@@ -124,7 +123,14 @@ export default function AuthPage() {
   return (
     <main className={`auth-page entry-auth auth-${mode}`}>
       <div className="auth-visual" aria-hidden="true">
-        <MatrixPortal compact />
+        <div className="auth-mosaic">
+          <span />
+          <span />
+          <span />
+          <span />
+          <span />
+          <span />
+        </div>
       </div>
       <section className="auth-form" aria-labelledby="auth-title">
         <Link

@@ -2,10 +2,10 @@
   width: fit-content;
   margin: 0 auto 24px;
   padding: 4px 12px;
-  border: 1px solid #ddd5bb;
+  border: 1px solid var(--line);
   border-radius: 6px;
-  background: #fffaf0;
-  color: #887b60;
+  background: var(--surface);
+  color: var(--muted);
   font-size: 0.7rem;
   line-height: 1.4;
   white-space: nowrap;
@@ -14,16 +14,15 @@
   position: fixed;
   bottom: max(6px, env(safe-area-inset-bottom));
   left: 50%;
-  translate: -50% 0;
   z-index: 12;
   margin: 0;
 }
 .site-filing a:hover {
-  color: #58744e;
+  color: var(--muted);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 .site-filing a:focus-visible {
-  outline: 2px solid #8fa57c;
+  outline: 2px solid var(--line);
   outline-offset: 3px;
 }

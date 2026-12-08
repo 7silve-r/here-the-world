@@ -18,7 +18,7 @@ import { UserName } from "../shared/UserName";
 import GomokuBoard from "./GomokuBoard";
 import { roomMessage } from "./gomoku";
 import { useGomokuLive } from "./useGomokuLive";
-import { GamePage, GameCompanions, GameRules } from "./GameChrome";
+import { GamePage, GameRules } from "./GameChrome";
 import "./games.css";
 
 export default function GomokuRoom() {
@@ -297,7 +297,6 @@ export default function GomokuRoom() {
               分钟，对局中主动退出视为认输。
             </p>
           </GameRules>
-          <GameCompanions />
         </aside>
       </div>
       <dialog

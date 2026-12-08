@@ -1,6 +1,6 @@
 import { useId, useRef, useState, type KeyboardEvent } from "react";
 import { ArrowUp, ArrowDown, ArrowLeft, ArrowRight } from "lucide-react";
-import { GamePage, GameCompanions, GameRules } from "../GameChrome";
+import { GamePage, GameRules } from "../GameChrome";
 import { SoloActions, SoloOverlay } from "../SoloFrame";
 import { useAutoPause, useBest, useGameClock } from "../solo";
 import {
@@ -189,7 +189,7 @@ export default function Snake() {
                 fill="#fffbed"
               />
             </svg>
-            <SoloOverlay phase={state.phase} character="sora" onStart={start} />
+            <SoloOverlay phase={state.phase} onStart={start} />
           </div>
         </div>
         <aside className="game-info" aria-label="贪吃蛇信息与操作">
@@ -237,7 +237,6 @@ export default function Snake() {
             </p>
             <p>最高分仅保存在当前浏览器。</p>
           </GameRules>
-          <GameCompanions left="sora" right="poppo" />
         </aside>
       </section>
     </GamePage>

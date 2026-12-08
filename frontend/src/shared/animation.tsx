@@ -32,7 +32,9 @@ export function MotionSystem({ children }: { children: ReactNode }) {
 export function RouteScene({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
   // Creating a draft changes its URL while the same editor is still submitting.
-  const scene = /^\/publish(?:\/[^/]+)?$/.test(pathname) ? "/publish" : pathname;
+  const scene = /^\/publish(?:\/[^/]+)?$/.test(pathname)
+    ? "/publish"
+    : pathname;
   const reduced = useReducedMotion();
   return (
     <m.div
@@ -41,14 +43,11 @@ export function RouteScene({ children }: { children: ReactNode }) {
       initial={
         reduced || coverTransitionActive()
           ? false
-          : { opacity: 0, y: pathname === "/" ? 0 : 20 }
+          : { opacity: 0, y: pathname === "/" ? 0 : 4 }
       }
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: reduced ? 0 : 0.48, ease: softEase }}
+      transition={{ duration: reduced ? 0 : 0.18, ease: softEase }}
     >
-      {pathname !== "/" && !reduced && (
-        <span className="route-flare" aria-hidden="true" />
-      )}
       {children}
     </m.div>
   );
@@ -71,7 +70,7 @@ export function Reveal({
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.08 }}
       transition={{
-        duration: reduced ? 0 : 0.36,
+        duration: reduced ? 0 : 0.2,
         delay: reduced ? 0 : delay,
         ease: softEase,
       }}

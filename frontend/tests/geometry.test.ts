@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   BLOCK_HEIGHT,
   BLOCK_WIDTH,
+  GAP,
   pixel,
   reflow,
   slotsForBlock,
@@ -23,7 +24,7 @@ function exactCover(rects: Rect[]) {
       ).toHaveLength(1);
 }
 describe("stable two-dimensional geometry", () => {
-  it("pixel rectangles fill each block without gutters before and after selection", () => {
+  it("keeps consistent gutters without overlapping before and after selection", () => {
     for (let row = -1; row <= 1; row++)
       for (let column = -1; column <= 1; column++)
         for (const target of [
@@ -31,9 +32,12 @@ describe("stable two-dimensional geometry", () => {
           ...Array.from({ length: 12 }, (_, i) => i),
         ]) {
           const rects = reflow(column, row, target).map(pixel);
-          expect(rects.reduce((area, r) => area + r.width * r.height, 0)).toBe(
-            BLOCK_WIDTH * BLOCK_HEIGHT,
-          );
+          expect(
+            rects.reduce(
+              (area, r) => area + (r.width + GAP) * (r.height + GAP),
+              0,
+            ),
+          ).toBe(BLOCK_WIDTH * BLOCK_HEIGHT);
           rects.forEach((a, i) => {
             expect(a.x).toBeGreaterThanOrEqual(0);
             expect(a.y).toBeGreaterThanOrEqual(0);
