@@ -13,6 +13,8 @@ React 19 · TypeScript · Vite · Java 17 · Spring Boot 4 · MyBatis · MySQL
 
 </div>
 
+正式域名首次上线见 [全新部署步骤](docs/deploy/first-launch.md)。部署模板已配置 `heretheworld.cn`、阿里云杭州 SMTP 465 加密和 Nginx 1.24；真实密码只在服务器填写。首页和关于本站展示 `京ICP备2026086523号`。
+
 ![Here the World 二维作品墙](docs/images/work-wall.jpg)
 
 <p align="center"><sub>项目界面预览；画面使用隔离测试中的示例内容，不包含真实用户数据。</sub></p>

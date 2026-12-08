@@ -1,6 +1,8 @@
 export const site = {
   name: "世界在此",
   sourceUrl: "https://github.com/7silve-r/here-the-world",
+  icpFiling: "京ICP备2026086523号",
+  icpUrl: "https://beian.miit.gov.cn/",
 } as const;
 
 const titles: Record<string, string> = {
