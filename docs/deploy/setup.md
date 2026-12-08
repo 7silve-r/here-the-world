@@ -1,5 +1,7 @@
 # 服务器部署与恢复
 
+首次用 `heretheworld.cn` 正式上线、并且旧演示数据全部丢弃时，按 [全新部署逐步说明](first-launch.md) 执行。该说明随发布包保存为 `DEPLOY.md`，包含上传、定向清空、安装、邮件配置、证书签发和验收；正常后续升级继续使用本文的备份和升级流程。
+
 目标环境是单台 Linux 服务器：Nginx 提供 HTTPS 和前端静态文件，把 `/api` 转发到本机 Java 服务；MySQL 保存业务数据，媒体保存在持久磁盘目录。当前实现可继续使用服务器磁盘，无需额外购买 OSS。
 
 ## 准备环境
@@ -33,7 +35,7 @@ npm run build
 
 把 JAR 复制为 `/srv/htw/backend/app.jar`，把 `frontend/dist/` 的内容部署到 `/srv/htw/frontend/`。普通前端构建只使用真实接口；页面回归专用入口、模拟数据和测试媒体不包含在生产构建中。旧命令 `build:real` 仍作为 `build` 的兼容别名可用。
 
-复制 `deploy/backend.env.example` 为 `/etc/htw/backend.env`，填写空值并替换 `world.example`：
+复制 `deploy/backend.env.example` 为 `/etc/htw/backend.env`，填写空值。模板已配置 `heretheworld.cn` 和阿里云杭州区域 SMTP：
 
 | 配置                                    | 服务器含义                                                         |
 | --------------------------------------- | ------------------------------------------------------------------ |
@@ -43,7 +45,7 @@ npm run build
 | PUBLIC_API_BASE_URL                     | `https://域名/api/v1`，决定返回给浏览器的媒体地址                  |
 | MEDIA_ROOT / LOGGING_FILE_NAME          | 持久媒体与日志的绝对路径                                           |
 | SECURE_COOKIES                          | 正式 HTTPS 环境保持 true                                           |
-| SMTP_* / MAIL_FROM                      | 实际邮件服务；587 端口示例启用认证及 STARTTLS，按提供商要求调整    |
+| SMTP_* / MAIL_FROM                      | 阿里云杭州 `smtpdm.aliyun.com:465`；SMTP_AUTH/SMTP_SSL=true，SMTP_STARTTLS=false，填写发信地址专用 SMTP 密码；其他服务按提供商要求调整 |
 | FORWARD_HEADERS_STRATEGY                | Nginx 部署使用 native；本地直接运行默认 none                       |
 | SERVER_TOMCAT_REMOTEIP_INTERNAL_PROXIES | 仅信任本机代理；示例为 IPv4/IPv6 回环地址                          |
 | JOBS_ENABLED / TASK_POLL_MS             | 启用后台队列和维护；初期保持 true / 1000                           |
@@ -64,9 +66,9 @@ curl -f http://127.0.0.1:8080/api/v1/system/capabilities
 
 ## Nginx 与 HTTPS
 
-复制 `deploy/nginx-proxy.conf` 到 `/etc/nginx/snippets/htw-proxy.conf`，把 `deploy/nginx.conf` 安装到 Nginx 的 http 上下文中，例如 `/etc/nginx/conf.d/htw.conf`。
+复制 `deploy/nginx-proxy.conf` 和 `deploy/nginx-site.conf` 到 `/etc/nginx/snippets/htw-proxy.conf`、`/etc/nginx/snippets/htw-site.conf`。尚未签发证书时，先将 `deploy/nginx-http.conf` 安装到 `/etc/nginx/conf.d/htw.conf`；证书签发后再用 `deploy/nginx.conf` 替换同一文件，两份入口不同时启用。
 
-将示例域名和证书路径替换为实际值，准备 `/var/www/acme` 用于 HTTP 证书验证。首次申请证书时先启用仅含 HTTP challenge 的站点配置；证书文件存在后再启用完整 HTTPS 配置。
+模板已使用 `heretheworld.cn` 与 `www.heretheworld.cn`，兼容 Ubuntu 24.04 的 Nginx 1.24，通过 `listen 443 ssl http2` 开启 HTTP/2。准备 `/var/www/acme` 用于 HTTP 证书验证；HTTP 初始站点可用于检查静态页面和公共 GET 接口，正式登录等 Cookie 流程在 HTTPS 启用后验收。正式站点将 HTTP 和 www 统一重定向至 `https://heretheworld.cn`。将 `deploy/renew-nginx.sh` 安装为 Certbot 的 deploy hook，并启用证书续期定时器，续期成功后检查并重载 Nginx。
 
 ```sh
 sudo nginx -t
