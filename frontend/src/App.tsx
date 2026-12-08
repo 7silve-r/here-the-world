@@ -24,6 +24,7 @@ import { AmbientDust } from "./shared/atmosphere";
 import { VisitTracker } from "./site/visits";
 import { pageTitle } from "./site/identity";
 import { HomeAccountAction } from "./auth/HomeAccountAction";
+import { SiteFiling } from "./site/SiteFiling";
 function PageLight() {
   return useLocation().pathname === "/" ? null : <AmbientDust backdrop />;
 }
@@ -97,6 +98,7 @@ export default function App() {
             <PreferencesSync />
             <PageLight />
             <NavigationChrome />
+            <SiteFiling />
             <div id="content">
               <RouteScene>
                 <Suspense fallback={<Loading />}>
