@@ -21,6 +21,7 @@ import type { WorkDetail } from "../api/generated";
 import { AnimatedNumber, Reveal } from "../shared/animation";
 import { coverName } from "../shared/cover-transition";
 import { localPreferences } from "../settings/preferences";
+import { Markdown } from "../shared/Markdown";
 function Media({ work }: { work: WorkDetail }) {
   const asset = work.assets[0];
   const [failed, setFailed] = useState(false);
@@ -119,7 +120,7 @@ function Media({ work }: { work: WorkDetail }) {
   if (work.kind === "TEXT")
     return (
       <article className="detail-text">
-        <p>{work.body}</p>
+        <Markdown>{work.body}</Markdown>
         <span className="text-signature">
           — <UserName user={work.author} />
         </span>
@@ -322,7 +323,9 @@ export default function Detail() {
           <Media work={work} />
           {work.kind !== "TEXT" && work.body && (
             <Reveal>
-              <p className="work-body">{work.body}</p>
+              <div className="work-body">
+                <Markdown>{work.body}</Markdown>
+              </div>
             </Reveal>
           )}
           <div className="detail-actions">

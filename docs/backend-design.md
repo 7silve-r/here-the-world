@@ -10,6 +10,14 @@
 
 成功 JSON 为 `{data, requestId}`，错误为 `ApiError`，没有 data 包裹。异常的 code 表示错误类型，message 用于总体提示，details 指向具体字段。`retryAfter` 可为空；需要建议等待时转成 Retry-After 响应头。MVC 异常由全局处理器返回 ResponseEntity；过滤器中的异常通过 `HttpErrors.write()` 直接写响应。
 
+## Markdown 正文与摘要
+
+`WorkService.create/save` 保存 `body` 原文，保留缩进、换行和尾随空白；文字发布的纯空白校验保持独立。接口字段及数据库结构不变，所有已有作品统一作为 Markdown 展示。
+
+`business/work/MarkdownText` 使用 CommonMark 解析器及表格、删除线、任务列表扩展，提取可见文本并折叠空白，最后按 Unicode code point 截断。`Views.detail/card` 共用最大 280 字的作品摘要，`ReportViews` 的作品预览使用最大 200 字的相同摘要；评论摘要保持普通文本。后端不生成 HTML，也不抓取 Markdown 中的链接或图片。搜索仍对原文做字面包含匹配。
+
+前端 `shared/Markdown` 统一用于正文详情、媒体作品说明和编辑预览，忽略 HTML、限制链接协议并以说明文字替代内嵌图片。未接入图片粘贴上传、公式或代码高亮。评论及个人简介等其他字段不按 Markdown 渲染。
+
 ## 认证与密码学
 
 | 数据 | 生成、保存与验证 |

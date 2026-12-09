@@ -3,6 +3,7 @@ package com.silver.backend.business;
 import com.silver.backend.business.dto.*;
 import com.silver.backend.business.persistence.*;
 import com.silver.backend.business.persistence.mapper.*;
+import com.silver.backend.business.work.MarkdownText;
 import com.silver.backend.common.ApiException;
 import com.silver.backend.common.Values;
 import com.silver.backend.common.Viewer;
@@ -192,7 +193,7 @@ public class Views {
                 w.getStatus(),
                 w.getVersion(),
                 w.getTitle(),
-                Values.excerpt(w.getBody(), 280),
+                MarkdownText.excerpt(w.getBody(), 280),
                 user(w.getOwnerId()),
                 cover(w, v),
                 stats(w.getId()),
@@ -231,7 +232,7 @@ public class Views {
                 w.getStatus(),
                 w.getVersion(),
                 w.getTitle(),
-                Values.excerpt(w.getBody(), 280),
+                MarkdownText.excerpt(w.getBody(), 280),
                 user(w.getOwnerId()),
                 cover(w, v),
                 stats(w.getId()),

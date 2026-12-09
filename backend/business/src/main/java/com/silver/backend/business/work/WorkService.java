@@ -131,7 +131,7 @@ public class WorkService {
                     w.setStatus("DRAFT");
                     w.setVersion(1);
                     w.setTitle(Requests.trimmed(input.title(), "title", true));
-                    w.setBody(input.body().strip());
+                    w.setBody(input.body());
                     w.setCoverAssetId(input.coverAssetId());
                     w.setMusicLinkId(input.musicLinkId());
                     w.setCreatedAt(Values.now());
@@ -173,7 +173,7 @@ public class WorkService {
                     }
                     validate(viewer, input, false);
                     w.setTitle(Requests.trimmed(input.title(), "title", true));
-                    w.setBody(input.body().strip());
+                    w.setBody(input.body());
                     w.setCoverAssetId(input.coverAssetId());
                     w.setMusicLinkId(input.musicLinkId());
                     w.setStatus("DRAFT");

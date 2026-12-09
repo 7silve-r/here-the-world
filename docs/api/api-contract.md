@@ -33,7 +33,7 @@
 | null | 响应中契约标为可空的字段显式返回 null；空集合返回 `[]` |
 | PATCH | 缺席字段不变；显式 null 仅允许契约支持的字段，如 avatarAssetId |
 | PUT 草稿 | 完整提交 WorkInput，不是部分更新 |
-| 文本 | JSON 文字按纯文本处理，不接收任意 HTML；服务端裁去标题/正文/评论首尾空白，拒绝必填字段纯空白；密码不裁剪 |
+| 文本 | 作品 body 为 Markdown 原文，保留首尾空白与缩进；标题、评论等仍按普通文本处理并裁去首尾空白；拒绝必填字段纯空白，密码不裁剪；前端不执行正文 HTML |
 | 字符长度 | 按 Unicode code point 计，前端可用 `Array.from(value).length`；后端使用相同规则 |
 | 缓存 | 鉴权、私有资料及含 viewer 状态的响应使用 `Cache-Control: private, no-store` |
 | 请求追踪 | 响应头 `X-Request-Id` 与 JSON requestId 一致 |
@@ -132,7 +132,7 @@ forgot-password 仅为已验证账号创建重置凭证和邮件任务；未验�
 | MusicLink | id、provider、sourceUrl、title、artist、coverUrl、metadataStatus、playback | 原始链接和可用播放模式 |
 | Comment | id、workId、author、body、canDelete、createdAt | 平层评论，无 parentId |
 
-`cover` 是适合卡片显示的轻量图像信息，含 url、width、height、blurHash；允许无封面。`excerpt` 由后端生成，最大 280 个 code point。布局跨度、世界坐标、当前矩阵块、hover 状态均由前端决定，API 不保存这些瞬时视觉信息。
+`cover` 是适合卡片显示的轻量图像信息，含 url、width、height、blurHash；允许无封面。作品 `excerpt` 由后端解析 Markdown 后生成纯文本，移除格式标记和链接目标、折叠空白，最大 280 个 code point；`body` 返回原文。布局跨度、世界坐标、当前矩阵块、hover 状态均由前端决定，API 不保存这些瞬时视觉信息。
 
 ## 5. 作品草稿和发布
 
@@ -160,6 +160,12 @@ forgot-password 仅为已验证账号创建重置凭证和邮件任务；未验�
 | MUSIC_LINK | mediaAssetIds 为空，musicLinkId 必填 | 可为空 | 自定义 WORK_COVER，或已解析音乐封面；都没有则占位 |
 
 所有类型 title 必填，最多 120 字，body 最多 20000 字。非 MUSIC_LINK 的 musicLinkId 必须为 null。封面和头像必须是图片。kind 创建后不可改变。
+
+所有作品的 `body` 统一作为 Markdown 原文保存和返回，既有作品也采用相同展示方式，不新增正文格式字段或数据库迁移。支持常用 CommonMark 语法及表格、双波浪线删除线、任务列表。格式符号计入长度；保存和编辑不裁去正文空白，发布文字作品时仍拒绝纯空白正文。搜索继续对存储原文做字面包含匹配。
+
+前端编辑预览与详情共用渲染组件，忽略原始 HTML，不执行脚本；链接允许 HTTP、HTTPS、mailto、站内根路径和锚点，新窗口打开时设置 noopener/noreferrer。第一版不加载正文内嵌图片，不接入截图粘贴上传，图片语法仅保留说明文字；原有资产上传及权限流程继续使用。代码块暂不高亮。评论、个人简介、举报原因等字段保持普通文本。
+
+作品详情、作品卡片和举报目标中的作品摘要由相同的后端解析逻辑生成，先去除格式再按 Unicode code point 截断。举报目标中的评论摘要仍按普通文本截断。前端隔离 Mock 遵循相同原文与摘要约定。
 
 草稿允许缺少主媒体或暂未完成处理，但媒体引用必须属于本人、purpose 和类型正确，不能引用他人的私有 Asset 或 MusicLink。发布时执行完整数量和内容校验。作品不支持同时混入图片、视频、音频多种主媒体。
 

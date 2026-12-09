@@ -98,7 +98,7 @@ class WorkDraftTest extends BackendTestSupport {
         assertEquals("DRAFT", row.getStatus());
         assertEquals(1L, row.getVersion());
         assertEquals("草稿标题", row.getTitle());
-        assertEquals("草稿正文", row.getBody());
+        assertEquals(input.get("body"), row.getBody());
         assertTrue(row.getCreatedAt() >= before && row.getCreatedAt() <= Values.now());
         assertEquals(row.getCreatedAt(), row.getUpdatedAt());
         assertNull(row.getPublishedAt());
@@ -137,9 +137,9 @@ class WorkDraftTest extends BackendTestSupport {
 
         Map<String, Object> result = created(create(owner, Values.id(), input));
 
-        assertEquals("", result.get("body"));
+        assertEquals(text, result.get("body"));
         assertEquals("", result.get("excerpt"));
-        assertEquals("", works.get((String) result.get("id")).getBody());
+        assertEquals(text, works.get((String) result.get("id")).getBody());
     }
 
     @Test

@@ -6,6 +6,7 @@ import com.silver.backend.business.dto.ReportTarget;
 import com.silver.backend.business.persistence.ReportRow;
 import com.silver.backend.business.persistence.mapper.SocialMapper;
 import com.silver.backend.business.persistence.mapper.WorkMapper;
+import com.silver.backend.business.work.MarkdownText;
 import com.silver.backend.common.Values;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
@@ -20,7 +21,7 @@ public class ReportViews {
         var work = works.get(row.getWorkId());
         if (work == null || !"PUBLISHED".equals(work.getStatus())) return null;
         if ("WORK".equals(row.getTargetType())) {
-            return new ReportTarget(work.getId(), work.getTitle(), Values.excerpt(work.getBody(), 200),
+            return new ReportTarget(work.getId(), work.getTitle(), MarkdownText.excerpt(work.getBody(), 200),
                     work.getVersion(), false, 0);
         }
         var comment = social.comment(row.getTargetId());

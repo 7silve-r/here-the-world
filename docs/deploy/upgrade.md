@@ -1,6 +1,6 @@
 # 已上线网站的正常升级
 
-适用于已经部署到 `https://heretheworld.cn` 的项目。保留账号、作品、媒体、管理员角色、SMTP 密码、HTW_SECRET、Nginx 配置及 HTTPS 证书。本次同时更新后端 JAR 和前端；作品流改为发布时间倒序，每件作品只展示一次。本次没有新增数据库迁移，已有 V1–V9 保持不变。
+适用于已经部署到 `https://heretheworld.cn` 的项目。保留账号、作品、媒体、管理员角色、SMTP 密码、HTW_SECRET、Nginx 配置及 HTTPS 证书。本次同时更新后端 JAR 和前端：作品正文和说明支持基础 Markdown，保存原文并生成纯文本摘要；保留白红极简界面与按发布时间排列、每件只展示一次的作品墙。本次没有新增数据库迁移，已有 V1–V9 保持不变。
 
 原来的 `deploy/install-files.sh` 用于首次安装，会写入 HTTP 初始站点。这次使用 `deploy/upgrade.sh`，不要执行全新部署说明中的删库、清空媒体或 `--fresh-config`。
 
@@ -10,13 +10,13 @@
 
 ## 2. 在服务器解压并校验
 
-以下命令在服务器终端执行。解压目录应是新的空目录；如果同名目录已经存在，先检查其内容，不覆盖不确定的文件。
+以下命令在服务器终端执行。同一天有多个发布包时，解压到新的独立目录，避免与早先版本混用。下面以 Markdown 版本为例：
 
 ```bash
 cd /home/ubuntu
-mkdir htw-release-20261209
-unzip htw-release-20261209.zip -d htw-release-20261209
-cd /home/ubuntu/htw-release-20261209
+mkdir htw-release-20261209-markdown
+unzip htw-release-20261209.zip -d htw-release-20261209-markdown
+cd /home/ubuntu/htw-release-20261209-markdown
 sha256sum --check SHA256SUMS
 ```
 
@@ -61,7 +61,7 @@ curl -I --max-time 15 https://www.heretheworld.cn/
 sudo journalctl -u htw-backend -n 100 --no-pager
 ```
 
-浏览器打开 `https://heretheworld.cn`，用 `Ctrl + F5` 刷新。检查白红界面、中心较新的作品、拖动后不重复展示、详情返回、登录与退出，再确认图片/音视频、发布和小游戏仍可使用。生产发布包使用真实接口，独立预览页的演示账号和模拟接口不包含在生产代码里。
+浏览器打开 `https://heretheworld.cn`，用 `Ctrl + F5` 刷新。创建文字草稿，输入标题、加粗、列表和代码块，检查编辑/预览、保存后重读、发布详情以及作品墙纯文本摘要。既有正文现在统一按 Markdown 解释；含格式符号的旧作品显示可能变化。再检查白红界面、作品墙浏览、登录与退出、图片/音视频及小游戏。生产发布包使用真实接口，独立预览页的演示账号和模拟接口不包含在生产代码里。
 
 ## 5. 出错时
 

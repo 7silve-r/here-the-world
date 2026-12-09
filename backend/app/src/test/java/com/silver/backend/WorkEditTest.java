@@ -89,7 +89,7 @@ class WorkEditTest extends BackendTestSupport {
         Map<String, Object> result = saved(response, 8);
         WorkRow after = works.get(before.getId());
         before.setTitle("新标题");
-        before.setBody("新正文");
+        before.setBody((String) input.get("body"));
         before.setCoverAssetId(cover);
         before.setVersion(8);
         before.setUpdatedAt(after.getUpdatedAt());
@@ -97,7 +97,7 @@ class WorkEditTest extends BackendTestSupport {
         assertTrue(after.getUpdatedAt() >= start && after.getUpdatedAt() <= Values.now());
         assertEquals(CREATED, after.getCreatedAt());
         assertEquals("新标题", result.get("title"));
-        assertEquals("新正文", result.get("body"));
+        assertEquals(input.get("body"), result.get("body"));
         assertEquals(cover, object(result.get("coverAsset")).get("id"));
         assertTrue(((String) object(result.get("cover")).get("url")).contains("/media/private/"));
         assertEquals(result, data(read(fixture), 200));
@@ -127,9 +127,9 @@ class WorkEditTest extends BackendTestSupport {
 
         Map<String, Object> result = saved(save(fixture, "\"v7\"", input), 8);
 
-        assertEquals("", result.get("body"));
+        assertEquals(body, result.get("body"));
         assertEquals("", result.get("excerpt"));
-        assertEquals("", works.get(fixture.work().getId()).getBody());
+        assertEquals(body, works.get(fixture.work().getId()).getBody());
     }
 
     @Test

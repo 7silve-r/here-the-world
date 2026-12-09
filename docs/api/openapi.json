@@ -7481,7 +7481,8 @@
           },
           "body": {
             "type": "string",
-            "maxLength": 20000
+            "maxLength": 20000,
+            "description": "Markdown source for the work body or media description. Preserve whitespace and indentation; formatting counts toward maxLength. Existing works use the same format. Raw HTML is not executed; inline images are displayed as alt text only."
           },
           "mediaAssetIds": {
             "type": "array",
@@ -7617,7 +7618,8 @@
           },
           "excerpt": {
             "type": "string",
-            "maxLength": 280
+            "maxLength": 280,
+            "description": "Server-generated plain-text excerpt of the Markdown body: remove formatting and link destinations, collapse whitespace, then truncate by Unicode code point."
           },
           "author": {
             "$ref": "#/components/schemas/PublicUser"
@@ -7709,7 +7711,8 @@
           },
           "excerpt": {
             "type": "string",
-            "maxLength": 280
+            "maxLength": 280,
+            "description": "Server-generated plain-text excerpt of the Markdown body: remove formatting and link destinations, collapse whitespace, then truncate by Unicode code point."
           },
           "author": {
             "$ref": "#/components/schemas/PublicUser"
@@ -7747,7 +7750,8 @@
           },
           "body": {
             "type": "string",
-            "maxLength": 20000
+            "maxLength": 20000,
+            "description": "Markdown source for the work body or media description. Preserve whitespace and indentation; formatting counts toward maxLength. Existing works use the same format. Raw HTML is not executed; inline images are displayed as alt text only."
           },
           "assets": {
             "type": "array",
@@ -8621,7 +8625,8 @@
           },
           "excerpt": {
             "type": "string",
-            "maxLength": 200
+            "maxLength": 200,
+            "description": "Current target preview: a plain-text Markdown excerpt for works, or a plain-text excerpt for comments. No deleted-content snapshot is retained."
           },
           "version": {
             "type": "integer",
