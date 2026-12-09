@@ -349,7 +349,7 @@ playback.mode=EXTERNAL 时 embedUrl=null，前端展示原平台打开按钮；E
 
 ## 13. 管理员与内容管理
 
-- 普通注册固定创建 `role=USER`、`status=ACTIVE`。`PublicUser` 和 `Me` 返回 `role=USER|ADMIN`；公开资料不返回邮箱、封禁状态或密码。前端使用真实角色展示昵称颜色和“管理员”徽标，颜色仅用于展示。
+- 普通注册固定创建 `role=USER`、`status=ACTIVE`。`PublicUser` 和 `Me` 返回 `role=USER|ADMIN`；公开资料不返回邮箱、封禁状态或密码。前端根据真实角色在昵称右侧显示红色星星徽标，悬停提示“管理员专属”；身份徽标仅用于展示，权限由后端检查。
 - `/admin/**` 要求有效 Bearer 会话和数据库中的当前 ADMIN 角色。每次请求重新读取账号状态和角色；JWT 不携带管理员授权。管理员仍可使用全部普通账号接口，普通作品/评论接口的作者权限不因角色而扩大。
 - `GET /admin/users` 支持 q（用户名、昵称、邮箱包含匹配或精确 ID）、role、status；仅管理员能读取管理列表中的邮箱。用户、作品、评论及记录列表都使用默认 24、最大 50 的游标分页，游标绑定路由及全部过滤条件。
 - `PATCH /admin/users/{userId}/status` 接收 `{status,reason}`，status 为 ACTIVE/BANNED。reason 去除首尾空白后必须为 1–500 个 Unicode code point。封禁 ADMIN 一律返回 409 ADMIN_PROTECTED，防止封禁自己或最后一个管理员。重复设置相同状态不新增操作记录。

@@ -51,7 +51,7 @@ npm run check:api
 npm run check:backend
 ```
 
-`ApiContractTest` 比较共享与后端 OpenAPI，真实调用 Controller，导出 `backend/app/target/contract-responses.json`。Node 脚本用 Ajv 2020 验证响应，并要求 67 个 JSON operationId 都有成功样本；错误响应按契约的具体状态或 `default` 校验。ETag 同时与响应版本核对。
+`ApiContractTest` 比较共享与后端 OpenAPI，真实调用 Controller，导出 `backend/app/target/contract-responses.json`。Node 脚本用 Ajv 2020 验证响应，并要求契约中每个 JSON operationId 都有成功样本；错误响应按契约的具体状态或 `default` 校验。ETag 同时与响应版本核对。
 
 媒体 GET/HEAD、206/416、304、Cookie 和二进制 PUT 由 `MediaReadTest`、`UploadTest` 验证，文件字节不套 JSON data 包裹。OpenAPI 修改后同时更新后端资源副本，再运行 `npm run generate:api`；生成类型不能作为契约源修改。
 
@@ -68,6 +68,14 @@ npm.cmd run test:ui
 这组测试在独立端口 15174 启动前端，每个用例使用独立浏览器上下文，不连接开发数据库、不发送真实邮件。`vite.ui.config.ts` 在 Vite 处理页面之前注入 `tests/mocks/main.ts`，由测试入口替换 API 和二进制上传传输；普通启动和生产构建都不会加载这些夹具。
 
 默认使用本机 Chrome；首次运行可执行 `npx playwright install chrome`，或通过 `PLAYWRIGHT_CHANNEL` 选择已安装的浏览器通道。覆盖直接发布、失败重试、删除冲突、验证码倒计时、返回位置及媒体尺寸。模拟接口不证明后端业务或 Cookie 正确，完整流程仍由下面的真实接口联调验证。
+
+### 作品墙与极简界面
+
+`FeedTest` 通过真实 Mapper 和事务验证发布时间倒序、同时间 ID 排序、跨页不重复、截止时间边界、超过 2000 件仍可读取、删除跳过、会话过期和快照写入回滚。`tests/feed.test.ts` 验证固定原点的径向顺序、拖动方向独立、唯一映射、删除留空、刷新取消旧请求和位置持久化；`geometry.test.ts` 验证拼接间距与展开后的几何边界。
+
+`tests/browser/wall.ui.ts` 检查最新作品居中、每件只展示一次、图片无主题滤镜、四向浏览、点击展开与详情返回、窗口缩放保持中心，以及新作品在主动刷新后进入。`community-pages.ui.ts`、`site.ui.ts` 和小游戏用例验证图标导航、登录退出、通知举报、备案链接及桌面/手机布局。页面使用白色背景、灰色分隔与红色强调，作品内容的原始颜色保留。
+
+README 和小游戏说明中的截图来自这一隔离演示环境，不使用线上账号或真实用户内容；演示作品使用的素材保留来源说明。
 
 ### 真实接口联调
 
@@ -155,7 +163,7 @@ Mockito 的测试 Java agent 已在 app 的 Surefire 配置中使用受 Spring B
 
 `AdminAccessTest` 覆盖角色实时核验、普通注册不能提权、管理员照常创作互动；`AdminUserTest` 覆盖查询分页、封禁与解封、撤销访问/刷新/媒体会话、管理员保护、原因校验及审计失败回滚。`AdminContentTest` 覆盖公开内容查询、作者入口与管理入口权限区分、If-Match、关联物理删除、私有草稿隔离及删除事务回滚。`AdminAuditTest` 覆盖记录权限、过滤、同时间分页和删除后记录保留。
 
-`AdminMigrationTest` 从 V1 数据库升级至 V9，检查旧用户/会话和 V1 checksum 保持不变。`ApiContractTest` 调用全部 67 个 JSON 接口并导出真实响应，包含管理页面依赖的列表和变更结果。前端的 `tests/admin.test.ts` 与 `tests/browser/admin.ui.ts` 使用隔离夹具验证管理入口、身份徽标、确认弹窗、封禁解封、删除、记录筛选、移动布局和原因文本转义。
+`AdminMigrationTest` 从 V1 数据库升级至 V9，检查旧用户/会话和 V1 checksum 保持不变。`ApiContractTest` 调用契约中的 JSON 接口并导出真实响应，包含管理页面依赖的列表和变更结果。前端的 `tests/admin.test.ts` 与 `tests/browser/admin.ui.ts` 使用隔离夹具验证管理入口、身份徽标、确认弹窗、封禁解封、删除、记录筛选、移动布局和原因文本转义。
 
 测试中的管理员通过夹具显式设置 role，不开放生产提权接口。测试凭据仅用于临时数据库；不连接开发者或服务器上的实际数据。
 

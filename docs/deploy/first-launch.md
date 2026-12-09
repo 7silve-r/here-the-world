@@ -2,7 +2,9 @@
 
 适用环境：腾讯云 Ubuntu 24.04、Nginx 1.24、MySQL 8、Java 17 或以上，已有 `htw-backend` 服务；ICP备案已通过。主域名为 `heretheworld.cn`，发信地址为 `noreply@notify.heretheworld.cn`，邮件推送区域为阿里云华东 1（杭州）。
 
-本次按站点所有者要求丢弃服务器上的旧演示数据，重新创建项目数据库和媒体内容。清理仅针对 MySQL 的 `htw` 库、`/var/lib/htw/media` 和本项目部署目录；不重装服务器、不清空 MySQL 的其他库、不删除整个 Nginx 配置目录。后续有真实数据时不要再执行本文的清空步骤，应改用升级流程。
+本文仅适用于明确允许丢弃旧演示数据并重新建立站点的情形。已有网站更新时使用 [正常升级步骤](upgrade.md)，保留账号、作品、媒体和配置。
+
+本流程会重新创建项目数据库和媒体内容。清理仅针对 MySQL 的 `htw` 库、`/var/lib/htw/media` 和本项目部署目录；不重装服务器、不清空 MySQL 的其他库、不删除整个 Nginx 配置目录。
 
 每个代码块都标明执行位置。遇到报错先停在当前步骤，解决后再继续。密码只在你的服务器填写，不发到聊天或 GitHub。
 
@@ -30,7 +32,7 @@ Resolve-DnsName www.heretheworld.cn -Type A
 
 ## 2. 上传和解压发布包
 
-本次提供的 `htw-release-20261208.zip` 已包含后端 JAR、前端生产文件、部署模板、安装脚本和本说明，不含真实密码、本地配置或演示数据库。
+发布包包含后端 JAR、前端生产文件、部署模板和安装脚本，不含真实密码、本地配置或演示数据库。本文对应包内的 `FIRST-INSTALL.md`；`DEPLOY.md` 为已有网站升级说明。以下以 `htw-release-20261208.zip` 为文件名示例，实际操作时使用收到的发布包及对应日期目录。
 
 打开 OrcaTerm 文件管理器，进入 `/home/ubuntu`，上传 ZIP。然后在服务器终端执行：
 
@@ -264,7 +266,7 @@ EXIT;
 
 ## 后续维护
 
-项目由 systemd 运行，关闭笔记本或 OrcaTerm 不会停止网站。有真实数据后按 setup.md 备份数据库、媒体和密钥，不再清空。按接入商要求完成公安联网备案并展示获得的公安备案信息。
+项目由 systemd 运行，关闭笔记本或 OrcaTerm 不会停止网站。后续按 [正常升级步骤](upgrade.md) 备份并更新程序，保留数据库、媒体和密钥。按接入商要求完成公安联网备案并展示获得的公安备案信息。
 
 以后在笔记本仓库根目录运行 `powershell -ExecutionPolicy Bypass -File scripts/build-release.ps1` 生成新包；脚本要求工作区已提交，默认执行后端 verify、前端测试和生产构建。发布产物只在本地生成，不提交密码、JAR 或 ZIP 到 GitHub。换一台服务器或自行改域名时，需同步调整 DNS、Nginx、后端环境配置和备案信息。
 
