@@ -19,7 +19,8 @@ import {
   kindIcons,
   kindNames,
 } from "../shared/ui";
-import { Field, Textarea, useIntentKey } from "../shared/forms";
+import { Field, useIntentKey } from "../shared/forms";
+import MarkdownEditor from "./MarkdownEditor";
 import UploadField from "./UploadField";
 import SubmissionDialog from "./SubmissionDialog";
 import DeleteDraft from "./DeleteDraft";
@@ -347,13 +348,11 @@ export default function Publish() {
                   hint={`${Array.from(input.title).length} / ${cap.maxTitleLength}`}
                   error={error}
                 />
-                <Textarea
+                <MarkdownEditor
                   label={input.kind === "TEXT" ? "正文" : "作品说明"}
-                  name="body"
                   value={input.body}
                   onChange={(body) => setInput({ ...input, body })}
-                  rows={input.kind === "TEXT" ? 10 : 5}
-                  hint={`${Array.from(input.body).length} / ${cap.maxBodyLength}`}
+                  limit={cap.maxBodyLength}
                 />
                 {["IMAGE", "VIDEO", "AUDIO"].includes(input.kind) && (
                   <UploadField

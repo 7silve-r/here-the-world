@@ -13,6 +13,7 @@ import {
 } from "./seed";
 import { blobUrl, storeBlob } from "./blob-store";
 import { gomokuMock, type MockGame } from "./gomoku";
+import { markdownExcerpt } from "./markdown";
 
 type Account = {
   status?: T.AccountStatus;
@@ -427,9 +428,9 @@ function reportView(
       ? {
           workId: w.id,
           title: w.title,
-          excerpt: Array.from(c ? c.body : w.body)
-            .slice(0, 200)
-            .join(""),
+          excerpt: c
+            ? Array.from(c.body).slice(0, 200).join("")
+            : markdownExcerpt(w.body, 200),
           version: w.version,
           rootComment: !!c && !c.rootId,
           replyCount:
@@ -623,8 +624,8 @@ function applyInput(
   if (!b.title.trim()) fail(422, "VALIDATION_FAILED", "请输入标题", "title");
   Object.assign(w, {
     title: b.title.trim(),
-    body: b.body.trim(),
-    excerpt: Array.from(b.body.trim()).slice(0, 280).join(""),
+    body: b.body,
+    excerpt: markdownExcerpt(b.body, 280),
     assets,
     coverAsset: cover,
     musicLink: music?.value || null,
