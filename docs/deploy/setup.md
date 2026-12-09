@@ -6,7 +6,7 @@
 
 ## 准备环境
 
-安装受支持的 JDK 17+、MySQL 8、FFmpeg/FFprobe、Nginx 和证书管理工具。Nginx 示例使用当前稳定配置语法，验证版本为 1.30.8。准备域名、有效 HTTPS 证书和可以真实投递邮件的 SMTP 账号；Mailpit 只用于开发与隔离测试。
+安装 JDK 17+、MySQL 8、FFmpeg/FFprobe、Nginx 和证书管理工具。部署模板兼容 Ubuntu 24.04 的 Nginx 1.24，HTTPS 入口使用 `listen 443 ssl http2`。准备域名、有效 HTTPS 证书和可以真实投递邮件的 SMTP 账号；Mailpit 只用于开发与隔离测试。
 
 创建数据库 `htw`，使用 utf8mb4；为应用创建仅管理该库的账号。MySQL 监听本机，防火墙只开放所需的管理入口和 HTTP/HTTPS，不开放应用、数据库和测试邮件端口。
 
@@ -110,6 +110,8 @@ sudo systemctl start htw-backend
 恢复时停止后端，在独立目标库中导入 SQL，还原相应时点的媒体和同一密钥，检查文件权限和配置，然后启动并验证。备份包含 Flyway 历史，不删除历史表或修改已执行的 V1 来绕过校验。
 
 ## 升级
+
+已有部署使用 [正常升级步骤](upgrade.md) 和发布包中的 `deploy/upgrade.sh`。脚本先备份旧程序、数据库、媒体与环境文件，再替换前后端并检查后端就绪；保留 Nginx、证书和现有环境配置。`deploy/install-files.sh` 会写入 HTTP 初始站点，用于首次安装。
 
 先验证、备份，再替换 JAR 与前端产物；不替换媒体目录。新增数据库结构通过后续 Flyway 迁移脚本实现。保留上一版产物用于程序回退；数据库结构发生变化时，是否能回退必须单独验证，不能仅换旧 JAR。
 

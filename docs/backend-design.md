@@ -93,6 +93,14 @@ storageKey、playbackKey、thumbnailKey 是相对存储根目录的定位键，�
 
 公开媒体由已设置头像或 PUBLISHED 作品引用确定；草稿只对作者可读。公开与私有 URL 都是稳定入口，每次实际请求检查当前权限和 READY 状态。公开响应可在浏览器缓存 60 秒并要求到期重验证；私有响应 no-store。媒体返回 Resource，由 MVC 支持 HEAD、Last-Modified 条件请求和 Range，不使用 JSON 成功包裹。
 
+## 作品流快照与二维布局
+
+`QueryService.createSession` 在事务中保存截止时间和 30 分钟有效期，`FeedMapper.snapshot` 通过一条 `INSERT ... SELECT` 将截止时间内的公开作品 ID 写入 `feed_items`。位置使用 `ROW_NUMBER() OVER (ORDER BY published_at DESC,id DESC)-1`，与发布时间、ID 的倒序一致；作品流覆盖所有符合条件的作品，不设置固定抽样上限。
+
+后续页的签名游标绑定快照 ID 和上次位置。读取时跳过已删除或不再公开的作品，继续扫描以补齐页面；新发布的作品在主动刷新后进入新快照，过期返回 `410 FEED_SESSION_EXPIRED`。
+
+后端只返回作品序列，二维位置由前端决定。`wall/geometry.ts` 为作品序号分配距固定原点由近到远的槽位，`feed/provider.ts` 保存每个 workId 的唯一位置；拖动方向和视口裁剪不改变顺序。删除留下空位，加载结束后留白；从详情返回时保留浏览位置，改变窗口尺寸时保持同一个视野中心。本地缓存使用 `htw.wall.v2`，旧版循环墙映射不复用。
+
 ## 清理与日志
 
 维护在启动一分钟后执行，每轮结束一小时后再执行，受 jobs-enabled 控制。每个阶段独立捕获异常；候选分批查询，在锁内复查并条件删除，不开启一个包住所有阶段的大事务。
