@@ -1,6 +1,6 @@
 # Here the World：前后端共同接口约定
 
-版本：`1.8.0`；整理日期：2026-12-10。此文档是前后端共同开发基线，包含 68 个 JSON 业务接口及 2 个媒体读取入口。媒体读取入口同时支持 GET 和 HEAD。具体实现进度以对应后端代码为准。
+版本：`1.9.0`；整理日期：2026-12-11。此文档是前后端共同开发基线，包含 69 个 JSON 业务接口及 2 个媒体读取入口。媒体读取入口同时支持 GET 和 HEAD。具体实现进度以对应后端代码为准。
 
 - [接口索引](./endpoint-index.md)：按模块列出方法、路径、身份、请求体、响应类型。
 - [OpenAPI 3.1.1](./openapi.json)：字段、必填项、枚举、路径和状态码的机器可读契约。
@@ -15,7 +15,7 @@
 
 `docs/api/openapi.json` 是共享契约源文件。前端据此生成接口类型并校验 Mock；后端打包使用 `backend/business/src/main/resources/openapi.json` 副本，两份 JSON 内容必须保持一致。可在 `frontend/` 执行 `npm run check:api` 检查生成类型是否同步。
 
-当前已包含公开作品搜索、举报处理及站内通知；暂不包含关注、私信、推荐算法、无限层级评论、已发布作品内容编辑、邮箱更换及用户注销。未实现的扩展不应自行加入当前接口依赖。账号设置包含资料、展示偏好和修改密码；邮箱在设置中只读。
+当前已包含公开作品搜索、举报处理及站内通知；暂不包含关注、私信、推荐算法、无限层级评论、邮箱更换及用户注销。未实现的扩展不应自行加入当前接口依赖。账号设置包含资料、展示偏好和修改密码；邮箱在设置中只读。
 
 新账号默认设置为 `theme=SYSTEM`、`motion=SYSTEM`、`autoPlayMedia=true`。motion=SYSTEM 跟随系统减少动态效果偏好，REDUCED 强制降低；autoPlayMedia=true 也不保证浏览器允许有声自动播放。
 
@@ -180,10 +180,11 @@ DRAFT --publish，有资源待处理--> PROCESSING
 PROCESSING --后台全部完成--> PUBLISHED
 PROCESSING --后台处理失败--> FAILED
 FAILED --PUT 保存修正--> DRAFT
+PUBLISHED --PUT content 修订标题/正文--> PUBLISHED
 作者 DELETE -> 物理删除作品及评论、点赞、收藏、媒体关联，退出公开列表
 ```
 
-草稿和 FAILED 可保存；PROCESSING 和 PUBLISHED 不能修改内容，返回 WORK_NOT_EDITABLE。已发布作品编辑不在 v1 内。无效或已经 FAILED 的资源不能直接进入发布处理，返回 ASSET_NOT_READY 或具体校验错误；修正或更换资源后重试。
+原 PUT /works/{workId} 仍只保存 DRAFT/FAILED 草稿，PROCESSING/PUBLISHED 调用返回 WORK_NOT_EDITABLE。已发布内容使用独立 PUT /works/{workId}/content。无效或已经 FAILED 的资源不能直接进入发布处理，返回 ASSET_NOT_READY 或具体校验错误；修正或更换资源后重试。
 
 publish 的 200 表示已经 PUBLISHED；202 表示已经进入 PROCESSING，前端轮询详情到 PUBLISHED/FAILED。只有 PUBLISHED 出现在公开作品流、个人公开作品、点赞收藏和评论接口中。作者可读所有未删除状态；其他人访问非公开内容统一 404。
 
@@ -198,6 +199,13 @@ GET 详情及创建、保存、发布响应包含 `version`，并返回 `ETag: "
 作品 WorkCard/WorkDetail 的 `featured` 为必填布尔值，旧作品默认 false。普通作品输入不接受该字段。
 
 `PUT /admin/works/{workId}/featured` 接收 `{featured:boolean,reason:string}`，要求当前 ADMIN、已发布作品与 If-Match。返回 WorkDetail 和新 ETag；状态改变增加版本并记录 WORK_FEATURED/WORK_UNFEATURED，同状态请求不增加版本或重复记录。首页 `featured=true` 的快照仅收录精华；翻页跳过已取消精华的记录，新设置的精华刷新后纳入。游标不可跨筛选复用。
+
+已发布内容更新：
+
+- `PUT /works/{workId}/content` 接收 WorkContentInput：`{title:string,body:string}`，两项必填，拒绝媒体、类型、状态和精华等额外字段。标题按 Unicode code point 限制 1–120 字且去除首尾空白，正文上限 20000 字并保留 Markdown 原文；文字正文不可为空白，其他类型的说明可为空。
+- 仅作者可修改 PUBLISHED 作品；非作者（包括管理员）统一 404 WORK_NOT_FOUND，DRAFT/FAILED/PROCESSING 返回 409 WORK_NOT_EDITABLE。
+- 要求 If-Match；缺失 428、格式错误 400、旧版本 412。作品锁和事务内核对版本；SQL 只更新 title/body/version/updated_at，同时约束旧版本及 PUBLISHED 状态。返回 WorkDetail 和新 ETag。
+- publishedAt、createdAt、featured、媒体引用与顺序、封面、音乐链接及互动关系保留，不再次入发布任务队列。前端冲突时保留输入，主动选择最新版本后再保存；保存更新详情、作品墙、列表和搜索缓存。
 
 ## 6. 作品流和其他分页
 
@@ -370,7 +378,7 @@ playback.mode=EXTERNAL 时 embedUrl=null，前端展示原平台打开按钮；E
 - 管理删除使用 `POST /admin/works/{workId}/delete` 和 `POST /admin/comments/{commentId}/delete`，请求体为 `{reason}`。采用 POST 是为了可靠携带原因；作品删除还必须携带当前 `If-Match`。版本缺失 428、格式错误 400、旧版本 412；前端先刷新再由管理员重新确认。
 - 作品物理删除同时清理点赞、收藏、评论和媒体关联；不保留正文或恢复入口。文件由已有未引用资产清理机制回收。私有作品或其评论不能通过管理接口删除，返回 404。普通删除入口仍只允许原有的作者权限。
 - 每次实际封禁、解封、管理删除，都在同一事务写入 `admin_audit_logs`；记录写入失败时业务修改回滚。记录包含操作者 ID、动作、目标类型及 ID、原因、requestId 和时间，不保存完整被删内容或秘密数据。目标 ID 无外键，删除后记录仍保留。
-- `GET /admin/audit-logs` 支持 action、targetType、actorId、targetId。action 为 USER_BANNED/USER_UNBANNED/WORK_DELETED/COMMENT_DELETED/REPORT_RESOLVED/REPORT_DISMISSED，targetType 为 USER/WORK/COMMENT/REPORT。actorName 是操作者当前昵称，actorId 为稳定标识。没有通过接口编辑或删除记录的能力；本阶段不自动清理这些记录。
+- `GET /admin/audit-logs` 支持 action、targetType、actorId、targetId。action 为 USER_BANNED/USER_UNBANNED/WORK_DELETED/COMMENT_DELETED/REPORT_RESOLVED/REPORT_DISMISSED/WORK_FEATURED/WORK_UNFEATURED，targetType 为 USER/WORK/COMMENT/REPORT。actorName 是操作者当前昵称，actorId 为稳定标识。没有通过接口编辑或删除记录的能力；本阶段不自动清理这些记录。
 - 分级权限、角色管理页面和自动审核不在当前范围内。
 
 ## 14. 二级评论与回复

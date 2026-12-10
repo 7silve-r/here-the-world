@@ -2,7 +2,7 @@
 
 版本：`1.2.0`。基础路径 `/api/v1`。以下描述当前实现的接口。字段定义以 [OpenAPI](./openapi.json) 为准，业务语义见 [接口约定](./api-contract.md)。
 
-68 个 JSON 业务接口的成功响应统一包裹 `{ data, requestId }`，下表返回类型指 `data`。2 个媒体读取入口直接返回文件或响应头。可匿名业务接口支持 Bearer，以返回当前用户互动状态。
+69 个 JSON 业务接口的成功响应统一包裹 `{ data, requestId }`，下表返回类型指 `data`。2 个媒体读取入口直接返回文件或响应头。可匿名业务接口支持 Bearer，以返回当前用户互动状态。
 
 ## System
 
@@ -51,6 +51,7 @@
 | POST | `/works` | 创建作品草稿 | Bearer | WorkInput | WorkDetail (201) | Idempotency-Key |
 | GET | `/works/{workId}` | 读取作品详情或作者自己的草稿 | 可匿名 | — | WorkDetail (200) | — |
 | PUT | `/works/{workId}` | 完整保存草稿可编辑字段 | Bearer | WorkInput | WorkDetail (200) | If-Match |
+| PUT | `/works/{workId}/content` | 作者修改已发布作品标题和正文 | Bearer | WorkContentInput | WorkDetail (200) | If-Match；保留发布状态、时间和关系 |
 | POST | `/works/{workId}/publish` | 校验并提交发布 | Bearer | — | WorkDetail (200/202) | If-Match |
 | DELETE | `/works/{workId}` | 作者删除自己的作品 | Bearer | — | Ack (200) | If-Match |
 
