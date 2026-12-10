@@ -13,6 +13,20 @@ export function SiteFiling() {
       <a href={site.icpUrl} target="_blank" rel="noopener noreferrer">
         {site.icpFiling}
       </a>
+      <a
+        href={site.publicSecurityUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <img
+          src="/beian-mps.png"
+          width="16"
+          height="16"
+          alt=""
+          aria-hidden="true"
+        />
+        {site.publicSecurityFiling}
+      </a>
     </footer>
   );
 }
