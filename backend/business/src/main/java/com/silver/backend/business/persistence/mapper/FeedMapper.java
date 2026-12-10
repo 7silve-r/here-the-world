@@ -34,8 +34,10 @@ public interface FeedMapper {
         INSERT INTO feed_items(session_id,position,work_id)
         SELECT #{session}, ROW_NUMBER() OVER (ORDER BY published_at DESC,id DESC)-1, id
         FROM works WHERE status='PUBLISHED' AND published_at<=#{cutoff}
+          AND (#{featured}=FALSE OR featured=TRUE)
     """)
-    void snapshot(@Param("session") String session, @Param("cutoff") long cutoff);
+    void snapshot(@Param("session") String session, @Param("cutoff") long cutoff,
+                  @Param("featured") boolean featured);
 
     @Insert("INSERT INTO feed_items(session_id,position,work_id) VALUES(#{session},#{position},#{work})")
     void item(

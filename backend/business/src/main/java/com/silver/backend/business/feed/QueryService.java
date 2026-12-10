@@ -90,7 +90,7 @@ public class QueryService {
         return new WorkPage(rows.stream().map(w -> views.card(w, v)).toList(), next, more);
     }
 
-    private FeedRow createSession() {
+    private FeedRow createSession(boolean featured) {
         return tx.write(
                 () -> {
                     var row = new FeedRow();
@@ -98,21 +98,22 @@ public class QueryService {
                     row.setCutoff(Values.now());
                     row.setExpiresAt(Values.now() + 1_800_000);
                     feedMapper.insert(row);
-                    feedMapper.snapshot(row.getId(), row.getCutoff());
+                    feedMapper.snapshot(row.getId(), row.getCutoff(), featured);
                     return row;
                 }
         );
     }
 
-    public FeedPage feed(Viewer v, String cursor, Integer requested) {
+    public FeedPage feed(Viewer v, String cursor, Integer requested, boolean featured) {
         int limit = pages.limit(requested);
+        String filter = featured ? "featured" : "";
         FeedRow session;
         long position = -1;
         if (cursor == null) {
-            session = createSession();
+            session = createSession(featured);
         }
         else {
-            var claim = pages.open(cursor, "/feed",  "");
+            var claim = pages.open(cursor, "/feed", filter);
             session = feedMapper.get((String) claim.get("session"));
             position = ((Number) claim.get("position")).longValue();
             if (session == null || session.getExpiresAt() <= Values.now()) {
@@ -132,7 +133,7 @@ public class QueryService {
             for (FeedItemRow row : batch) {
                 scan = row.getPosition();
                 WorkRow w = workMapper.get(row.getWorkId());
-                if (w == null || !"PUBLISHED".equals(w.getStatus())) {
+                if (w == null || !"PUBLISHED".equals(w.getStatus()) || (featured && !w.isFeatured())) {
                     continue;
                 }
                 if (cards.size() == limit) {
@@ -147,7 +148,7 @@ public class QueryService {
         }
         return new FeedPage(
                 cards,
-                more ? pages.feed(session.getId(), lastReturned) : null,
+                more ? pages.feed(session.getId(), lastReturned, filter) : null,
                 more,
                 new FeedPage.FeedSession(session.getId(), Values.time(session.getExpiresAt())));
     }

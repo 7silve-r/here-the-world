@@ -31,7 +31,10 @@ public final class MarkdownText {
 
             @Override
             public void visit(FencedCodeBlock node) {
-                text.append(node.getLiteral()).append(' ');
+                String language = node.getInfo().strip().split("\\s+", 2)[0];
+                if ("mermaid".equalsIgnoreCase(language) || "flowchart".equalsIgnoreCase(language)) {
+                    text.append("图表 ");
+                } else text.append(node.getLiteral()).append(' ');
             }
 
             @Override

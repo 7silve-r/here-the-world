@@ -20,5 +20,6 @@ public record WorkDetail(
         Asset coverAsset,
         MusicLink musicLink,
         String updatedAt,
-        String failureCode) {
+        String failureCode,
+        boolean featured) {
 }

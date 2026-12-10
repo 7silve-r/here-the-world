@@ -43,6 +43,13 @@ public interface WorkMapper {
     """)
     int update(@Param("row") WorkRow row, @Param("expected") long expected);
 
+    @Update("""
+        UPDATE works SET featured=#{featured},version=version+1,updated_at=#{now}
+        WHERE id=#{id} AND version=#{expected} AND status='PUBLISHED'
+    """)
+    int feature(@Param("id") String id, @Param("featured") boolean featured,
+                @Param("expected") long expected, @Param("now") long now);
+
     @Delete("DELETE FROM work_likes WHERE work_id=#{id}")
     void deleteLikes(@Param("id") String id);
 

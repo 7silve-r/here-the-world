@@ -58,7 +58,7 @@ class BookmarkTest extends BackendTestSupport {
     private static final long CREATED = 1_700_000_000_000L;
     private static final Set<String> CARD_FIELDS = Set.of(
             "id", "kind", "status", "version", "title", "excerpt", "author", "cover", "stats",
-            "viewer", "createdAt", "publishedAt");
+            "viewer", "createdAt", "publishedAt", "featured");
 
     @Autowired private MockMvc mvc;
     @Autowired private AuthMapper users;

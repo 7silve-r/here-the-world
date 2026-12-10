@@ -5,6 +5,62 @@
   line-height: 1.9;
   overflow-wrap: anywhere;
 }
+.markdown-diagram {
+  margin: 1em 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 12px;
+}
+.markdown-diagram-scroll {
+  max-width: 100%;
+  overflow: auto;
+}
+.markdown-diagram iframe {
+  display: block;
+  border: 0;
+  margin: 0 auto;
+}
+.markdown-diagram summary,
+.markdown-syntax-help summary {
+  cursor: pointer;
+  color: var(--muted);
+}
+.markdown-diagram details {
+  margin-top: 8px;
+  font-size: 13px;
+}
+.markdown-syntax-help pre {
+  overflow: auto;
+  padding: 12px;
+  background: var(--raised);
+}
+.markdown-body .katex-display {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 6px 0;
+}
+.markdown-body .footnotes {
+  margin-top: 2em;
+  border-top: 1px solid var(--line);
+  font-size: 0.9em;
+  color: var(--muted);
+}
+.markdown-body .hljs-keyword,
+.markdown-body .hljs-selector-tag {
+  color: #a51c30;
+}
+.markdown-body .hljs-string,
+.markdown-body .hljs-attr {
+  color: #326547;
+}
+.markdown-body .hljs-number,
+.markdown-body .hljs-title {
+  color: #6b4fa0;
+}
+.markdown-body .hljs-comment {
+  color: #777;
+}
 .markdown-body > :first-child {
   margin-top: 0;
 }

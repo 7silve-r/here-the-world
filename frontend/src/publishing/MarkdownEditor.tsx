@@ -60,8 +60,17 @@ export default function MarkdownEditor({
         />
       )}
       <small id={`${id}-help`} className="markdown-help">
-        支持 Markdown：标题、加粗、列表、引用、链接、表格和代码块。
+        支持 Markdown：标题、列表、表格、任务清单、脚注、代码高亮、$公式$ 和
+        Mermaid 图表。
       </small>
+      <details className="markdown-syntax-help">
+        <summary>查看公式与图表示例</summary>
+        <pre>
+          {
+            "行内公式：$E = mc^2$\n\n独立公式：\n$$\na^2 + b^2 = c^2\n$$\n\n流程图：\n```mermaid\nflowchart TD\n  A[开始] --> B{完成了吗}\n  B -->|是| C[结束]\n  B -->|否| A\n```\n\n时序图：\n```mermaid\nsequenceDiagram\n  浏览器->>服务器: 请求\n  服务器-->>浏览器: 响应\n```"
+          }
+        </pre>
+      </details>
       <small id={`${id}-count`}>
         {Array.from(value).length} / {limit}
       </small>

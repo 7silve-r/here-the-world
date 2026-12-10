@@ -32,16 +32,16 @@ Resolve-DnsName www.heretheworld.cn -Type A
 
 ## 2. 上传和解压发布包
 
-发布包包含后端 JAR、前端生产文件、部署模板和安装脚本，不含真实密码、本地配置或演示数据库。本文对应包内的 `FIRST-INSTALL.md`；`DEPLOY.md` 为已有网站升级说明。以下以 `htw-v1.0.0.zip` 为文件名示例，实际操作时使用收到的发布包及对应版本目录。
+发布包包含后端 JAR、前端生产文件、部署模板和安装脚本，不含真实密码、本地配置或演示数据库。本文对应包内的 `FIRST-INSTALL.md`；`DEPLOY.md` 为已有网站升级说明。以下以 `htw-v1.1.0.zip` 为文件名示例，实际操作时使用收到的发布包及对应版本目录。
 
 打开 OrcaTerm 文件管理器，进入 `/home/ubuntu`，上传 ZIP。然后在服务器终端执行：
 
 ```bash
 sudo apt-get update
 sudo apt-get install -y unzip rsync certbot openssl
-mkdir /home/ubuntu/htw-v1.0.0
-unzip /home/ubuntu/htw-v1.0.0.zip -d /home/ubuntu/htw-v1.0.0
-cd /home/ubuntu/htw-v1.0.0
+mkdir /home/ubuntu/htw-v1.1.0
+unzip /home/ubuntu/htw-v1.1.0.zip -d /home/ubuntu/htw-v1.1.0
+cd /home/ubuntu/htw-v1.1.0
 sha256sum -c SHA256SUMS
 ls -lh app.jar frontend/index.html
 ```
@@ -99,7 +99,7 @@ sudo readlink -f /var/lib/htw/media
 
 ```bash
 sudo find /var/lib/htw/media -xdev -mindepth 1 -delete
-cd /home/ubuntu/htw-v1.0.0
+cd /home/ubuntu/htw-v1.1.0
 sudo bash deploy/install-files.sh --fresh-config
 ```
 
@@ -210,7 +210,7 @@ sudo ls -l /etc/letsencrypt/live/heretheworld.cn/fullchain.pem /etc/letsencrypt/
 **服务器终端：**
 
 ```bash
-cd /home/ubuntu/htw-v1.0.0
+cd /home/ubuntu/htw-v1.1.0
 sudo install -o root -g root -m 644 deploy/nginx.conf /etc/nginx/conf.d/htw.conf
 sudo nginx -t
 sudo systemctl reload nginx

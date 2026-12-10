@@ -3,6 +3,7 @@ package com.silver.backend.business.admin;
 import com.silver.backend.business.HttpReplies;
 import com.silver.backend.business.RequestContext;
 import com.silver.backend.business.dto.AdminReasonInput;
+import com.silver.backend.business.dto.WorkFeaturedInput;
 import com.silver.backend.business.system.Requests;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -41,6 +42,15 @@ public class AdminContentController {
         var input = requests.decode("AdminReasonInput", body, AdminReasonInput.class);
         return HttpReplies.ok(request, service.deleteWork(RequestContext.viewer(request), id, version,
                 input.reason(), (String) request.getAttribute("requestId")));
+    }
+
+    @PutMapping("/works/{workId}/featured")
+    public ResponseEntity<?> feature(@PathVariable("workId") String id,
+            @RequestHeader(name = "If-Match", required = false) String version,
+            @RequestBody Map<String, Object> body, HttpServletRequest request) {
+        var input = requests.decode("WorkFeaturedInput", body, WorkFeaturedInput.class);
+        return HttpReplies.reply(request, service.feature(RequestContext.viewer(request), id, version,
+                input, (String) request.getAttribute("requestId")));
     }
 
     @PostMapping("/comments/{commentId}/delete")

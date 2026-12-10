@@ -2,7 +2,7 @@
 
 版本：`1.2.0`。基础路径 `/api/v1`。以下描述当前实现的接口。字段定义以 [OpenAPI](./openapi.json) 为准，业务语义见 [接口约定](./api-contract.md)。
 
-67 个 JSON 业务接口的成功响应统一包裹 `{ data, requestId }`，下表返回类型指 `data`。2 个媒体读取入口直接返回文件或响应头。可匿名业务接口支持 Bearer，以返回当前用户互动状态。
+68 个 JSON 业务接口的成功响应统一包裹 `{ data, requestId }`，下表返回类型指 `data`。2 个媒体读取入口直接返回文件或响应头。可匿名业务接口支持 Bearer，以返回当前用户互动状态。
 
 ## System
 
@@ -42,7 +42,7 @@
 
 | 方法 | 路径 | 用途 | 身份 | 请求体 | 返回 | 额外要求 |
 | --- | --- | --- | --- | --- | --- | --- |
-| GET | `/feed` | 按发布时间倒序读取会话内稳定的作品流 | 可匿名 | — | FeedPage (200) | — |
+| GET | `/feed` | 按发布时间倒序读取会话内稳定的作品流 | 可匿名 | — | FeedPage (200) | featured、cursor、limit |
 
 ## Works
 
@@ -100,6 +100,7 @@
 | POST | `/admin/works/{workId}/delete` | 管理删除公开作品 | AdminReasonInput | Ack (200) | reason、If-Match |
 | GET | `/admin/comments` | 查询公开评论 | — | AdminCommentPage (200) | q、workId、userId、cursor、limit |
 | POST | `/admin/comments/{commentId}/delete` | 管理删除公开评论 | AdminReasonInput | Ack (200) | 必填 reason |
+| PUT | `/admin/works/{workId}/featured` | 设置或取消精华 | WorkFeaturedInput | WorkDetail (200) | ADMIN、If-Match、操作原因 |
 | GET | `/admin/audit-logs` | 查询管理操作记录 | — | AdminAuditPage (200) | action、targetType、actorId、targetId、cursor、limit |
 
 ## Reports

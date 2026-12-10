@@ -205,7 +205,8 @@ public class Views {
                 cover == null ? null : asset(cover, v),
                 w.getMusicLinkId() == null ? null : music(musicMapper.get(w.getMusicLinkId())),
                 Values.time(w.getUpdatedAt()),
-                w.getFailureCode());
+                w.getFailureCode(),
+                w.isFeatured());
     }
 
     public WorkRow visible(String id, Viewer viewer) {
@@ -238,7 +239,8 @@ public class Views {
                 stats(w.getId()),
                 viewer(w, v),
                 Values.time(w.getCreatedAt()),
-                Values.time(w.getPublishedAt()));
+                Values.time(w.getPublishedAt()),
+                w.isFeatured());
     }
 
     public WorkRow interactable(String id, Viewer viewer) {

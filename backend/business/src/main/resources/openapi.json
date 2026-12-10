@@ -2,7 +2,7 @@
   "openapi": "3.1.1",
   "info": {
     "title": "Here the World — Shared API Contract",
-    "version": "1.7.0",
+    "version": "1.8.0",
     "description": "Shared contract for the implemented API. Business rules: api-contract.md. Responses use envelopes; IDs are opaque strings. Unknown request fields are rejected. Public reads with an invalid bearer token return 401. Administrative endpoints require a current ADMIN account."
   },
   "servers": [
@@ -1731,6 +1731,16 @@
           },
           {
             "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "name": "featured",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "true 时仅显示精华作品；游标绑定该筛选条件，切换时必须重新请求首页。"
           }
         ],
         "responses": {
@@ -6531,6 +6541,118 @@
           }
         ]
       }
+    },
+    "/admin/works/{workId}/featured": {
+      "put": {
+        "operationId": "setAdminWorkFeatured",
+        "tags": [
+          "Admin"
+        ],
+        "summary": "管理员设置或取消作品精华",
+        "description": "仅当前有效管理员可操作已发布作品；If-Match 校验版本，状态改变时增加版本并在同一事务记录原因。相同状态不重复增加版本或记录。",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "maxLength": 100
+                }
+              },
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Updated work version, e.g. \"v3\"."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/WorkDetail"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "maxLength": 100
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "requestId"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Non-2xx error; see shared status/code mapping. No data envelope.",
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "maxLength": 100
+                }
+              },
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "description": "Seconds; supplied on rate limiting or retryable service unavailability."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkFeaturedInput"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "workId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 64,
+              "minLength": 1,
+              "description": "Opaque string ID; never parse as a JavaScript number."
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\"v[1-9][0-9]*\"$"
+            }
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -7654,6 +7776,10 @@
                 "type": "null"
               }
             ]
+          },
+          "featured": {
+            "type": "boolean",
+            "description": "是否精华，仅管理员可修改。"
           }
         },
         "required": [
@@ -7668,7 +7794,8 @@
           "stats",
           "viewer",
           "createdAt",
-          "publishedAt"
+          "publishedAt",
+          "featured"
         ]
       },
       "WorkDetail": {
@@ -7793,6 +7920,10 @@
                 "type": "null"
               }
             ]
+          },
+          "featured": {
+            "type": "boolean",
+            "description": "是否精华，仅管理员可修改。"
           }
         },
         "required": [
@@ -7813,7 +7944,8 @@
           "coverAsset",
           "musicLink",
           "updatedAt",
-          "failureCode"
+          "failureCode",
+          "featured"
         ]
       },
       "InteractionState": {
@@ -8385,7 +8517,9 @@
           "WORK_DELETED",
           "COMMENT_DELETED",
           "REPORT_RESOLVED",
-          "REPORT_DISMISSED"
+          "REPORT_DISMISSED",
+          "WORK_FEATURED",
+          "WORK_UNFEATURED"
         ]
       },
       "AdminAuditTarget": {
@@ -9238,6 +9372,24 @@
         "required": [
           "ticket",
           "expiresIn"
+        ]
+      },
+      "WorkFeaturedInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "featured": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "featured",
+          "reason"
         ]
       }
     },

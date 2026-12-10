@@ -9,6 +9,8 @@ const actions: Record<AdminAuditAction, string> = {
   USER_BANNED: "封禁用户",
   USER_UNBANNED: "解封用户",
   WORK_DELETED: "删除作品",
+  WORK_FEATURED: "设为精华",
+  WORK_UNFEATURED: "取消精华",
   COMMENT_DELETED: "删除评论",
   REPORT_RESOLVED: "处理举报",
   REPORT_DISMISSED: "驳回举报",

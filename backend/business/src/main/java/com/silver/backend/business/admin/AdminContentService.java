@@ -5,6 +5,8 @@ import com.silver.backend.business.dto.Ack;
 import com.silver.backend.business.dto.AdminComment;
 import com.silver.backend.business.dto.AdminCommentPage;
 import com.silver.backend.business.dto.WorkPage;
+import com.silver.backend.business.dto.WorkFeaturedInput;
+import com.silver.backend.common.Reply;
 import com.silver.backend.business.feed.Pages;
 import com.silver.backend.business.interaction.CommentDeletion;
 import com.silver.backend.business.persistence.CommentRow;
@@ -101,6 +103,30 @@ public class AdminContentService {
             commentDeletion.remove(row);
             audit.record(actor, "COMMENT_DELETED", "COMMENT", id, reason, requestId);
             return new Ack(true);
+        });
+    }
+
+    public Reply feature(Viewer viewer, String id, String ifMatch, WorkFeaturedInput input, String requestId) {
+        String actor = viewer.requiredUser(), reason = AdminInputs.reason(input.reason());
+        return tx.write(List.of("10:user:" + actor, "20:work:" + id), () -> {
+            access.require(viewer);
+            long version = WorkVersions.parse(ifMatch);
+            WorkRow work = published(id);
+            if (work.getVersion() != version) {
+                throw new ApiException(412, "VERSION_CONFLICT", "作品已发生变化，请刷新后重试");
+            }
+            if (work.isFeatured() != input.featured()) {
+                long now = Values.now();
+                if (works.feature(id, input.featured(), version, now) != 1) {
+                    throw new ApiException(412, "VERSION_CONFLICT", "作品已发生变化，请刷新后重试");
+                }
+                work.setFeatured(input.featured());
+                work.setVersion(version + 1);
+                work.setUpdatedAt(now);
+                audit.record(actor, input.featured() ? "WORK_FEATURED" : "WORK_UNFEATURED",
+                        "WORK", id, reason, requestId);
+            }
+            return Reply.work(200, views.detail(work, viewer), work.getVersion());
         });
     }
 

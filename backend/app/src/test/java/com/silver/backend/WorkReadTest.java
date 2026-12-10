@@ -40,7 +40,7 @@ class WorkReadTest extends BackendTestSupport {
     private static final Set<String> DETAIL_FIELDS = Set.of(
             "id", "kind", "status", "version", "title", "excerpt", "author", "cover", "stats",
             "viewer", "createdAt", "publishedAt", "body", "assets", "coverAsset", "musicLink",
-            "updatedAt", "failureCode");
+            "updatedAt", "failureCode", "featured");
     private static final Set<String> ASSET_FIELDS = Set.of(
             "id", "purpose", "mediaType", "status", "mimeType", "sizeBytes", "url", "thumbnailUrl",
             "width", "height", "durationMs", "failureCode", "createdAt");

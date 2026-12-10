@@ -7,6 +7,7 @@ import {
 } from "../wall/geometry";
 
 type Memory = {
+  featured: boolean;
   camera: { x: number; y: number };
   viewport: { width: number; height: number };
   slots: Record<string, string>;
@@ -23,9 +24,10 @@ type Memory = {
   error: string | null;
   feedSession: FeedPage["feedSession"] | null;
 };
-const key = "htw.wall.v2";
-function initial(): Memory {
+const key = "htw.wall.v3";
+function initial(featured = false): Memory {
   return {
+    featured,
     camera: centeredCamera(
       globalThis.innerWidth || 1280,
       globalThis.innerHeight || 900,
@@ -52,6 +54,7 @@ function initial(): Memory {
 function restore(): Memory {
   try {
     sessionStorage.removeItem("htw.wall.v1");
+    sessionStorage.removeItem("htw.wall.v2");
     const value = sessionStorage.getItem(key);
     if (!value) return initial();
     const saved = JSON.parse(value);
@@ -113,7 +116,11 @@ export async function loadFeed() {
     emit();
     try {
       const page = await api("getFeed", undefined, {
-        query: { limit: 24, cursor: wallMemory.cursor || undefined },
+        query: {
+          limit: 24,
+          cursor: wallMemory.cursor || undefined,
+          featured: String(wallMemory.featured),
+        },
         signal: request.signal,
       });
       if (currentGeneration !== generation || request.signal.aborted) return;
@@ -164,10 +171,19 @@ export function cancelFeed() {
 }
 export function refreshFeed() {
   cancelFeed();
-  Object.assign(wallMemory, initial());
+  Object.assign(wallMemory, initial(wallMemory.featured));
+  emit();
+}
+export function setFeaturedFilter(featured: boolean) {
+  if (wallMemory.featured === featured) return;
+  cancelFeed();
+  Object.assign(wallMemory, initial(featured));
   emit();
 }
 if (typeof window !== "undefined") {
+  window.addEventListener("htw:featured", () => {
+    if (wallMemory.featured) refreshFeed();
+  });
   window.addEventListener("htw:work", ((event: CustomEvent<WorkCard>) => {
     if (wallMemory.items[event.detail.id]) {
       wallMemory.items[event.detail.id] = event.detail;

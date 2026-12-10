@@ -44,7 +44,7 @@ class WorkListTest extends BackendTestSupport {
     private static final List<String> STATES = List.of("DRAFT", "PROCESSING", "PUBLISHED", "FAILED");
     private static final Set<String> CARD_FIELDS = Set.of(
             "id", "kind", "status", "version", "title", "excerpt", "author", "cover", "stats",
-            "viewer", "createdAt", "publishedAt");
+            "viewer", "createdAt", "publishedAt", "featured");
     private static final Set<String> AUTHOR_FIELDS = Set.of(
             "id", "username", "displayName", "bio", "avatarUrl", "publishedWorkCount", "createdAt", "role");
 

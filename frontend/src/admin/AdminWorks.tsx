@@ -16,6 +16,7 @@ export default function AdminWorks() {
   const q = search.get("q") || "",
     ownerId = search.get("ownerId") || "";
   const [selected, setSelected] = useState<WorkCard>();
+  const [featured, setFeatured] = useState<WorkCard>();
   const [error, setError] = useState<unknown>();
   const list = useInfiniteQuery({
     queryKey: ["admin", "works", admin.id, q, ownerId],
@@ -59,18 +60,26 @@ export default function AdminWorks() {
                 </Link>
                 <p>{work.excerpt || "媒体作品"}</p>
                 <small>
+                  {work.featured && (
+                    <span className="featured-badge">精华</span>
+                  )}
                   {kindNames[work.kind]} · 版本 {work.version} · {work.id}
                 </small>
               </div>
-              <Button
-                type="button"
-                onClick={() => {
-                  setError(undefined);
-                  setSelected(work);
-                }}
-              >
-                删除作品
-              </Button>
+              <div className="admin-actions">
+                <Button type="button" onClick={() => setFeatured(work)}>
+                  {work.featured ? "取消精华" : "设为精华"}
+                </Button>
+                <Button
+                  type="button"
+                  onClick={() => {
+                    setError(undefined);
+                    setSelected(work);
+                  }}
+                >
+                  删除作品
+                </Button>
+              </div>
             </article>
           ))}
         </div>
@@ -82,6 +91,38 @@ export default function AdminWorks() {
         busy={list.isFetchingNextPage}
         load={() => void list.fetchNextPage()}
       />
+      {featured && (
+        <AdminActionDialog
+          title={featured.featured ? "取消作品精华" : "设置作品精华"}
+          confirm={featured.featured ? "确认取消精华" : "确认设为精华"}
+          description={`《${featured.title || "无标题作品"}》${featured.featured ? "将从精华筛选中移除" : "将在首页精华筛选中展示"}。`}
+          onClose={() => setFeatured(undefined)}
+          onConfirm={async (reason) => {
+            try {
+              const updated = await api(
+                "setAdminWorkFeatured",
+                { featured: !featured.featured, reason },
+                { params: { workId: featured.id }, version: featured.version },
+              );
+              queryClient.setQueryData(["work", updated.id], updated);
+              window.dispatchEvent(
+                new CustomEvent("htw:work", { detail: updated }),
+              );
+              window.dispatchEvent(new Event("htw:featured"));
+            } catch (failure) {
+              if (
+                failure instanceof ApiError &&
+                [404, 412].includes(failure.status)
+              ) {
+                setFeatured(undefined);
+                setError(failure);
+              } else throw failure;
+            } finally {
+              await queryClient.invalidateQueries();
+            }
+          }}
+        />
+      )}
       {selected && (
         <AdminActionDialog
           title="删除公开作品"

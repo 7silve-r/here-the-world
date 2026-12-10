@@ -26,7 +26,8 @@ public class AdminAuditService {
                                String targetId, String cursor, Integer requested) {
         access.require(viewer);
         String selectedAction = AdminInputs.choice(action, "action",
-                Set.of("USER_BANNED", "USER_UNBANNED", "WORK_DELETED", "COMMENT_DELETED", "REPORT_RESOLVED", "REPORT_DISMISSED"));
+                Set.of("USER_BANNED", "USER_UNBANNED", "WORK_DELETED", "COMMENT_DELETED", "REPORT_RESOLVED", "REPORT_DISMISSED",
+                        "WORK_FEATURED", "WORK_UNFEATURED"));
         String selectedType = AdminInputs.choice(type, "targetType", Set.of("USER", "WORK", "COMMENT", "REPORT"));
         String actor = AdminInputs.identifier(actorId, "actorId"), target = AdminInputs.identifier(targetId, "targetId");
         String filter = json.write(List.of(Objects.toString(selectedAction, ""),

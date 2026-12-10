@@ -12,10 +12,13 @@ export function markdownExcerpt(source: string, limit: number) {
     type: string;
     value?: string;
     alt?: string | null;
+    lang?: string | null;
     children?: (typeof node)[];
   }) => {
     if (node.type === "html") return;
-    if (node.type === "image") parts.push(node.alt || "");
+    if (node.type === "code" && /^(mermaid|flowchart)$/i.test(node.lang || ""))
+      parts.push("图表");
+    else if (node.type === "image") parts.push(node.alt || "");
     else if (node.value) parts.push(node.value);
     else node.children?.forEach(visit);
     if (

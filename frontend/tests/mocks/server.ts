@@ -1362,6 +1362,32 @@ async function dispatchMock(
         data = paginate(db, url, list);
         break;
       }
+      case "setAdminWorkFeatured": {
+        const target = db.works.find(
+          (w) => w.id === params.workId && w.status === "PUBLISHED",
+        );
+        if (!target) fail(404, "WORK_NOT_FOUND", "公开作品不存在");
+        if (!b.reason.trim())
+          fail(422, "VALIDATION_FAILED", "请填写操作原因", "reason");
+        version(request, target);
+        if (target.featured !== b.featured) {
+          target.featured = b.featured;
+          target.version++;
+          target.updatedAt = iso();
+          audit(
+            db,
+            requiredAccount(db, request),
+            b.featured ? "WORK_FEATURED" : "WORK_UNFEATURED",
+            "WORK",
+            target.id,
+            b.reason,
+            requestId,
+          );
+        }
+        headers.set("ETag", `"v${target.version}"`);
+        data = await detail(db, target, account);
+        break;
+      }
       case "deleteAdminWork": {
         const target = db.works.find(
           (w) => w.id === params.workId && w.status === "PUBLISHED",
@@ -1474,6 +1500,7 @@ async function dispatchMock(
         break;
       }
       case "getFeed": {
+        const featured = url.searchParams.get("featured") === "true";
         const cursor = url.searchParams.get("cursor");
         let sid = cursor ? db.cursors[cursor]?.session : undefined;
         if (cursor && !sid) fail(400, "INVALID_CURSOR", "游标无效");
@@ -1484,6 +1511,7 @@ async function dispatchMock(
               .filter(
                 (w) =>
                   w.status === "PUBLISHED" &&
+                  (!featured || w.featured) &&
                   Date.parse(w.publishedAt!) <= Date.now(),
               )
               .sort(
@@ -1509,7 +1537,12 @@ async function dispatchMock(
         const cards = await Promise.all(
           feed.ids
             .map((id) =>
-              db.works.find((w) => w.id === id && w.status === "PUBLISHED"),
+              db.works.find(
+                (w) =>
+                  w.id === id &&
+                  w.status === "PUBLISHED" &&
+                  (!featured || w.featured),
+              ),
             )
             .filter((w): w is T.WorkDetail => !!w)
             .map(async (w) => card(await detail(db, w, account))),
@@ -1568,6 +1601,7 @@ async function dispatchMock(
           id: `work_${crypto.randomUUID()}`,
           kind: b.kind,
           status: "DRAFT",
+          featured: false,
           version: 1,
           title: "",
           body: "",

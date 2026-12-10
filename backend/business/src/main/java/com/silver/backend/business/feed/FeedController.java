@@ -20,9 +20,10 @@ public class FeedController {
     public ResponseEntity<?> get(
             @RequestParam(required = false) String cursor,
             @RequestParam(required = false) Integer limit,
+            @RequestParam(defaultValue = "false") boolean featured,
             HttpServletRequest req) {
         return HttpReplies.ok(
                 req,
-                service.feed(RequestContext.viewer(req), cursor, limit));
+                service.feed(RequestContext.viewer(req), cursor, limit, featured));
     }
 }

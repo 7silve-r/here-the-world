@@ -30,7 +30,7 @@ class AdminMigrationTest {
                     "SELECT checksum FROM flyway_schema_history WHERE version='1'", Integer.class);
             var flyway = Flyway.configure().dataSource(url, "sa", "").load();
             flyway.migrate();
-            assertEquals("9", flyway.info().current().getVersion().getVersion());
+            assertEquals("10", flyway.info().current().getVersion().getVersion());
             assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM gomoku_rooms", Integer.class));
             assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM gomoku_moves", Integer.class));
             var user = jdbc.queryForMap("SELECT * FROM users WHERE id='old-user'");
