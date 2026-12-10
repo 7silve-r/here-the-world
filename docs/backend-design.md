@@ -12,11 +12,11 @@
 
 ## Markdown 正文与摘要
 
-`WorkService.create/save` 保存 `body` 原文，保留缩进、换行和尾随空白；文字发布的纯空白校验保持独立。接口字段及数据库结构不变，所有已有作品统一作为 Markdown 展示。
+`WorkService.create/save/editContent` 保存 `body` 原文，保留缩进、换行和尾随空白；文字发布的纯空白校验保持独立。接口字段及数据库结构不变，所有已有作品统一作为 Markdown 展示。
 
 `business/work/MarkdownText` 使用 CommonMark 解析器及表格、删除线、任务列表扩展，提取可见文本并折叠空白，最后按 Unicode code point 截断。`Views.detail/card` 共用最大 280 字的作品摘要，`ReportViews` 的作品预览使用最大 200 字的相同摘要；评论摘要保持普通文本。后端不生成 HTML，也不抓取 Markdown 中的链接或图片。搜索仍对原文做字面包含匹配。
 
-前端 `shared/Markdown` 统一用于正文详情、媒体作品说明和编辑预览，忽略 HTML、限制链接协议并以说明文字替代内嵌图片。未接入图片粘贴上传、公式或代码高亮。评论及个人简介等其他字段不按 Markdown 渲染。
+前端 `shared/Markdown` 统一用于正文详情、媒体作品说明和编辑预览，忽略 HTML、限制链接协议并以说明文字替代内嵌图片。支持 Mermaid 图表、数学公式、脚注和代码高亮，图表按需加载并隔离显示；未接入图片粘贴上传。评论及个人简介等其他字段不按 Markdown 渲染。
 
 ## 认证与密码学
 
@@ -198,3 +198,7 @@ GomokuSockets 校验短期签名票据及会话，限制 Origin、连接数、�
 ### 精华作品
 
 V10 增加 works.featured，默认 false，附带状态、精华、发布时间和 ID 的索引。普通作者输入不接收此字段。管理员在操作者锁和作品锁内重新核验权限与版本，更新和审计同事务提交。FeedMapper 根据 featured 条件创建按发布时间排序的快照，Pages 将条件写入签名游标；分页再次检查作品公开状态和精华标记。
+
+### 已发布作品内容编辑
+
+WorkService.editContent 在 20:work 作品锁及事务内校验作者、If-Match 和 PUBLISHED 状态。WorkContentInput 只包含标题和正文；WorkMapper.updateContent 的 SQL 明确只更新这两个字段、version 和 updated_at，并用旧版本与发布状态约束写入。该接口不绑定媒体、不重新发布、不改变 publishedAt、featured 或互动关系。更新 DTO 组装失败会回滚写入。前端使用独立 EditContent 页面，复用 MarkdownEditor 和 syncWork，保存同步缓存，版本冲突不自动覆盖输入。无需数据库迁移。

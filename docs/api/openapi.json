@@ -2,7 +2,7 @@
   "openapi": "3.1.1",
   "info": {
     "title": "Here the World — Shared API Contract",
-    "version": "1.8.0",
+    "version": "1.9.0",
     "description": "Shared contract for the implemented API. Business rules: api-contract.md. Responses use envelopes; IDs are opaque strings. Unknown request fields are rejected. Public reads with an invalid bearer token return 401. Administrative endpoints require a current ADMIN account."
   },
   "servers": [
@@ -6653,6 +6653,113 @@
           }
         ]
       }
+    },
+    "/works/{workId}/content": {
+      "put": {
+        "operationId": "updateWorkContent",
+        "tags": [
+          "Works"
+        ],
+        "summary": "作者修改已发布作品的标题和正文",
+        "description": "仅作者可操作 PUBLISHED 作品，标题和 body 必填，保持原始 Markdown；文字作品正文不可为空白。要求 If-Match，保存增加版本及 updatedAt，保留 publishedAt、精华、媒体和全部互动关系。DRAFT/PROCESSING/FAILED 返回 409 WORK_NOT_EDITABLE；非作者包含管理员统一 404。",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "workId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 64,
+              "minLength": 1,
+              "description": "Opaque string ID; never parse as a JavaScript number."
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IfMatch"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkContentInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "maxLength": 100
+                }
+              },
+              "ETag": {
+                "schema": {
+                  "type": "string",
+                  "maxLength": 40
+                },
+                "description": "Strong work version ETag, e.g. \"v3\"."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/WorkDetail"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "maxLength": 100
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "requestId"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Non-2xx error; see shared status/code mapping. No data envelope.",
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "maxLength": 100
+                }
+              },
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "description": "Seconds; supplied on rate limiting or retryable service unavailability."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -9390,6 +9497,26 @@
         "required": [
           "featured",
           "reason"
+        ]
+      },
+      "WorkContentInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 20000,
+            "description": "Markdown source for the work body or media description. Preserve whitespace and indentation; formatting counts toward maxLength. Existing works use the same format. Raw HTML is not executed; inline images are displayed as alt text only."
+          }
+        },
+        "required": [
+          "title",
+          "body"
         ]
       }
     },

@@ -82,6 +82,7 @@ class ApiContractTest extends BackendTestSupport {
         String work = (String) call("POST", "/works", input, 201, null).get("id");
         call("PUT", "/works/" + work, input, 200, "\"v1\"");
         call("POST", "/works/" + work + "/publish", null, 200, "\"v2\"");
+        call("PUT", "/works/" + work + "/content", Map.of("title", "修订标题", "body", "修订正文"), 200, "\"v3\"");
         call("GET", "/works/" + work, null, 200, null);
         call("GET", "/works?q=契约&kind=TEXT", null, 200, null);
         call("GET", "/me/works", null, 200, null);
@@ -115,7 +116,7 @@ class ApiContractTest extends BackendTestSupport {
         call("GET", "/assets/" + asset, null, 200, null);
         String cancel = (String) call("POST", "/uploads", uploadInput, 201, null).get("uploadId");
         call("DELETE", "/uploads/" + cancel, null, 200, null);
-        call("DELETE", "/works/" + work, null, 200, "\"v3\"");
+        call("DELETE", "/works/" + work, null, 200, "\"v4\"");
         call("GET", "/works/" + work, null, 404, null);
         call("POST", "/auth/change-password", Map.of("currentPassword", password, "newPassword", "Changed-password-123"), 200, null);
         access = null;

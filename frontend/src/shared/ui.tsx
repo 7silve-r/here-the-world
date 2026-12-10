@@ -188,10 +188,13 @@ export function NavigationToggle() {
   const { open, setOpen } = useNavigation();
   const location = useLocation();
   const { pathname } = location;
-  const target = workReturn(
-    location.state,
-    pathname.startsWith("/publish") ? "/me/works" : "/",
-  );
+  const editing = pathname.match(/^\/works\/([^/]+)\/edit$/);
+  const target = editing
+    ? { path: `/works/${editing[1]}`, scrollY: 0 }
+    : workReturn(
+        location.state,
+        pathname.startsWith("/publish") ? "/me/works" : "/",
+      );
   const label = returnLabel(target.path);
   const navigate = useNavigate();
   const reduced = useReducedMotion();
@@ -233,7 +236,9 @@ export function NavigationToggle() {
             setOpen(false);
             transitionRoute(() =>
               navigate(target.path, {
-                state: { restoreScrollY: target.scrollY },
+                state: editing
+                  ? location.state
+                  : { restoreScrollY: target.scrollY },
               }),
             );
           }}

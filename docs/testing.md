@@ -210,3 +210,7 @@ GomokuRulesTest 覆盖四个方向、边缘、断点及超过五连；GomokuTest
 ### v1.1.0 回归
 
 FeaturedWorkTest 覆盖管理员设置/取消、角色撤回、版本冲突、作者越权输入、审计、筛选快照及跨条件游标；FeaturedMigrationTest 核对 V9 升级后旧正文、版本及历史校验和不变；FeedTest 继续验证稳定排序和扫描。Markdown 单元与浏览器测试覆盖 Mermaid 流程图/时序图、数学公式、脚注、高亮、错误恢复、配置与自定义样式拦截及手机滚动。精华浏览器用例验证管理设置、筛选与刷新恢复。
+
+### v1.2.0 回归
+
+PublishedWorkEditTest 覆盖作者权限（管理员不能代改）、三种不可编辑状态、If-Match、精华操作导致的冲突、Unicode 长度与 Markdown 原文、互动关系与所有媒体类型保持、失败事务回滚。published-edit.ui.ts 验证编辑入口、列表与作品墙同步、冲突保留、手机媒体说明和取消返回；published-edit.e2e.ts 以真实 MySQL 和两个页面复现版本冲突，核对后保存并验证匿名可读、发布时间及互动保持。ApiContractTest 与模拟契约测试覆盖新增接口。

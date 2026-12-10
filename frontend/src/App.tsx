@@ -43,6 +43,7 @@ function WorkRoute() {
 }
 const Lists = lazy(() => import("./profile/Lists"));
 const Publish = lazy(() => import("./publishing/Publish"));
+const EditContent = lazy(() => import("./publishing/EditContent"));
 const Settings = lazy(() => import("./settings/Settings"));
 const About = lazy(() => import("./site/About"));
 const Games = lazy(() => import("./games/Games"));
@@ -133,6 +134,14 @@ export default function App() {
                       element={
                         <Protected>
                           <Publish />
+                        </Protected>
+                      }
+                    />
+                    <Route
+                      path="/works/:workId/edit"
+                      element={
+                        <Protected>
+                          <EditContent />
                         </Protected>
                       }
                     />

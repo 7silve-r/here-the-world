@@ -79,9 +79,9 @@ try {
         [IO.File]::WriteAllText((Join-Path $deployDirectory $name), $contents.Replace("`r`n", "`n"), $utf8)
     }
     $guide = [IO.File]::ReadAllText((Join-Path $releaseRoot "docs/deploy/upgrade.md"))
-    [IO.File]::WriteAllText((Join-Path $packageDirectory "DEPLOY.md"), $guide.Replace("1.1.0", $version).Replace("`r`n", "`n"), $utf8)
+    [IO.File]::WriteAllText((Join-Path $packageDirectory "DEPLOY.md"), $guide.Replace("1.2.0", $version).Replace("`r`n", "`n"), $utf8)
     $firstLaunch = [IO.File]::ReadAllText((Join-Path $releaseRoot "docs/deploy/first-launch.md"))
-    [IO.File]::WriteAllText((Join-Path $packageDirectory "FIRST-INSTALL.md"), $firstLaunch.Replace("1.1.0", $version).Replace("`r`n", "`n"), $utf8)
+    [IO.File]::WriteAllText((Join-Path $packageDirectory "FIRST-INSTALL.md"), $firstLaunch.Replace("1.2.0", $version).Replace("`r`n", "`n"), $utf8)
     $changelog = [IO.File]::ReadAllText((Join-Path $releaseRoot "CHANGELOG.md"))
     [IO.File]::WriteAllText((Join-Path $packageDirectory "CHANGELOG.md"), $changelog.Replace("`r`n", "`n"), $utf8)
     $currentCommit = (& git rev-parse HEAD).Trim()

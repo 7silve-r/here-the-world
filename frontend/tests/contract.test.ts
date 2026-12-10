@@ -724,6 +724,86 @@ describe("OpenAPI validated mutable mock", () => {
     expect(quick.status).toBe(200);
     await request(`/games/gomoku/rooms/${quick.json.data.id}/leave`, "POST");
   });
+  it("edits only the published author's text and keeps publication metadata", async () => {
+    await login();
+    const draft = (await create()).json.data as WorkDetail;
+    const input = {
+      title: "  修订标题  ",
+      body: "  ## 修订笔记\n\n**重点**\n ",
+    };
+    expect(
+      (
+        await request(`/works/${draft.id}/content`, "PUT", input, {
+          "If-Match": '"v1"',
+        })
+      ).status,
+    ).toBe(409);
+    const published = (
+      await request(`/works/${draft.id}/publish`, "POST", undefined, {
+        "If-Match": '"v1"',
+      })
+    ).json.data as WorkDetail;
+    expect(
+      (await request(`/works/${draft.id}/content`, "PUT", input)).status,
+    ).toBe(428);
+    expect(
+      (
+        await request(`/works/${draft.id}/content`, "PUT", input, {
+          "If-Match": '"v1"',
+        })
+      ).status,
+    ).toBe(412);
+    expect(
+      (
+        await request(
+          `/works/${draft.id}/content`,
+          "PUT",
+          { ...input, body: " \n " },
+          { "If-Match": '"v2"' },
+        )
+      ).status,
+    ).toBe(422);
+    expect(
+      (
+        await request(
+          `/works/${draft.id}/content`,
+          "PUT",
+          { ...input, featured: true },
+          { "If-Match": '"v2"' },
+        )
+      ).status,
+    ).toBe(422);
+    const result = await request(`/works/${draft.id}/content`, "PUT", input, {
+      "If-Match": '"v2"',
+    });
+    expect(result.status).toBe(200);
+    expect(result.headers.get("ETag")).toBe('"v3"');
+    expect(result.json.data).toMatchObject({
+      title: "修订标题",
+      body: input.body,
+      status: "PUBLISHED",
+      version: 3,
+      publishedAt: published.publishedAt,
+      featured: published.featured,
+    });
+    await login("admin@example.com");
+    expect(
+      (
+        await request(`/works/${draft.id}/content`, "PUT", input, {
+          "If-Match": '"v3"',
+        })
+      ).status,
+    ).toBe(404);
+    token = "";
+    expect(
+      (
+        await request(`/works/${draft.id}/content`, "PUT", input, {
+          "If-Match": '"v3"',
+        })
+      ).status,
+    ).toBe(401);
+  });
+
   it("exercises every declared JSON operation", () => {
     expect([...covered].sort()).toEqual(
       operations.map((entry) => entry.operation.operationId).sort(),

@@ -1,4 +1,4 @@
-// Generated from docs/api/openapi.json (1.8.0). DO NOT EDIT.
+// Generated from docs/api/openapi.json (1.9.0). DO NOT EDIT.
 export type Error = { "code": string; "message": string; "requestId": string; "details": Array<{ "field": string | null; "reason": string; "message": string }> };
 export type Ack = { "success": true };
 export type MessageAccepted = { "accepted": true; "resendAfterSeconds": number };
@@ -70,6 +70,7 @@ export type GomokuJoinInput = { "code": string };
 export type GomokuMoveInput = { "row": number; "column": number; "version": number; "requestId": string };
 export type GomokuConnection = { "ticket": string; "expiresIn": number };
 export type WorkFeaturedInput = { "featured": boolean; "reason": string };
+export type WorkContentInput = { "title": string; "body": string };
 export interface Operations {
 getCapabilities: { method: "GET"; path: "/system/capabilities"; input: undefined; output: Capabilities };
 getCsrf: { method: "GET"; path: "/auth/csrf"; input: undefined; output: Csrf };
@@ -139,6 +140,7 @@ placeGomokuMove: { method: "POST"; path: "/games/gomoku/rooms/{roomId}/moves"; i
 leaveGomokuRoom: { method: "POST"; path: "/games/gomoku/rooms/{roomId}/leave"; input: undefined; output: GomokuRoom };
 connectGomokuRoom: { method: "POST"; path: "/games/gomoku/rooms/{roomId}/connection"; input: undefined; output: GomokuConnection };
 setAdminWorkFeatured: { method: "PUT"; path: "/admin/works/{workId}/featured"; input: WorkFeaturedInput; output: WorkDetail };
+updateWorkContent: { method: "PUT"; path: "/works/{workId}/content"; input: WorkContentInput; output: WorkDetail };
 }
 export const endpoints = {
   "getCapabilities": {
@@ -411,6 +413,10 @@ export const endpoints = {
   },
   "setAdminWorkFeatured": {
     "path": "/admin/works/{workId}/featured",
+    "method": "PUT"
+  },
+  "updateWorkContent": {
+    "path": "/works/{workId}/content",
     "method": "PUT"
   }
 } as const;
