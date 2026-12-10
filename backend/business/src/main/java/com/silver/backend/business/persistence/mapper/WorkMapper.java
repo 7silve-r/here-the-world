@@ -44,6 +44,13 @@ public interface WorkMapper {
     int update(@Param("row") WorkRow row, @Param("expected") long expected);
 
     @Update("""
+        UPDATE works SET title=#{row.title},body=#{row.body},
+            version=#{row.version},updated_at=#{row.updatedAt}
+        WHERE id=#{row.id} AND version=#{expected} AND status='PUBLISHED'
+    """)
+    int updateContent(@Param("row") WorkRow row, @Param("expected") long expected);
+
+    @Update("""
         UPDATE works SET featured=#{featured},version=version+1,updated_at=#{now}
         WHERE id=#{id} AND version=#{expected} AND status='PUBLISHED'
     """)

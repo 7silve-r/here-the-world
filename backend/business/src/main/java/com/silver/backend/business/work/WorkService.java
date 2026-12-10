@@ -3,6 +3,7 @@ package com.silver.backend.business.work;
 import com.silver.backend.business.Views;
 import com.silver.backend.business.dto.Ack;
 import com.silver.backend.business.dto.WorkInput;
+import com.silver.backend.business.dto.WorkContentInput;
 import com.silver.backend.business.persistence.AssetRow;
 import com.silver.backend.business.persistence.WorkRow;
 import com.silver.backend.business.persistence.mapper.AssetMapper;
@@ -184,6 +185,29 @@ public class WorkService {
                     return  Reply.work(200, views.detail(w, viewer), w.getVersion());
                 }
         );
+    }
+
+    public Reply editContent(Viewer viewer, String id, String ifMatch, WorkContentInput input) {
+        return tx.write("20:work:" + id, () -> {
+            WorkRow w = views.owned(id, viewer);
+            match(w, ifMatch);
+            if (!"PUBLISHED".equals(w.getStatus())) {
+                throw new ApiException(409, "WORK_NOT_EDITABLE", "只有已发布作品可修改公开内容");
+            }
+            String title = Requests.trimmed(input.title(), "title", true);
+            if ("TEXT".equals(w.getKind()) && input.body().strip().isEmpty()) {
+                throw ApiException.invalid("body", "REQUIRED", "文字作品需要正文");
+            }
+            long version = w.getVersion();
+            w.setTitle(title);
+            w.setBody(input.body());
+            w.setVersion(version + 1);
+            w.setUpdatedAt(Values.now());
+            if (workMapper.updateContent(w, version) != 1) {
+                throw new ApiException(412, "VERSION_CONFLICT", "作品版本冲突");
+            }
+            return Reply.work(200, views.detail(w, viewer), w.getVersion());
+        });
     }
 
     private List<AssetRow> references(WorkInput input) {

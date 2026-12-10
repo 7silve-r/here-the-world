@@ -3,6 +3,7 @@ package com.silver.backend.business.work;
 import com.silver.backend.business.HttpReplies;
 import com.silver.backend.business.RequestContext;
 import com.silver.backend.business.dto.WorkInput;
+import com.silver.backend.business.dto.WorkContentInput;
 import com.silver.backend.business.feed.QueryService;
 import com.silver.backend.business.system.RequestControl;
 import com.silver.backend.business.system.Requests;
@@ -56,6 +57,15 @@ public class WorkController {
                         workId,
                         ifMatch,
                         requests.decode("WorkInput", body, WorkInput.class)));
+    }
+
+    @PutMapping("/works/{workId}/content")
+    public ResponseEntity<?> editContent(
+            @PathVariable("workId") String workId,
+            @RequestHeader(value = "If-Match", required = false) String ifMatch,
+            @RequestBody Map<String, Object> body, HttpServletRequest req) {
+        return HttpReplies.reply(req, service.editContent(RequestContext.viewer(req), workId,
+                ifMatch, requests.decode("WorkContentInput", body, WorkContentInput.class)));
     }
 
     @PostMapping("/works/{workId}/publish")
