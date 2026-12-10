@@ -52,9 +52,13 @@ public class Pages {
 
     // 专门为 /feed 作品流生成下一页游标(cursor)
     public String feed(String session, long position) {
+        return feed(session, position, "");
+    }
+
+    public String feed(String session, long position, String filter) {
         return crypto.ticket(
                 "cursor",
-                Values.map("route", "/feed", "filter", "", "session", session, "position", position),
+                Values.map("route", "/feed", "filter", filter, "session", session, "position", position),
                 86_400_000);
     }
 }
