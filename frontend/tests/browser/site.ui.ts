@@ -4,6 +4,7 @@ test("首页与关于页展示可访问的备案链接且不影响小游戏布�
   for (const viewport of [
     { width: 1366, height: 768 },
     { width: 390, height: 844 },
+    { width: 320, height: 740 },
   ]) {
     await page.setViewportSize(viewport);
     for (const route of ["/", "/about"]) {
@@ -31,6 +32,47 @@ test("首页与关于页展示可访问的备案链接且不影响小游戏布�
           },
         ),
       ).toBe("京ICP备2026086523号");
+      const publicSecurity = footer.getByRole("link", {
+        name: "京公网安备11010802051635号",
+        exact: true,
+      });
+      await expect(publicSecurity).toBeInViewport();
+      await expect(publicSecurity).toHaveAttribute(
+        "href",
+        "https://beian.mps.gov.cn/#/query/webSearch?code=11010802051635",
+      );
+      await expect(publicSecurity).toHaveAttribute("target", "_blank");
+      await expect(publicSecurity).toHaveAttribute(
+        "rel",
+        "noopener noreferrer",
+      );
+      const icon = publicSecurity.locator("img");
+      await expect(icon).toBeVisible();
+      await expect
+        .poll(() =>
+          icon.evaluate((image) => (image as HTMLImageElement).naturalWidth),
+        )
+        .toBeGreaterThan(0);
+      const publicBounds = await publicSecurity.boundingBox();
+      expect(
+        await page.evaluate(
+          ({ x, y }) =>
+            document.elementFromPoint(x, y)?.closest("a")?.textContent?.trim(),
+          {
+            x: publicBounds!.x + publicBounds!.width / 2,
+            y: publicBounds!.y + publicBounds!.height / 2,
+          },
+        ),
+      ).toBe("京公网安备11010802051635号");
+      const footerBounds = await footer.boundingBox();
+      expect(footerBounds!.x).toBeGreaterThanOrEqual(0);
+      expect(footerBounds!.x + footerBounds!.width).toBeLessThanOrEqual(
+        viewport.width,
+      );
+      if (route === "/")
+        await page.screenshot({
+          path: test.info().outputPath(`filing-${viewport.width}.png`),
+        });
     }
     await page.goto("/games/snake");
     await expect(

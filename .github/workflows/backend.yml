@@ -85,7 +85,7 @@ jobs:
         run: |
           MYSQL_PWD=htw_test_root_password mysql --protocol=TCP --host=127.0.0.1 --port=13306 --user=root < deploy/test-init.sql
           mkdir -p runtime
-          cp backend/app/target/app-0.0.1-SNAPSHOT.jar runtime/e2e-app.jar
+          cp backend/app/target/app.jar runtime/e2e-app.jar
           java -jar runtime/e2e-app.jar > runtime/backend.log 2>&1 &
           cd frontend
           API_PROXY_TARGET=http://127.0.0.1:18080 npm run dev -- --host 127.0.0.1 --port 15173 --strictPort > ../runtime/frontend.log 2>&1 &
