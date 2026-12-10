@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowUpRight, Star, Heart, MessageCircle, Trash2 } from "lucide-react";
 import { api, ApiError, refreshSession } from "../api/client";
@@ -237,6 +237,7 @@ function Media({ work }: { work: WorkDetail }) {
 export default function Detail() {
   const { workId = "" } = useParams(),
     navigate = useNavigate(),
+    location = useLocation(),
     gate = useLoginGate(),
     { session } = useAuth();
   const query = useQuery({
@@ -389,6 +390,15 @@ export default function Detail() {
           </Link>
           {work.viewer.isOwner && (
             <div className="owner-tools">
+              {work.status === "PUBLISHED" && (
+                <Link
+                  className="button"
+                  to={`/works/${encodeURIComponent(workId)}/edit`}
+                  state={location.state}
+                >
+                  编辑作品
+                </Link>
+              )}
               {work.status !== "PUBLISHED" && (
                 <Link
                   className="button"

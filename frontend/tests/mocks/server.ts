@@ -1628,6 +1628,26 @@ async function dispatchMock(
         if (consume("resource-404")) fail(404, "WORK_NOT_FOUND", "作品不存在");
         data = await detail(db, work(db, params.workId, account), account);
         break;
+      case "updateWorkContent": {
+        const account = requiredAccount(db, request);
+        const target = work(db, params.workId, account);
+        if (target.author.id !== account.user.id)
+          fail(404, "WORK_NOT_FOUND", "作品不存在");
+        version(request, target);
+        if (target.status !== "PUBLISHED")
+          fail(409, "WORK_NOT_EDITABLE", "只有已发布作品可修改公开内容");
+        if (!b.title.trim())
+          fail(422, "VALIDATION_FAILED", "标题不能为空", "title");
+        if (target.kind === "TEXT" && !b.body.trim())
+          fail(422, "VALIDATION_FAILED", "文字作品需要正文", "body");
+        target.title = b.title.trim();
+        target.body = b.body;
+        target.version++;
+        target.updatedAt = iso();
+        headers.set("ETag", `"v${target.version}"`);
+        data = await detail(db, target, account);
+        break;
+      }
       case "updateWork":
       case "publishWork":
       case "deleteWork": {

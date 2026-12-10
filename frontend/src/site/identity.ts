@@ -40,6 +40,7 @@ export function pageTitle(pathname: string) {
   const path = pathname.replace(/\/+$/, "") || "/";
   const title =
     titles[path] ||
+    (/^\/works\/[^/]+\/edit$/.test(path) ? "编辑作品" : undefined) ||
     (/^\/games\/gomoku\/[^/]+$/.test(path) ? "五子棋对局" : undefined) ||
     (/^\/works\/[^/]+$/.test(path) ? "作品详情" : undefined) ||
     (/^\/users\/[^/]+$/.test(path) ? "个人主页" : undefined) ||

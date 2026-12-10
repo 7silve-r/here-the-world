@@ -662,6 +662,12 @@ a.button {
   line-height: 1.5;
   vertical-align: middle;
 }
+.content-editor-fields {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
 .wall-arriving .artwork {
   animation: wall-arrive 200ms ease both;
 }
