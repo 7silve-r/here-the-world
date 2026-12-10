@@ -206,3 +206,7 @@ ReportConcurrencyIT 在两套后端上下文竞争提交和审核；Notification
 GomokuRulesTest 覆盖四个方向、边缘、断点及超过五连；GomokuTest 通过真实 Mapper 与事务覆盖公开/邀请隔离、单账号活动棋局、满员与非成员拒绝、回合、版本、空位、UUID 重放、获胜、认输、到期清理及同时抢座/落子。GomokuSocketTest 使用随机本机端口和真实 JDK WebSocket 客户端，验证握手、事务提交后的更新通知、心跳、会话撤销、无效/过期票据与错误 Origin。GomokuConcurrencyIT 在专门的 MySQL 测试库中以两套后端实例竞争匹配、抢座和重复落子，沿用 mysql-tests profile，不连接开发数据库。
 
 共享契约新增 8 个 JSON 操作，ApiContractTest 和有状态 Mock 契约测试均提供成功样本；生产入口仍只连接真实后端。gomoku.ui.ts 验证游戏入口、登录返回、房间码、刷新恢复、退出和 390px 布局；gomoku.e2e.ts 使用两个独立浏览器账号串联邀请、WebSocket 实时同步、离线恢复、五连胜负、公开匹配与认输，保存桌面和手机截图。
+
+### v1.1.0 回归
+
+FeaturedWorkTest 覆盖管理员设置/取消、角色撤回、版本冲突、作者越权输入、审计、筛选快照及跨条件游标；FeaturedMigrationTest 核对 V9 升级后旧正文、版本及历史校验和不变；FeedTest 继续验证稳定排序和扫描。Markdown 单元与浏览器测试覆盖 Mermaid 流程图/时序图、数学公式、脚注、高亮、错误恢复、配置与自定义样式拦截及手机滚动。精华浏览器用例验证管理设置、筛选与刷新恢复。

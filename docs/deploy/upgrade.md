@@ -1,22 +1,22 @@
 # 已上线网站的正常升级
 
-适用于已经部署到 `https://heretheworld.cn` 的项目。保留账号、作品、媒体、管理员角色、SMTP 密码、HTW_SECRET、Nginx 配置及 HTTPS 证书。v1.0.0 建立前后端统一发布基线，补充公安备案图标及查询链接；包含此前的基础 Markdown、白红极简界面与每件只展示一次的作品墙。本次没有新增数据库迁移，已有 V1–V9 保持不变。
+适用于已经部署到 `https://heretheworld.cn` 的项目。保留账号、作品、媒体、管理员角色、SMTP 密码、HTW_SECRET、Nginx 配置及 HTTPS 证书。v1.1.0 增加精华作品、首页筛选和笔记 Markdown 扩展。新版启动时自动执行 V10；旧作品默认非精华，原有账号、作品和媒体保持不变，V1–V9 迁移文件不变。
 
 原来的 `deploy/install-files.sh` 用于首次安装，会写入 HTTP 初始站点。这次使用 `deploy/upgrade.sh`，不要执行全新部署说明中的删库、清空媒体或 `--fresh-config`。
 
 ## 1. 上传发布包
 
-在笔记本上找到 `htw-v1.0.0.zip`。打开腾讯云 OrcaTerm 的文件管理器，进入服务器 `/home/ubuntu`，上传这个 ZIP。不是上传整个源码目录，也不需要在服务器安装 Node 或 Maven。
+在笔记本上找到 `htw-v1.1.0.zip`。打开腾讯云 OrcaTerm 的文件管理器，进入服务器 `/home/ubuntu`，上传这个 ZIP。不是上传整个源码目录，也不需要在服务器安装 Node 或 Maven。
 
 ## 2. 在服务器解压并校验
 
-以下命令在服务器终端执行。每个版本解压到新的独立目录，避免与早先版本混用。下面以 v1.0.0 发布基线为例：
+以下命令在服务器终端执行。每个版本解压到新的独立目录，避免与早先版本混用。下面以 v1.1.0 发布基线为例：
 
 ```bash
 cd /home/ubuntu
-mkdir htw-v1.0.0
-unzip htw-v1.0.0.zip -d htw-v1.0.0
-cd /home/ubuntu/htw-v1.0.0
+mkdir htw-v1.1.0
+unzip htw-v1.1.0.zip -d htw-v1.1.0
+cd /home/ubuntu/htw-v1.1.0
 sha256sum --check SHA256SUMS
 ```
 
@@ -25,10 +25,10 @@ sha256sum --check SHA256SUMS
 使用完整路径核对版本，避免在 `/home/ubuntu` 下误查文件：
 
 ```bash
-cat /home/ubuntu/htw-v1.0.0/release.json
+cat /home/ubuntu/htw-v1.1.0/release.json
 ```
 
-应用 `version` 应为 `1.0.0`，`tag` 为 `v1.0.0`，`apiVersion` 独立保持 `1.7.0`。对应发布内容见包内 `CHANGELOG.md`。
+应用 `version` 应为 `1.1.0`，`tag` 为 `v1.1.0`，`apiVersion` 独立保持 `1.8.0`。对应发布内容见包内 `CHANGELOG.md`。
 
 ## 3. 备份并更新
 
@@ -43,7 +43,7 @@ sudo nginx -t
 三个服务应为 `active`，Nginx 配置检查应成功。随后执行：
 
 ```bash
-sudo bash /home/ubuntu/htw-v1.0.0/deploy/upgrade.sh
+sudo bash /home/ubuntu/htw-v1.1.0/deploy/upgrade.sh
 ```
 
 脚本先校验发布包，然后短暂停止后端，将旧 JAR、前端、数据库、媒体和现有环境文件备份到 `/var/backups/htw/upgrade-日期时间-随机后缀/`。备份包含密码，仅 root 可访问。备份成功后才替换应用文件并启动后端，随后等待能力接口就绪。
@@ -75,4 +75,4 @@ sudo journalctl -u htw-backend -n 100 --no-pager
 
 先保存错误输出和脚本给出的备份路径。如果备份或文件复制阶段失败，脚本会尝试恢复旧程序并重新启动；如果新后端启动后的就绪检查失败，先查看日志，保留备份，不自动覆盖数据库。不要运行清空数据库、重新创建配置或首次安装命令来处理升级错误。
 
-本次数据库结构不变，必要时可从对应备份恢复旧 JAR 和前端；数据库、媒体或密钥的恢复需要确认具体原因，不能只凭页面报错就回退数据。
+本次新增 V10，不提供自动数据库降级。需要回退程序时先核对迁移兼容性，保留新增字段及迁移记录。数据库、媒体或密钥的恢复需要确认具体原因，不能只凭页面报错就回退数据。
