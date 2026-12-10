@@ -40,6 +40,7 @@ import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doAnswer;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -56,7 +57,7 @@ class FeedTest extends BackendTestSupport {
     private static final long TTL = 1_800_000L;
     private static final Set<String> CARD_FIELDS = Set.of(
             "id", "kind", "status", "version", "title", "excerpt", "author", "cover", "stats",
-            "viewer", "createdAt", "publishedAt");
+            "viewer", "createdAt", "publishedAt", "featured");
 
     @Autowired private MockMvc mvc;
     @Autowired private AuthMapper users;
@@ -138,7 +139,7 @@ class FeedTest extends BackendTestSupport {
         seed(owner, "DRAFT", 1);
 
         FeedRow session = snapshot(List.of());
-        feeds.snapshot(session.getId(), cutoff);
+        feeds.snapshot(session.getId(), cutoff, false);
         assertEquals(List.of(ids.get(1), ids.get(0)), entryIds(entries(session.getId())));
     }
 
@@ -185,11 +186,11 @@ class FeedTest extends BackendTestSupport {
         FeedMapper actual = sql.getMapper(FeedMapper.class);
         doAnswer(invocation -> {
             String session = invocation.getArgument(0);
-            actual.snapshot(session, invocation.getArgument(1));
+            actual.snapshot(session, invocation.getArgument(1), invocation.getArgument(2));
             assertEquals(1, sessionCount());
             assertEquals(3, entries(session).size());
             throw new IllegalStateException("Failure after persisting snapshot items");
-        }).when(feeds).snapshot(anyString(), anyLong());
+        }).when(feeds).snapshot(anyString(), anyLong(), anyBoolean());
 
         assertError(read(2, null, null), 500, "INTERNAL_ERROR");
 
@@ -198,9 +199,9 @@ class FeedTest extends BackendTestSupport {
         assertEquals(Set.copyOf(candidates), Set.copyOf(
                 jdbc.queryForList("SELECT id FROM works WHERE status='PUBLISHED'", String.class)));
         doAnswer(invocation -> {
-            actual.snapshot(invocation.getArgument(0), invocation.getArgument(1));
+            actual.snapshot(invocation.getArgument(0), invocation.getArgument(1), invocation.getArgument(2));
             return null;
-        }).when(feeds).snapshot(anyString(), anyLong());
+        }).when(feeds).snapshot(anyString(), anyLong(), anyBoolean());
         Page retry = page(read(2, null, null));
         assertEquals(1, sessionCount());
         assertEquals(3, entries(retry.session()).size());

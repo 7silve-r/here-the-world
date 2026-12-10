@@ -21,6 +21,11 @@ class MarkdownTextTest {
     }
 
     @Test
+    void summarizesDiagramsWithoutLeakingTheirSourceIntoCards() {
+        assertEquals("笔记 图表 说明", MarkdownText.excerpt("笔记\n\n```mermaid\nflowchart TD\nA-->B\n```\n\n说明", 280));
+    }
+
+    @Test
     void blocksAndTasks() {
         String source = "# 标题\n\n> 引用\n\n- [x] 完成\n- [ ] 待办\n\n```java\nint n = 1;\n```";
         assertEquals("标题 引用 完成 待办 int n = 1;", MarkdownText.excerpt(source, 280));

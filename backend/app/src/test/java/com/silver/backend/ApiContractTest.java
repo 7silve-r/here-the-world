@@ -151,9 +151,10 @@ class ApiContractTest extends BackendTestSupport {
         call("PUT", "/notifications/" + notification + "/read", null, 200, null);
         call("PUT", "/notifications/read-all", null, 200, null);
         call("GET", "/admin/works", null, 200, null);
+        call("PUT", "/admin/works/" + managed + "/featured", Map.of("featured", true, "reason", "精选作品"), 200, "\"v2\"");
         call("GET", "/admin/comments", null, 200, null);
         call("POST", "/admin/comments/" + managedComment + "/delete", Map.of("reason", "清理评论"), 200, null);
-        call("POST", "/admin/works/" + managed + "/delete", Map.of("reason", "清理作品"), 200, "\"v2\"");
+        call("POST", "/admin/works/" + managed + "/delete", Map.of("reason", "清理作品"), 200, "\"v3\"");
         call("GET", "/admin/audit-logs", null, 200, null);
         call("GET", "/games/gomoku/rooms/current", null, 200, null);
         var game = call("POST", "/games/gomoku/rooms", null, 200, null);
