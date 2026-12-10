@@ -98,9 +98,30 @@ test("线上五子棋邀请、实时落子、重连、获胜与公开匹配", as
       path: info.outputPath("gomoku-mobile.png"),
       fullPage: true,
     });
+    const finishedRoomPath = new URL(page.url()).pathname;
+    // Keep the real quick-match response, but delay its delivery to cover slow navigation.
+    await page.route(
+      "**/api/v1/games/gomoku/quick",
+      async (route) => {
+        const response = await route.fetch();
+        await new Promise((resolve) => setTimeout(resolve, 600));
+        await route.fulfill({ response });
+      },
+      { times: 1 },
+    );
     await page.getByRole("button", { name: "再来一局", exact: true }).click();
+    await expect(page).toHaveURL(
+      (url) =>
+        /^\/games\/gomoku\/[^/]+$/.test(url.pathname) &&
+        url.pathname !== finishedRoomPath,
+    );
+    await expect(
+      page.getByRole("status").filter({ hasText: "等待另一位玩家入座" }),
+    ).toBeVisible();
+    // Read the target only after the first player has entered the new room.
+    const nextRoomUrl = page.url();
     await other.getByRole("button", { name: "再来一局", exact: true }).click();
-    await expect(other).toHaveURL(page.url());
+    await expect(other).toHaveURL(nextRoomUrl);
     await expect(
       page.getByRole("status").filter({ hasText: "轮到你落子" }),
     ).toBeVisible();
