@@ -11,6 +11,7 @@ import {
   discoverSlots,
   loadFeed,
   refreshFeed,
+  setFeaturedFilter,
   saveWall,
   wallMemory,
 } from "../src/feed/provider";
@@ -26,6 +27,7 @@ beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
   setTransport(mockFetch);
+  setFeaturedFilter(false);
   refreshFeed();
 });
 const all = () => chronologicalSlots(80).map((slot) => slot.key);
@@ -78,7 +80,7 @@ describe("chronological wall with one position per work", () => {
     for (const [slot, id] of Object.entries(original))
       expect(wallMemory.slots[slot]).toBe(id);
     saveWall();
-    const saved = JSON.parse(sessionStorage.getItem("htw.wall.v2")!);
+    const saved = JSON.parse(sessionStorage.getItem("htw.wall.v3")!);
     expect(saved.camera).toEqual(wallMemory.camera);
     expect(saved.focus).toBe("0,0:0");
     expect(saved.slots).toEqual(wallMemory.slots);
@@ -167,6 +169,34 @@ describe("chronological wall with one position per work", () => {
     expect(wallMemory.feedSession!.id).toBe(session);
     expect(wallMemory.order).toHaveLength(24);
     cancelFeed();
+  });
+});
+
+describe("featured wall", () => {
+  it("starts a new snapshot on each filter change and keeps only featured cards", async () => {
+    await complete();
+    const original = wallMemory.feedSession!.id;
+    expect(Object.values(wallMemory.items).some((work) => !work.featured)).toBe(
+      true,
+    );
+    setFeaturedFilter(true);
+    expect(wallMemory.order).toEqual([]);
+    await complete();
+    expect(wallMemory.feedSession!.id).not.toBe(original);
+    expect(Object.values(wallMemory.items).length).toBeGreaterThan(0);
+    expect(Object.values(wallMemory.items).every((work) => work.featured)).toBe(
+      true,
+    );
+    const filtered = wallMemory.feedSession!.id;
+    refreshFeed();
+    expect(wallMemory.featured).toBe(true);
+    await complete();
+    expect(wallMemory.feedSession!.id).not.toBe(filtered);
+    setFeaturedFilter(false);
+    await complete();
+    expect(Object.values(wallMemory.items).some((work) => !work.featured)).toBe(
+      true,
+    );
   });
 });
 

@@ -356,6 +356,7 @@ export function seedWorks(): WorkDetail[] {
       id: `work_${String(i + 1).padStart(2, "0")}`,
       kind,
       status: "PUBLISHED",
+      featured: i % 5 === 0,
       version: 1,
       title,
       excerpt: body,

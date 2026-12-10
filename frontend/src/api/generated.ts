@@ -1,4 +1,4 @@
-// Generated from docs/api/openapi.json (1.7.0). DO NOT EDIT.
+// Generated from docs/api/openapi.json (1.8.0). DO NOT EDIT.
 export type Error = { "code": string; "message": string; "requestId": string; "details": Array<{ "field": string | null; "reason": string; "message": string }> };
 export type Ack = { "success": true };
 export type MessageAccepted = { "accepted": true; "resendAfterSeconds": number };
@@ -25,8 +25,8 @@ export type MusicLink = { "id": string; "provider": "NETEASE" | "QQ" | "KUGOU" |
 export type WorkInput = { "kind": "TEXT" | "IMAGE" | "VIDEO" | "AUDIO" | "MUSIC_LINK"; "title": string; "body": string; "mediaAssetIds": Array<string>; "coverAssetId": string | null; "musicLinkId": string | null };
 export type WorkStats = { "likeCount": number; "bookmarkCount": number; "commentCount": number };
 export type ViewerState = { "liked": boolean; "bookmarked": boolean; "isOwner": boolean };
-export type WorkCard = { "id": string; "kind": "TEXT" | "IMAGE" | "VIDEO" | "AUDIO" | "MUSIC_LINK"; "status": "DRAFT" | "PROCESSING" | "PUBLISHED" | "FAILED"; "version": number; "title": string; "excerpt": string; "author": PublicUser; "cover": Cover | null; "stats": WorkStats; "viewer": ViewerState; "createdAt": string; "publishedAt": string | null };
-export type WorkDetail = { "id": string; "kind": "TEXT" | "IMAGE" | "VIDEO" | "AUDIO" | "MUSIC_LINK"; "status": "DRAFT" | "PROCESSING" | "PUBLISHED" | "FAILED"; "version": number; "title": string; "excerpt": string; "author": PublicUser; "cover": Cover | null; "stats": WorkStats; "viewer": ViewerState; "createdAt": string; "publishedAt": string | null; "body": string; "assets": Array<Asset>; "coverAsset": Asset | null; "musicLink": MusicLink | null; "updatedAt": string; "failureCode": string | null };
+export type WorkCard = { "id": string; "kind": "TEXT" | "IMAGE" | "VIDEO" | "AUDIO" | "MUSIC_LINK"; "status": "DRAFT" | "PROCESSING" | "PUBLISHED" | "FAILED"; "version": number; "title": string; "excerpt": string; "author": PublicUser; "cover": Cover | null; "stats": WorkStats; "viewer": ViewerState; "createdAt": string; "publishedAt": string | null; "featured": boolean };
+export type WorkDetail = { "id": string; "kind": "TEXT" | "IMAGE" | "VIDEO" | "AUDIO" | "MUSIC_LINK"; "status": "DRAFT" | "PROCESSING" | "PUBLISHED" | "FAILED"; "version": number; "title": string; "excerpt": string; "author": PublicUser; "cover": Cover | null; "stats": WorkStats; "viewer": ViewerState; "createdAt": string; "publishedAt": string | null; "body": string; "assets": Array<Asset>; "coverAsset": Asset | null; "musicLink": MusicLink | null; "updatedAt": string; "failureCode": string | null; "featured": boolean };
 export type InteractionState = { "workId": string; "liked": boolean; "bookmarked": boolean; "likeCount": number; "bookmarkCount": number };
 export type CommentInput = { "body": string };
 export type Comment = { "id": string; "workId": string; "author": PublicUser; "body": string; "canDelete": boolean; "createdAt": string; "rootId": string | null; "replyToId": string | null; "replyTo": PublicUser | null; "replyCount": number };
@@ -43,7 +43,7 @@ export type AdminUserPage = { "items": Array<AdminUser>; "nextCursor": string | 
 export type AdminReasonInput = { "reason": string };
 export type AdminComment = { "id": string; "workId": string; "author": PublicUser; "body": string; "createdAt": string; "rootId": string | null; "replyCount": number };
 export type AdminCommentPage = { "items": Array<AdminComment>; "nextCursor": string | null; "hasMore": boolean };
-export type AdminAuditAction = "USER_BANNED" | "USER_UNBANNED" | "WORK_DELETED" | "COMMENT_DELETED" | "REPORT_RESOLVED" | "REPORT_DISMISSED";
+export type AdminAuditAction = "USER_BANNED" | "USER_UNBANNED" | "WORK_DELETED" | "COMMENT_DELETED" | "REPORT_RESOLVED" | "REPORT_DISMISSED" | "WORK_FEATURED" | "WORK_UNFEATURED";
 export type AdminAuditTarget = "USER" | "WORK" | "COMMENT" | "REPORT";
 export type AdminAuditEntry = { "id": string; "actorId": string; "actorName": string; "action": AdminAuditAction; "targetType": AdminAuditTarget; "targetId": string; "reason": string; "requestId": string; "createdAt": string };
 export type AdminAuditPage = { "items": Array<AdminAuditEntry>; "nextCursor": string | null; "hasMore": boolean };
@@ -69,6 +69,7 @@ export type GomokuCurrent = { "room": GomokuRoom | null };
 export type GomokuJoinInput = { "code": string };
 export type GomokuMoveInput = { "row": number; "column": number; "version": number; "requestId": string };
 export type GomokuConnection = { "ticket": string; "expiresIn": number };
+export type WorkFeaturedInput = { "featured": boolean; "reason": string };
 export interface Operations {
 getCapabilities: { method: "GET"; path: "/system/capabilities"; input: undefined; output: Capabilities };
 getCsrf: { method: "GET"; path: "/auth/csrf"; input: undefined; output: Csrf };
@@ -137,6 +138,7 @@ getGomokuRoom: { method: "GET"; path: "/games/gomoku/rooms/{roomId}"; input: und
 placeGomokuMove: { method: "POST"; path: "/games/gomoku/rooms/{roomId}/moves"; input: GomokuMoveInput; output: GomokuRoom };
 leaveGomokuRoom: { method: "POST"; path: "/games/gomoku/rooms/{roomId}/leave"; input: undefined; output: GomokuRoom };
 connectGomokuRoom: { method: "POST"; path: "/games/gomoku/rooms/{roomId}/connection"; input: undefined; output: GomokuConnection };
+setAdminWorkFeatured: { method: "PUT"; path: "/admin/works/{workId}/featured"; input: WorkFeaturedInput; output: WorkDetail };
 }
 export const endpoints = {
   "getCapabilities": {
@@ -406,5 +408,9 @@ export const endpoints = {
   "connectGomokuRoom": {
     "path": "/games/gomoku/rooms/{roomId}/connection",
     "method": "POST"
+  },
+  "setAdminWorkFeatured": {
+    "path": "/admin/works/{workId}/featured",
+    "method": "PUT"
   }
 } as const;

@@ -30,6 +30,7 @@ import {
   feedSnapshot,
   loadFeed,
   refreshFeed,
+  setFeaturedFilter,
   saveWall,
   subscribeFeed,
   wallMemory,
@@ -591,7 +592,9 @@ export default function Wall() {
             : !wallMemory.loaded
               ? "正在加载作品…"
               : !wallMemory.order.length
-                ? "还没有公开作品"
+                ? wallMemory.featured
+                  ? "还没有精华作品"
+                  : "还没有公开作品"
                 : wallMemory.loading
                   ? "正在加载更早的作品…"
                   : !wallMemory.hasMore
@@ -604,6 +607,16 @@ export default function Wall() {
         )}
       </div>
       <div className="wall-chrome wall-toolbar" aria-label="作品墙操作">
+        <button
+          type="button"
+          aria-pressed={wallMemory.featured}
+          onClick={() => {
+            setFeaturedFilter(!wallMemory.featured);
+            requestWallAction("explore");
+          }}
+        >
+          精华作品
+        </button>
         <button type="button" onClick={() => requestWallAction("center")}>
           <LocateFixed size={16} />
           回到中心

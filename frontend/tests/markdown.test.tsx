@@ -24,7 +24,29 @@ describe("Markdown", () => {
       expect(html).toContain(tag);
     expect(html).toContain('type="checkbox"');
     expect(html).toContain('disabled=""');
-    expect(html).toContain("System.out.println(1);");
+    expect(html.replace(/<[^>]*>/g, "")).toContain("System.out.println(1);");
+    expect(html).toContain('class="hljs-number"');
+  });
+
+  it("renders math and footnotes without allowing trusted HTML commands", () => {
+    const html = render(
+      "公式 $E = mc^2$。\n\n$$\na^2+b^2=c^2\n$$\n\n记录[^note]\n\n[^note]: 注释正文",
+    );
+    expect(html).toContain('class="katex"');
+    expect(html).toContain('class="katex-display"');
+    expect(html).toContain("注释正文");
+    expect(html).toContain('data-footnote-ref="true"');
+    expect(render("$\\href{javascript:alert(1)}{危险}$")).not.toContain(
+      'href="javascript:',
+    );
+  });
+
+  it("recognizes Mermaid and flowchart fences without eagerly inserting SVG", () => {
+    for (const language of ["mermaid", "flowchart"]) {
+      const html = render("```" + language + "\nflowchart TD\n  A-->B\n```");
+      expect(html).toContain("查看图表源码");
+      expect(html).not.toContain("<svg");
+    }
   });
 
   it("does not execute HTML or turn unsafe links into anchors", () => {

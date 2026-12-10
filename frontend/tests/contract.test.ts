@@ -511,6 +511,15 @@ describe("OpenAPI validated mutable mock", () => {
     const works = await request("/admin/works?limit=2");
     expect(works.status).toBe(200);
     const work = works.json.data.items[0];
+    const featured = await request(
+      `/admin/works/${work.id}/featured`,
+      "PUT",
+      { featured: !work.featured, reason: "精选内容" },
+      { "If-Match": `"v${work.version}"` },
+    );
+    expect(featured.status).toBe(200);
+    expect(featured.json.data.featured).toBe(!work.featured);
+    work.version = featured.json.data.version;
     const comment = await request(
       `/works/${work.id}/comments`,
       "POST",

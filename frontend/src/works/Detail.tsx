@@ -316,7 +316,12 @@ export default function Detail() {
   return (
     <Page
       eyebrow={`${kindNames[work.kind]} / ${new Date(work.createdAt).toLocaleDateString("zh-CN")}`}
-      title={work.title}
+      title={
+        <>
+          {work.title}
+          {work.featured && <span className="featured-badge">精华</span>}
+        </>
+      }
     >
       <div className="detail-layout">
         <div className="detail-main">
