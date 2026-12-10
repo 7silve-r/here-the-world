@@ -90,6 +90,7 @@ docs/api/*
 
 # Project delivery documentation; local roadmaps/reference notes remain ignored.
 !README.md
+!CHANGELOG.md
 !docs/testing.md
 !docs/games.md
 !docs/backend-design.md

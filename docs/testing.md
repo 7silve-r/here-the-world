@@ -73,7 +73,7 @@ npm.cmd run test:ui
 
 `FeedTest` 通过真实 Mapper 和事务验证发布时间倒序、同时间 ID 排序、跨页不重复、截止时间边界、超过 2000 件仍可读取、删除跳过、会话过期和快照写入回滚。`tests/feed.test.ts` 验证固定原点的径向顺序、拖动方向独立、唯一映射、删除留空、刷新取消旧请求和位置持久化；`geometry.test.ts` 验证拼接间距与展开后的几何边界。
 
-`tests/browser/wall.ui.ts` 检查最新作品居中、每件只展示一次、图片无主题滤镜、四向浏览、点击展开与详情返回、窗口缩放保持中心，以及新作品在主动刷新后进入。`community-pages.ui.ts`、`site.ui.ts` 和小游戏用例验证图标导航、登录退出、通知举报、备案链接及桌面/手机布局。页面使用白色背景、灰色分隔与红色强调，作品内容的原始颜色保留。
+`tests/browser/wall.ui.ts` 检查最新作品居中、每件只展示一次、图片无主题滤镜、四向浏览、点击展开与详情返回、窗口缩放保持中心，以及新作品在主动刷新后进入。`community-pages.ui.ts`、`site.ui.ts` 和小游戏用例验证图标导航、登录退出、通知举报、备案链接及桌面/手机布局。备案用例同时检查 ICP、公安查询链接、图标成功解码、点击未被遮挡和手机宽度；小游戏页不额外添加备案区。页面使用白色背景、灰色分隔与红色强调，作品内容的原始颜色保留。
 
 README 和小游戏说明中的截图来自这一隔离演示环境，不使用线上账号或真实用户内容；演示作品使用的素材保留来源说明。
 
@@ -98,7 +98,7 @@ $env:TASK_POLL_MS = '100'
 # SMTP 默认 127.0.0.1:1025；FFmpeg/FFprobe 必须在 PATH，或显式设置 FFMPEG/FFPROBE。
 mvn -f backend/pom.xml package -DskipTests
 New-Item -ItemType Directory -Path runtime -Force
-Copy-Item backend/app/target/app-0.0.1-SNAPSHOT.jar runtime/e2e-app.jar
+Copy-Item backend/app/target/app.jar runtime/e2e-app.jar
 java -jar runtime/e2e-app.jar
 ```
 

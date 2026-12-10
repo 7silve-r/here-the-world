@@ -32,21 +32,21 @@ Resolve-DnsName www.heretheworld.cn -Type A
 
 ## 2. 上传和解压发布包
 
-发布包包含后端 JAR、前端生产文件、部署模板和安装脚本，不含真实密码、本地配置或演示数据库。本文对应包内的 `FIRST-INSTALL.md`；`DEPLOY.md` 为已有网站升级说明。以下以 `htw-release-20261208.zip` 为文件名示例，实际操作时使用收到的发布包及对应日期目录。
+发布包包含后端 JAR、前端生产文件、部署模板和安装脚本，不含真实密码、本地配置或演示数据库。本文对应包内的 `FIRST-INSTALL.md`；`DEPLOY.md` 为已有网站升级说明。以下以 `htw-v1.0.0.zip` 为文件名示例，实际操作时使用收到的发布包及对应版本目录。
 
 打开 OrcaTerm 文件管理器，进入 `/home/ubuntu`，上传 ZIP。然后在服务器终端执行：
 
 ```bash
 sudo apt-get update
 sudo apt-get install -y unzip rsync certbot openssl
-mkdir /home/ubuntu/htw-release-20261208
-unzip /home/ubuntu/htw-release-20261208.zip -d /home/ubuntu/htw-release-20261208
-cd /home/ubuntu/htw-release-20261208
+mkdir /home/ubuntu/htw-v1.0.0
+unzip /home/ubuntu/htw-v1.0.0.zip -d /home/ubuntu/htw-v1.0.0
+cd /home/ubuntu/htw-v1.0.0
 sha256sum -c SHA256SUMS
 ls -lh app.jar frontend/index.html
 ```
 
-预期：校验全部为 `OK`，并能看到 JAR 和首页文件。若目标目录已存在，不要把不同版本直接解压混在一起，应换一个空目录并在后续使用该目录。`release.json` 记录源码提交号。
+预期：校验全部为 `OK`，并能看到 JAR 和首页文件。若目标目录已存在，不要把不同版本直接解压混在一起，应换一个空目录并在后续使用该目录。`release.json` 记录应用版本、接口契约版本、Git 标签、源码提交号和构建时间。
 
 ## 3. 停止旧后端并清空演示数据库
 
@@ -99,7 +99,7 @@ sudo readlink -f /var/lib/htw/media
 
 ```bash
 sudo find /var/lib/htw/media -xdev -mindepth 1 -delete
-cd /home/ubuntu/htw-release-20261208
+cd /home/ubuntu/htw-v1.0.0
 sudo bash deploy/install-files.sh --fresh-config
 ```
 
@@ -210,7 +210,7 @@ sudo ls -l /etc/letsencrypt/live/heretheworld.cn/fullchain.pem /etc/letsencrypt/
 **服务器终端：**
 
 ```bash
-cd /home/ubuntu/htw-release-20261208
+cd /home/ubuntu/htw-v1.0.0
 sudo install -o root -g root -m 644 deploy/nginx.conf /etc/nginx/conf.d/htw.conf
 sudo nginx -t
 sudo systemctl reload nginx
@@ -233,7 +233,7 @@ curl -i https://heretheworld.cn/api/v1/system/capabilities
 
 ## 9. 实际验收
 
-浏览器访问 `https://heretheworld.cn`，首页底部应显示 `京ICP备2026086523号` 并可打开工信部查询页。源码位置为 `frontend/src/site/identity.ts`；如果备案控制台提供带网站序号的号码，以控制台要求的准确号码更新后重新构建。
+浏览器访问 `https://heretheworld.cn`，首页及关于本站底部应显示 `京ICP备2026086523号` 和带公安备案图标的 `京公网安备11010802051635号`，分别打开工信部和公安备案查询页。号码与链接在 `frontend/src/site/identity.ts`，原始图标在 `frontend/public/beian-mps.png`。换用其他域名时使用对应主体的真实备案信息。
 
 按顺序测试：
 
@@ -266,7 +266,7 @@ EXIT;
 
 ## 后续维护
 
-项目由 systemd 运行，关闭笔记本或 OrcaTerm 不会停止网站。后续按 [正常升级步骤](upgrade.md) 备份并更新程序，保留数据库、媒体和密钥。按接入商要求完成公安联网备案并展示获得的公安备案信息。
+项目由 systemd 运行，关闭笔记本或 OrcaTerm 不会停止网站。后续按 [正常升级步骤](upgrade.md) 备份并更新程序，保留数据库、媒体和密钥；备案信息发生变化时同步更新页面中的号码与链接。
 
 以后在笔记本仓库根目录运行 `powershell -ExecutionPolicy Bypass -File scripts/build-release.ps1` 生成新包；脚本要求工作区已提交，默认执行后端 verify、前端测试和生产构建。发布产物只在本地生成，不提交密码、JAR 或 ZIP 到 GitHub。换一台服务器或自行改域名时，需同步调整 DNS、Nginx、后端环境配置和备案信息。
 
