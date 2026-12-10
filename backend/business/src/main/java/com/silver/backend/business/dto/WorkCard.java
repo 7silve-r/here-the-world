@@ -12,5 +12,6 @@ public record WorkCard(
         WorkStats stats,
         ViewerState viewer,
         String createdAt,
-        String publishedAt) {
+        String publishedAt,
+        boolean featured) {
 }

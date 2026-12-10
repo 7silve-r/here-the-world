@@ -16,4 +16,5 @@ public class WorkRow {
             publishTaskId;
     private long version, createdAt, updatedAt;
     private Long publishedAt;
+    private boolean featured;
 }
