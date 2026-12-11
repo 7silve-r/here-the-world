@@ -1,22 +1,22 @@
 # 已上线网站的正常升级
 
-适用于已经部署到 `https://heretheworld.cn` 的项目。保留账号、作品、媒体、管理员角色、SMTP 密码、HTW_SECRET、Nginx 配置及 HTTPS 证书。v1.2.0 增加已发布作品的标题和正文编辑。相对 v1.1.0 无需新增数据库迁移，V1–V10 保持不变；从更早版本升级时 Flyway 仍会补齐尚未执行的迁移。原有账号、作品和媒体保持不变。
+适用于已经部署到 `https://heretheworld.cn` 的项目。保留账号、作品、媒体、管理员角色、SMTP 密码、HTW_SECRET、Nginx 配置及 HTTPS 证书。v1.2.1 包含已发布作品的标题和正文编辑，并修复 JPEG 缩略图写入时解除文件预占的并发问题。相对 v1.1.0 无需新增数据库迁移，V1–V10 保持不变；从更早版本升级时 Flyway 仍会补齐尚未执行的迁移。原有账号、作品和媒体保持不变。
 
 原来的 `deploy/install-files.sh` 用于首次安装，会写入 HTTP 初始站点。这次使用 `deploy/upgrade.sh`，不要执行全新部署说明中的删库、清空媒体或 `--fresh-config`。
 
 ## 1. 上传发布包
 
-在笔记本上找到 `htw-v1.2.0.zip`。打开腾讯云 OrcaTerm 的文件管理器，进入服务器 `/home/ubuntu`，上传这个 ZIP。不是上传整个源码目录，也不需要在服务器安装 Node 或 Maven。
+在笔记本上找到 `htw-v1.2.1.zip`。打开腾讯云 OrcaTerm 的文件管理器，进入服务器 `/home/ubuntu`，上传这个 ZIP。不是上传整个源码目录，也不需要在服务器安装 Node 或 Maven。
 
 ## 2. 在服务器解压并校验
 
-以下命令在服务器终端执行。每个版本解压到新的独立目录，避免与早先版本混用。下面使用本次 v1.2.0 发布包：
+以下命令在服务器终端执行。每个版本解压到新的独立目录，避免与早先版本混用。下面使用本次 v1.2.1 发布包：
 
 ```bash
 cd /home/ubuntu
-mkdir htw-v1.2.0
-unzip htw-v1.2.0.zip -d htw-v1.2.0
-cd /home/ubuntu/htw-v1.2.0
+mkdir htw-v1.2.1
+unzip htw-v1.2.1.zip -d htw-v1.2.1
+cd /home/ubuntu/htw-v1.2.1
 sha256sum --check SHA256SUMS
 ```
 
@@ -25,10 +25,10 @@ sha256sum --check SHA256SUMS
 使用完整路径核对版本，避免在 `/home/ubuntu` 下误查文件：
 
 ```bash
-cat /home/ubuntu/htw-v1.2.0/release.json
+cat /home/ubuntu/htw-v1.2.1/release.json
 ```
 
-应用 `version` 应为 `1.2.0`，`tag` 为 `v1.2.0`，`apiVersion` 独立保持 `1.9.0`。对应发布内容见包内 `CHANGELOG.md`。
+应用 `version` 应为 `1.2.1`，`tag` 为 `v1.2.1`，`apiVersion` 独立保持 `1.9.0`。对应发布内容见包内 `CHANGELOG.md`。
 
 ## 3. 备份并更新
 
@@ -43,7 +43,7 @@ sudo nginx -t
 三个服务应为 `active`，Nginx 配置检查应成功。随后执行：
 
 ```bash
-sudo bash /home/ubuntu/htw-v1.2.0/deploy/upgrade.sh
+sudo bash /home/ubuntu/htw-v1.2.1/deploy/upgrade.sh
 ```
 
 脚本先校验发布包，然后短暂停止后端，将旧 JAR、前端、数据库、媒体和现有环境文件备份到 `/var/backups/htw/upgrade-日期时间-随机后缀/`。备份包含密码，仅 root 可访问。备份成功后才替换应用文件并启动后端，随后等待能力接口就绪。
