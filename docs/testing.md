@@ -214,3 +214,7 @@ FeaturedWorkTest 覆盖管理员设置/取消、角色撤回、版本冲突、�
 ### v1.2.0 回归
 
 PublishedWorkEditTest 覆盖作者权限（管理员不能代改）、三种不可编辑状态、If-Match、精华操作导致的冲突、Unicode 长度与 Markdown 原文、互动关系与所有媒体类型保持、失败事务回滚。published-edit.ui.ts 验证编辑入口、列表与作品墙同步、冲突保留、手机媒体说明和取消返回；published-edit.e2e.ts 以真实 MySQL 和两个页面复现版本冲突，核对后保存并验证匿名可读、发布时间及互动保持。ApiContractTest 与模拟契约测试覆盖新增接口。
+
+### v1.2.1 媒体预占回归
+
+MediaEngineTest.keepsReservedImageFileWhileWriting 在文件预占后建立硬链接见证，核对编码后仍是同一文件且 JPEG 可读。该测试在旧实现稳定失败，避免仅靠线程调度碰撞复现；concurrentSameId 和 existingOutput 继续校验同输出 ID 排他及已有文件保护。按 CI 的 htw.media-tests=true 配置运行真实 FFmpeg/FFprobe 回归。

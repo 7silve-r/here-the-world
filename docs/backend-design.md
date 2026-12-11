@@ -202,3 +202,7 @@ V10 增加 works.featured，默认 false，附带状态、精华、发布时间�
 ### 已发布作品内容编辑
 
 WorkService.editContent 在 20:work 作品锁及事务内校验作者、If-Match 和 PUBLISHED 状态。WorkContentInput 只包含标题和正文；WorkMapper.updateContent 的 SQL 明确只更新这两个字段、version 和 updated_at，并用旧版本与发布状态约束写入。该接口不绑定媒体、不重新发布、不改变 publishedAt、featured 或互动关系。更新 DTO 组装失败会回滚写入。前端使用独立 EditContent 页面，复用 MarkdownEditor 和 syncWork，保存同步缓存，版本冲突不自动覆盖输入。无需数据库迁移。
+
+### 图片输出文件预占
+
+MediaEngine.reserve 用 Files.createFile 独占创建产物。JPEG 编码使用已有文件的输出流，不使用会先删除目标的 ImageIO File 重载；打开时不创建新文件并禁止跟随符号链接，编码期间保持预占。失败仍由既有 created 列表清理当前执行的产物。

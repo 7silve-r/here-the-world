@@ -164,8 +164,12 @@ public class MediaEngine {
         } finally {
             graphics.dispose();
         }
-        if (!ImageIO.write(output, "jpg", storage.path(thumb).toFile())) {
-            throw new IOException("No JPEG writer");
+        // ImageIO's File overload deletes the preallocated file before writing.
+        try (var stream = Files.newOutputStream(storage.path(thumb), StandardOpenOption.WRITE,
+                StandardOpenOption.TRUNCATE_EXISTING, LinkOption.NOFOLLOW_LINKS)) {
+            if (!ImageIO.write(output, "jpg", stream)) {
+                throw new IOException("No JPEG writer");
+            }
         }
         if (frame != null) {
             storage.delete(frame);

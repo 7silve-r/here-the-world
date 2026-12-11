@@ -9,7 +9,7 @@
 
 React 19 · TypeScript · Vite · Java 17 · Spring Boot 4 · MyBatis · MySQL
 
-**当前发布：v1.2.0** · [更新记录](CHANGELOG.md)
+**当前发布：v1.2.1** · [更新记录](CHANGELOG.md)
 
 [快速开始](#快速开始) · [项目结构](#项目结构) · [接口约定](docs/api/api-contract.md) · [正常升级](docs/deploy/upgrade.md) · [部署指南](docs/deploy/setup.md)
 
@@ -182,7 +182,7 @@ npm.cmd run build
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/build-release.ps1
 ```
 
-脚本执行后端验证、前端测试及生产构建，将发布包保存在 `.reference/releases/v1.2.0/htw-v1.2.0.zip`；目录及文件名随应用版本变化。包内 `release.json` 记录应用版本、独立的接口契约版本、Git 标签（未创建时为 null）、源码提交号和构建时间，`CHANGELOG.md` 记录发布内容。脚本检查前后端及锁文件版本一致，已存在的同版本标签必须指向当前提交，避免同一个正式版本对应不同代码。
+脚本执行后端验证、前端测试及生产构建，将发布包保存在 `.reference/releases/v1.2.1/htw-v1.2.1.zip`；目录及文件名随应用版本变化。包内 `release.json` 记录应用版本、独立的接口契约版本、Git 标签（未创建时为 null）、源码提交号和构建时间，`CHANGELOG.md` 记录发布内容。脚本检查前后端及锁文件版本一致，已存在的同版本标签必须指向当前提交，避免同一个正式版本对应不同代码。
 
 正式发布时统一更新前端 package.json/package-lock.json、后端父模块及各子模块 POM，并补充更新记录；提交合并后创建对应的 `v主版本.次版本.补丁号` Git 标签，再生成发布包并推送分支与标签。普通提交不递增发布版本。修复递增补丁号，兼容功能递增次版本号，不兼容变更递增主版本号；OpenAPI 契约版本独立维护，API 路径当前仍为 `/api/v1`。后端构建产物固定为 `backend/app/target/app.jar`，升级版本时无需改动启动命令或 CI 的 JAR 路径。
 

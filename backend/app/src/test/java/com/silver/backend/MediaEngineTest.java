@@ -263,6 +263,29 @@ class MediaEngineTest {
     }
 
     @Test
+    void keepsReservedImageFileWhileWriting() throws Exception {
+        String key = image("png", 40, 20, false);
+        String output = "thumbnails/reserved-image.jpg";
+        Path witness = directory.resolve("reserved-image-witness.jpg");
+        FileStorage observed = spy(storage);
+        doAnswer(call -> {
+            Path path = (Path) call.callRealMethod();
+            if (Files.exists(path) && !Files.exists(witness)) {
+                Files.createLink(witness, path);
+            }
+            return path;
+        }).when(observed).path(output);
+        ReflectionTestUtils.setField(engine, "storage", observed);
+
+        engine.process("reserved-image", key, engine.inspect(key));
+
+        // A hard link witnesses the reserved file even if its original pathname is replaced.
+        assertTrue(Files.isSameFile(witness, storage.path(output)), "Image encoding replaced the reserved output file");
+        assertNotNull(ImageIO.read(witness.toFile()));
+        assertArrayEquals(Files.readAllBytes(witness), Files.readAllBytes(storage.path(output)));
+    }
+
+    @Test
     void concurrentSameId() throws Exception {
         String key = image("png", 40, 20, false);
         MediaEngine.Info info = engine.inspect(key);
